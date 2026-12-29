@@ -44,6 +44,7 @@ En [`web/README.md`](web/README.md) están los detalles: estructura, scripts, pa
 | [`GUIA-DEL-PANEL.md`](GUIA-DEL-PANEL.md) | Guía de uso del panel para el cliente |
 | [`GUIA-DE-PUBLICACION.md`](GUIA-DE-PUBLICACION.md) | Cómo publicar el sitio, paso a paso |
 | [`web/DISENO-Y-MOVIMIENTO.md`](web/DISENO-Y-MOVIMIENTO.md) | Reglas de animación, interfaz y accesibilidad |
+| [`CLAUDE.md`](CLAUDE.md) · [`.claude/`](.claude/) | Cómo se trabaja en el proyecto, errores que no se repiten y verificación automática |
 | [`SOLICITUD-DE-MATERIAL.html`](SOLICITUD-DE-MATERIAL.html) | Lista del material pendiente de recibir del cliente |
 
 ## Estado

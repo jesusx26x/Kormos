@@ -1,0 +1,62 @@
+# Grupo Arpad: sitio y panel
+
+Sitio de tres marcas (`/arpad`, `/kormos`, `/aracena`) y panel (`/admin`) con contenido y finanzas. Todo el código está en `web/`: antes de tocarlo, lee `web/README.md` (estructura y reglas técnicas) y esto:
+
+@web/AGENTS.md
+
+## Cómo se trabaja
+
+- **Causa, no parche.** Reproduce el fallo, encuentra por qué ocurre y corrige ahí. Si el mismo error puede estar en otro sitio, búscalo y corrígelo también. Nunca se salta, desactiva ni afloja una prueba para que pase.
+- **Se verifica mientras se trabaja,** no al final. Cada edición pasa por el estilo y la búsqueda de claves, y nada se sube a GitHub sin `npm run verificar` (ganchos en `.claude/`). Si cambia algo que se ve, además hay que abrirlo en el navegador: computadora y teléfono, y en el panel también en oscuro.
+- **Lo aislado se delega** a un subagente (auditorías, búsquedas amplias, investigación) con instrucciones cerradas; sus hallazgos se comprueban antes de actuar. Los de este proyecto están en `.claude/agents/`.
+- **Español corriente** en todo lo que lee una persona. En el código, nombres en inglés y comentarios en español que explican el porqué.
+- **El repositorio es público.** Nada de claves, datos de clientes, cuentas, nombres de los propietarios ni condiciones de pago: eso va en el panel, nunca en código, documentos ni descripciones de cambios.
+
+## Órdenes
+
+Desde `web/`, con Node 24:
+
+| Orden | Para qué |
+|---|---|
+| `npm run verificar` | Claves, estilo, tipos, dependencias y pruebas. Obligatoria antes de subir |
+| `npm run verificar -- --todo` | Lo anterior, más compilar y recorrer el sitio |
+| `npm run entorno` | Base local con contenido de muestra, compilada y abierta en el puerto 3100 |
+| `npm run entorno -- --nuevo` | Lo mismo, desde una base vacía. `--cerrar` apaga el servidor |
+| `npm run sitio:comprobar` | Recorre el sitio abierto: enlaces, metadatos, imágenes, contraste y desbordes |
+| `npm run generate:types`, `generate:importmap` | Tras cambiar campos o componentes del panel |
+| `npm run migrate:create -- nombre` | Tras cambiar campos; contra PostgreSQL |
+
+## Memoria viva: errores que no se repiten
+
+**Cada vez que algo falle y se arregle, se anota aquí en el mismo cambio,** en una línea: qué pasa y qué hacer. Si una prueba, una regla o un gancho puede impedirlo, se crea, y aquí queda solo si aún hace falta saberlo. Lo que deje de ser cierto se borra.
+
+### Next.js y React
+- Next 16 deja escondidas en el documento las pantallas anteriores: hay `id`, `<details name>` y textos repetidos. Usa `useId`, y en Playwright `:visible` o el rol.
+- Un selector de un CSS Module necesita una clase propia; para el modo oscuro, `:global(html[data-theme="dark"]) .clase`. Los `@keyframes` van en el mismo módulo que los usa.
+- `global-not-found.tsx` atiende las direcciones que no existen; `not-found.tsx`, las fichas que no existen. Se cambian juntas.
+
+### Payload y base de datos
+- Las pruebas y la consola de Payload necesitan Node 24: con otra versión fallan al leer `payload.config.ts`, con errores que no lo dicen.
+- `generate:types` y `generate:importmap` fallan sin `PAYLOAD_SECRET`. Su resultado también cambia al tocar una descripción o un componente, y GitHub lo comprueba.
+- Los archivos que carga la consola de Payload no resuelven `@/…` (solo `import type`): usa rutas relativas.
+- PostgreSQL no deja crear una opción de un campo y usarla por defecto en la misma migración: haz dos.
+- `libro` y las facturas emitidas son inmutables por disparadores escritos a mano en sus migraciones. Al regenerarlas, vuelve a añadirlos.
+- El CSS sin capa de `custom.css` gana al de Payload, que va en una: no hace falta `!important`.
+- El botón que abre el menú está fuera de `.template-default`: se alcanza con `:has(.nav-toggler--is-open)`.
+
+- Al crear fotos o archivos desde un programa, de uno en uno: en paralelo, dos pueden recibir el mismo nombre y fallar.
+- Algunas migraciones también cargan contenido (paquetes de Aracena, empresas, categorías): una carga inicial comprueba antes si ya está.
+
+### Pruebas y herramientas
+- No compiles (`next build`) mientras otro proceso recorre el sitio abierto desde la misma carpeta: se queda sin archivos. Usa `npm run entorno` y espera.
+- Las funciones que se pasan a `page.evaluate` desde un archivo que ejecuta `tsx` necesitan `globalThis.__name` en el navegador (ver `comprobar-sitio.mts`).
+- axe da contrastes falsos a mitad de una animación: espera a que terminen.
+- `npm audit fix` puede bajar de versión un paquete para esquivar el fallo. Sube con `overrides` solo la pieza afectada y no uses `--force`.
+
+### Finanzas
+- Un saldo, un total o lo cobrado de una factura nunca se guardan: se suman del libro.
+- En producción el registro empieza el 1 de enero de 2027; en los demás entornos, un año antes.
+
+### Publicación
+- Fusionar en `main` publica el sitio y migra la base real. Una vista previa sin base propia (`BASE_DE_PRUEBAS=1`) se detiene a propósito.
+- Una vista previa bloqueada o con error no es el sitio: confirma siempre el despliegue de producción.

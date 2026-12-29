@@ -54,19 +54,19 @@ if (reset) {
 // ---------------------------------------------------------------- fotos
 // Se guarda la promesa, no el id: dos piezas que comparten foto la piden a la vez
 const photoIds = new Map<MediaKey, Promise<number>>();
+// De una en una: Payload elige un nombre libre antes de guardar, y si dos fotos
+// suben a la vez («villa» y «villa-2») pueden acabar con el mismo
+let lastPhoto: Promise<unknown> = Promise.resolve();
 function photo(key: MediaKey, fallbackAlt: string) {
   const known = photoIds.get(key);
   if (known) return known;
   const m = MEDIA[key];
   if (!m) throw new Error(`Foto no encontrada: ${key}`);
-  const id = payload
-    .create({
-      collection: "fotos",
-      data: { alt: m.alt || fallbackAlt },
-      filePath: path.join(WEB, "public", m.src),
-      context: ctx(),
-    })
-    .then((doc) => doc.id);
+  const id = lastPhoto.then(async () => {
+    const doc = await payload.create({ collection: "fotos", data: { alt: m.alt || fallbackAlt }, filePath: path.join(WEB, "public", m.src), context: ctx() });
+    return doc.id;
+  });
+  lastPhoto = id;
   photoIds.set(key, id);
   return id;
 }
@@ -179,7 +179,9 @@ if (!catalogLoaded || reset) {
   payload.logger.info(`${PROJECTS.length} proyectos.`);
 
   // ---------------------------------------------------------------- paquetes y preguntas
-  for (const p of RENDER_PACKAGES) {
+  // En PostgreSQL ya los crea una de las migraciones (catalogo_aracena)
+  const hasPackages = (await payload.count({ collection: "paquetes" })).totalDocs > 0;
+  for (const p of hasPackages ? [] : RENDER_PACKAGES) {
     await payload.create({ collection: "paquetes", data: { ...p, published: true }, context: ctx() });
   }
   await payload.updateGlobal({ slug: "precios-aracena", data: { currency: "US$", ...AREA_PRICES, note: AREA_NOTE }, context: ctx() });
