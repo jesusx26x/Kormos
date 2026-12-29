@@ -30,9 +30,37 @@ Solo Dirección crea usuarios y cambia roles, en **Ajustes → Usuarios**.
 | **Personal autorizado** | Nada | Registra gastos y ve solo los suyos |
 | **Editor del sitio** | Todo el contenido | Nada |
 
-Un usuario nuevo nace como **Personal autorizado**, que es el que menos puede, si no se escoge otro. Las pantallas de finanzas llegan en las próximas fases.
+Un usuario nuevo nace como **Personal autorizado**, que es el que menos puede, si no se escoge otro.
 
 En **Ajustes → Bitácora**, Dirección ve quién entró y qué usuario o permiso cambió. Nadie la puede editar ni borrar.
+
+## Finanzas
+
+Se abren desde **Caja**, arriba en el menú. El registro empieza el **1 de enero de 2027**, desde cero; antes de esa fecha solo se preparan las listas.
+
+**Antes de empezar**, en el menú **Finanzas**: agrega las **cuentas** desde donde entra y sale el dinero (también la caja chica, cuando la haya) y los **proyectos** de cada empresa. Los clientes y proveedores nuevos se pueden escribir al registrar: su ficha se crea sola.
+
+### Registrar un gasto
+
+1. Pulsa **Registrar gasto** y toma la foto del recibo. Si no lo tienes, sigue: queda en la lista "Gastos sin recibo" para agregarlo después.
+2. Escribe el monto y para qué fue, y escoge la empresa, la categoría y la cuenta. El panel recuerda la última empresa y cuenta que usaste.
+3. **Guardar y aprobar**, o **Guardar por aprobar** si prefieres que otra persona lo revise.
+
+- **Un gasto para varias empresas o proyectos:** pulsa **Repartir** y pon los montos, los porcentajes o **Partes iguales**. Se cuenta una sola vez.
+- **Una empresa pagó algo de otra:** marca **Lo pagó otra empresa**. El gasto va a la empresa correcta y Caja muestra cuánto le debe a la otra. Cuando se lo devuelva, usa **Otro movimiento → Pago entre empresas**.
+- **El dinero de los propietarios** se registra como aporte o retiro. No cuenta como ingreso ni como gasto.
+
+### Si hay un error
+
+Nada se borra. Abre el movimiento y pulsa **Corregir** (se anula el anterior y se guarda el nuevo en su lugar) o **Anular**. Los dos piden el motivo y guardan quién lo hizo y cuándo.
+
+### Qué muestra Caja
+
+- **Balance:** lo que ha entrado menos lo que ha salido según lo registrado aquí. No es el saldo del banco.
+- **Resultado del mes:** lo cobrado menos lo gastado, sin aportes ni retiros.
+- Los gastos por aprobar, lo que se deben las empresas y los gastos por categoría. Arriba escoges una empresa o todas.
+
+Los gastos por aprobar ya cuentan en el balance, porque el dinero ya salió.
 
 ## El inicio
 

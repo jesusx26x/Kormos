@@ -126,6 +126,14 @@ Tras cambiar campos en `src/payload/`, ejecuta `generate:types`. Si el cambio **
 - Para dejar un cambio en la bitácora, agregue `auditHooks(campos, título)` a la colección. Solo se registran los campos indicados: así no se cuela ninguna clave.
 - La verificación en dos pasos está en `src/payload/twoStep/`. El control final es `requireCodeOnLogin`, por donde pasan la entrada y la recuperación de contraseña.
 
+### Finanzas
+
+- Las reglas viven en `src/payload/finance/` y las pantallas en `src/payload/admin/finance/`. Todo monto es un entero en centavos (`money.ts`); los días se guardan a mediodía UTC (`days.ts`).
+- Un movimiento solo se crea, corrige, aprueba o anula con las funciones de `movements.ts` (`/api/movimientos/…`): la API normal de Payload lo rechaza. Cada uno escribe en `libro` renglones que suman cero por empresa (`ledger.ts`).
+- Los saldos y totales salen siempre del libro (`queries.ts`). No guardes un saldo en otra tabla: tarde o temprano dejaría de coincidir.
+- `libro` es inmutable por un disparador de la base de datos, creado a mano en la migración `finanzas_movimientos`. Si se regenera esa migración, hay que volver a añadirlo.
+- El registro abre el 1 de enero de 2027 en producción; en los demás entornos, un año antes, para poder practicar.
+
 ## Pruebas
 
 ```bash
