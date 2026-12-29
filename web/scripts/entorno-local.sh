@@ -26,10 +26,12 @@ export PAYLOAD_SECRET=${PAYLOAD_SECRET:-solo-para-esta-maquina}
 export SEED_ADMIN_EMAIL=prueba@example.com SEED_ADMIN_PASSWORD=clave-de-prueba-local
 
 [ "${1:-}" = "--nuevo" ] && psql -q "$server/postgres" -c "DROP DATABASE IF EXISTS $name WITH (FORCE)"
-psql -tq "$server/postgres" -c "SELECT 1 FROM pg_database WHERE datname='$name'" | grep -q 1 || psql -q "$server/postgres" -c "CREATE DATABASE $name"
+psql -tq "$server/postgres" -c "SELECT 1 FROM pg_database WHERE datname='$name'" | grep -q 1 || { psql -q "$server/postgres" -c "CREATE DATABASE $name"; created=1; }
 
-npm run --silent migrate
-npm run --silent seed
+# Una base recién creada que se queda a medias se borra: si no, la próxima vez parecería completa
+discard() { [ -n "${created:-}" ] && psql -q "$server/postgres" -c "DROP DATABASE $name WITH (FORCE)"; exit 1; }
+npm run --silent migrate || discard
+npm run --silent seed || discard
 npm run --silent build
 
 if curl -s -o /dev/null "http://localhost:$port"; then

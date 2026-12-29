@@ -19,6 +19,8 @@ jobs:
     if: vars.RESPALDO_ACTIVO == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Las claves viven en este entorno de GitHub, que solo se abre desde main
+    environment: respaldo
     services:
       postgres:
         image: postgres:18

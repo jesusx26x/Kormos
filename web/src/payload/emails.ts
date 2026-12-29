@@ -137,6 +137,33 @@ ${terms ? `<tr><td style="padding:0 32px 24px;font-size:13px;line-height:1.6;col
   };
 }
 
+const ACCESS_FOOTER = "Recibes este correo porque tienes un usuario en el panel de Grupo Arpad.";
+
+/** Enlace para poner una contraseña nueva. Vence en una hora. */
+export const passwordResetEmail = (token: string) => ({
+  subject: "Cambia tu contraseña del panel",
+  html: layoutHtml({
+    kicker: "Panel de Grupo Arpad",
+    title: "Cambia tu contraseña",
+    body: "Pulsa el botón para poner una contraseña nueva. El enlace sirve durante una hora. Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.",
+    button: { label: "Poner una contraseña nueva", url: `${SITE}/admin/reset/${encodeURIComponent(token)}` },
+    footer: ACCESS_FOOTER,
+  }),
+});
+
+/** Aviso de un cambio en la cuenta de alguien, para que lo note si no fue suyo. */
+export const securityEmail = (change: string) => ({
+  subject: "Cambio en tu acceso al panel",
+  html: layoutHtml({
+    kicker: "Panel de Grupo Arpad",
+    title: "Cambió tu acceso al panel",
+    body: `${change} Si fuiste tú, no tienes que hacer nada. Si no lo reconoces, cambia tu contraseña ahora y avisa a Dirección.`,
+    button: { label: "Abrir el panel", url: `${SITE}/admin/account` },
+    footer: ACCESS_FOOTER,
+  }),
+  text: `${change}\n\nSi fuiste tú, no tienes que hacer nada. Si no lo reconoces, cambia tu contraseña ahora en ${SITE}/admin/forgot y avisa a Dirección.`,
+});
+
 /** Correo que lleva adjunta una nota de cobro o un recibo. */
 export function documentEmail({ company, title, summary }: { company: string; title: string; summary: string }) {
   const closing = "El documento va adjunto en PDF. Si tienes alguna duda, responde a este correo.";

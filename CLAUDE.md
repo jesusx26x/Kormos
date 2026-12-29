@@ -43,11 +43,21 @@ Desde `web/`, con Node 24:
 - `libro` y las facturas emitidas son inmutables por disparadores escritos a mano en sus migraciones. Al regenerarlas, vuelve a añadirlos.
 - El CSS sin capa de `custom.css` gana al de Payload, que va en una: no hace falta `!important`.
 - El botón que abre el menú está fuera de `.template-default`: se alcanza con `:has(.nav-toggler--is-open)`.
-
+- Dentro de `beforeLogin` ya hay una transacción abierta: pedir otra conexión ahí puede dejar trabado el panel con muchas entradas a la vez. Lo que se apunta aparte va en `beforeOperation`.
+- `beforeOperation` corre antes que los permisos: no rechaces ahí lo que los permisos ya rechazan o quitan (daría 400 en vez de 403).
+- No se quitan columnas en la misma publicación que deja de usarlas: la versión anterior sigue atendiendo mientras se migra.
 - Al crear fotos o archivos desde un programa, de uno en uno: en paralelo, dos pueden recibir el mismo nombre y fallar.
 - Algunas migraciones también cargan contenido (paquetes de Aracena, empresas, categorías): una carga inicial comprueba antes si ya está.
 
+### Seguridad
+- Ningún límite puede dejar fuera a otra persona: se cuenta por origen, y lo de los dos pasos solo para quien ya dio bien la contraseña (`payload/security/`).
+- Todo cambio de acceso pide la contraseña de quien lo hace (`requireOwnPassword`) y avisa por correo.
+- Un enlace dentro de un correo lleva siempre el dominio (`SITE`).
+- Una lista que se descarga va en `.xlsx` (`finance/xlsx.ts`): en un CSV, un texto que empieza por `=` se ejecuta.
+- Si una página carga algo de otro dominio, se agrega en `contentPolicy` (`next.config.ts`).
+
 ### Pruebas y herramientas
+- Una prueba suelta: `node --import tsx/esm --test --test-force-exit pruebas/x.test.mts`. Con `npx tsx --test` falla al cargar Payload.
 - No compiles (`next build`) mientras otro proceso recorre el sitio abierto desde la misma carpeta: se queda sin archivos. Usa `npm run entorno` y espera.
 - Las funciones que se pasan a `page.evaluate` desde un archivo que ejecuta `tsx` necesitan `globalThis.__name` en el navegador (ver `comprobar-sitio.mts`).
 - axe da contrastes falsos a mitad de una animación: espera a que terminen.

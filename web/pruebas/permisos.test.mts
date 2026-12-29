@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { errorOf, startPayload } from "./entorno.mjs";
+import { errorOf, PASSWORD, startPayload } from "./entorno.mjs";
 
 type App = Awaited<ReturnType<typeof startPayload>>;
 type Person = Awaited<ReturnType<App["user"]>>;
@@ -86,7 +86,7 @@ describe("un usuario de gastos no abre nada más, ni por enlace directo", () => 
 
 describe("cada rol", () => {
   test("sin sesión no se lee nada privado", async () => {
-    for (const slug of ["usuarios", "documentos", "suscriptores", "bitacora", "respaldos", "intentos-codigo"]) {
+    for (const slug of ["usuarios", "documentos", "suscriptores", "bitacora", "respaldos", "intentos-codigo", "limites"]) {
       assert.equal((await app.request("GET", `/${slug}`)).status, 403, slug);
     }
   });
@@ -114,7 +114,7 @@ describe("cada rol", () => {
   });
 
   test("solo Dirección crea usuarios; sin escoger rol nacen con el que menos puede", async () => {
-    const body = { email: "nuevo@prueba.test", password: "otra-clave-larga" };
+    const body = { email: "nuevo@prueba.test", password: "otra-clave-larga", currentPassword: PASSWORD };
     for (const { token } of [administracion, sitio]) assert.equal((await app.request("POST", "/usuarios", { token, body })).status, 403);
     const made = await app.request("POST", "/usuarios", { token: direccion.token, body });
     assert.equal(made.status, 201);
@@ -122,7 +122,7 @@ describe("cada rol", () => {
   });
 
   test("siempre queda alguien de Dirección", async () => {
-    const demote = await app.request("PATCH", `/usuarios/${direccion.doc.id}`, { token: direccion.token, body: { role: "sitio" } });
+    const demote = await app.request("PATCH", `/usuarios/${direccion.doc.id}`, { token: direccion.token, body: { role: "sitio", currentPassword: PASSWORD } });
     assert.equal(demote.status, 400);
     assert.match(errorOf(demote)!.message, /única persona de Dirección/);
     assert.equal((await app.request("DELETE", `/usuarios/${direccion.doc.id}`, { token: direccion.token })).status, 400);
@@ -195,14 +195,14 @@ describe("documentos privados", () => {
 
 describe("bitácora", () => {
   test("apunta quién cambió qué, sin contraseñas ni claves", async () => {
-    await app.request("PATCH", `/usuarios/${sitio.doc.id}`, { token: direccion.token, body: { role: "personal", password: "clave-cambiada-123" } });
+    await app.request("PATCH", `/usuarios/${sitio.doc.id}`, { token: direccion.token, body: { role: "personal", password: "clave-cambiada-123", currentPassword: PASSWORD } });
     const { docs } = await app.payload.find({ collection: "bitacora", where: { and: [{ docId: { equals: String(sitio.doc.id) } }, { action: { equals: "modificar" } }] } });
     assert.equal(docs.length, 1);
     assert.equal(docs[0].userEmail, direccion.email);
     assert.match(docs[0].summary!, /Rol: Editor del sitio → Personal autorizado/);
     assert.match(docs[0].summary!, /Contraseña cambiada/);
     const everything = JSON.stringify(await app.payload.find({ collection: "bitacora", pagination: false }));
-    for (const secret of ["clave-cambiada-123", "hash", "salt", "twoStepSecret"]) assert.ok(!everything.includes(secret), secret);
+    for (const secret of ["clave-cambiada-123", PASSWORD, "hash", "salt", "twoStepSecret"]) assert.ok(!everything.includes(secret), secret);
   });
 
   test("ni la base de datos deja cambiarla o borrarla", async () => {

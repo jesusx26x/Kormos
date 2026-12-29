@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
-import { direction, nobody } from "../access";
-import { isDirection } from "../roles";
+import { directionVerified, nobody } from "../access";
+import { canManageFinance, isDirection } from "../roles";
 
 /**
  * Resultado de cada respaldo automático. La fila la escribe scripts/respaldo.mts
@@ -12,13 +12,13 @@ export const Backups: CollectionConfig = {
   defaultSort: "-createdAt",
   admin: {
     group: "Ajustes",
-    hidden: ({ user }) => !isDirection(user),
+    hidden: ({ user }) => !isDirection(user) || !canManageFinance(user),
     hideAPIURL: true,
     useAsTitle: "name",
     defaultColumns: ["createdAt", "name", "size", "files"],
     description: "Copias de seguridad diarias, guardadas fuera del sitio y ya comprobadas.",
   },
-  access: { read: direction, create: nobody, update: nobody, delete: nobody },
+  access: { read: directionVerified, create: nobody, update: nobody, delete: nobody },
   disableDuplicate: true,
   fields: [
     { name: "name", label: "Copia", type: "text", required: true },

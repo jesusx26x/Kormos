@@ -1,5 +1,6 @@
 import { APIError, type Field } from "payload";
 import { text, type TextFieldValidation } from "payload/shared";
+import { shownPriceOrSiteEditor } from "./access";
 import { slugFrom } from "./hooks";
 
 /** Enlace de la página (/kormos/catalogo/<enlace>); se rellena solo a partir del nombre. */
@@ -97,7 +98,7 @@ export const priceFields: Field[] = [
   {
     type: "row",
     fields: [
-      { name: "priceAmount", label: "Precio", type: "number", min: 0, admin: { width: "50%" } },
+      { name: "priceAmount", label: "Precio", type: "number", min: 0, access: { read: shownPriceOrSiteEditor }, admin: { width: "50%" } },
       {
         name: "priceCurrency",
         label: "Moneda",

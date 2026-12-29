@@ -4,7 +4,9 @@ import { anyone, hiddenFromNonEditors, siteEditor } from "../access";
 import { revalidateCollection } from "../hooks";
 import { guardUpload } from "../storage";
 
-const FORMATS = ["skp", "dwg", "pdf"] as const;
+// El tipo lo decide la extensión, no lo que diga el navegador: así ningún archivo se abre como página web
+const FORMATS: Record<string, string> = { skp: "application/octet-stream", dwg: "application/octet-stream", pdf: "application/pdf" };
+const extensionOf = (name: string) => path.extname(name).slice(1).toLowerCase();
 
 /** Archivos de descarga libre de cada pieza: SketchUp, AutoCAD y ficha técnica. */
 export const Files: CollectionConfig = {
@@ -25,15 +27,24 @@ export const Files: CollectionConfig = {
     // Los navegadores no reconocen el tipo de un .skp ni de un .dwg y la subida
     // directa a Blob rechaza un archivo sin tipo. La extensión se valida abajo.
     allowRestrictedFileTypes: true,
+    // Sin «pegar un enlace»: el servidor iría a buscar cualquier dirección que le escriban
+    pasteURL: false,
   },
   hooks: {
-    beforeOperation: [guardUpload],
+    beforeOperation: [
+      guardUpload,
+      ({ args, req }) => {
+        const type = req.file && FORMATS[extensionOf(req.file.name)];
+        if (type) req.file!.mimetype = type;
+        return args;
+      },
+    ],
     beforeValidate: [
       ({ data, req }) => {
         const name = req.file?.name ?? data?.filename;
         if (!name || !data) return data;
-        const ext = path.extname(name).slice(1).toLowerCase();
-        if (!(FORMATS as readonly string[]).includes(ext)) {
+        const ext = extensionOf(name);
+        if (!Object.hasOwn(FORMATS, ext)) {
           // 400 con mensaje visible en el panel (no un error del servidor)
           throw new APIError("Solo se aceptan archivos .skp, .dwg o .pdf.", 400, null, true);
         }

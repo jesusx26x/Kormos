@@ -2,6 +2,8 @@ import { APIError, type Endpoint, type PayloadHandler, type PayloadRequest } fro
 import QRCode from "qrcode";
 import { recordAudit } from "../audit/record";
 import { canManageFinance, isDirection } from "../roles";
+import { requireOwnPassword } from "../security/account";
+import { notifyAccessChange } from "../security/notices";
 import { clearAttempts, loadUser, LOCKED_MESSAGE, matchCode, reserveAttempt, saveUser, spendCode, WRONG_MESSAGE } from "./login";
 import { hashRecoveryCode, matchStep, newRecoveryCodes, newSecret, normalizeCode, otpauthUrl } from "./totp";
 
@@ -15,12 +17,15 @@ async function ownUser(req: PayloadRequest) {
   return loadUser(req.payload, req.user.id);
 }
 
-const readCode = async (req: PayloadRequest) => normalizeCode(((await req.json?.().catch(() => null)) as { code?: unknown } | null)?.code);
+const readBody = async (req: PayloadRequest) => ((await req.json?.().catch(() => null)) ?? {}) as { code?: unknown; password?: unknown };
+const readCode = async (req: PayloadRequest) => normalizeCode((await readBody(req)).code);
 
 /** Clave nueva y su código QR. No cambia nada hasta que se confirma con un código. */
 const start: PayloadHandler = async (req) => {
   const user = await ownUser(req);
   if (user.twoStepEnabled) throw fail("La verificación en dos pasos ya está activa.", 409);
+  // Si no, quien encuentre una sesión abierta activaría la suya y se quedaría con la cuenta
+  await requireOwnPassword(req, (await readBody(req)).password);
   const secret = newSecret();
   await saveUser(req.payload, user, { twoStepPending: req.payload.encrypt(secret) }, req);
   const qr = await QRCode.toDataURL(otpauthUrl(secret, user.email, ISSUER), { margin: 1, width: 440 });
@@ -49,6 +54,7 @@ const enable: PayloadHandler = async (req) => {
   await saveUser(req.payload, user, active, req);
   await clearAttempts(req.payload, user.id, req);
   await recordAudit(req, { action: "dos-pasos", collection: "usuarios", docId: user.id, title: user.email, summary: "Activó la verificación en dos pasos." });
+  await notifyAccessChange(req, [user.email], "Se activó la verificación en dos pasos.");
   return Response.json({ codes }, { headers: { "Cache-Control": "no-store" } });
 };
 
@@ -61,6 +67,7 @@ const disable: PayloadHandler = async (req) => {
   await saveUser(req.payload, user, OFF, req);
   await clearAttempts(req.payload, user.id, req);
   await recordAudit(req, { action: "dos-pasos", collection: "usuarios", docId: user.id, title: user.email, summary: "Desactivó la verificación en dos pasos." });
+  await notifyAccessChange(req, [user.email], "Se desactivó la verificación en dos pasos.");
   return Response.json({ message: "Verificación desactivada." });
 };
 
@@ -74,9 +81,11 @@ const reset: PayloadHandler = async (req) => {
   const user = await loadUser(req.payload, id).catch(() => null);
   if (!user) throw fail("No se encontró el usuario.", 404);
   if (!user.twoStepEnabled) throw fail("Ese usuario no la tiene activa.", 409);
+  await requireOwnPassword(req, (await readBody(req)).password);
   await saveUser(req.payload, user, { ...OFF, sessions: [] }, req);
   await clearAttempts(req.payload, id, req);
   await recordAudit(req, { action: "dos-pasos", collection: "usuarios", docId: id, title: user.email, summary: "Dirección quitó la verificación en dos pasos." });
+  await notifyAccessChange(req, [user.email], "Dirección quitó la verificación en dos pasos y cerró las sesiones abiertas.");
   return Response.json({ message: "Listo. Esa persona ya puede entrar con su contraseña y debe volver a activarla." });
 };
 

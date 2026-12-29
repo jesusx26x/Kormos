@@ -12,7 +12,7 @@ Para quien administra el sitio de Aracena Studio, Arpad Studio y Kormós. No hac
 
 Además de la contraseña, pide un código que solo aparece en tu celular. Así, aunque alguien descubra tu contraseña, no puede entrar.
 
-1. Pulsa tu usuario (arriba a la derecha) para abrir **Tu cuenta** y busca **Verificación en dos pasos → Activar**.
+1. Pulsa tu usuario (arriba a la derecha) para abrir **Tu cuenta** y busca **Verificación en dos pasos → Activar**. Te pide tu contraseña.
 2. Instala en el celular Google Authenticator o Microsoft Authenticator y escanea el código QR.
 3. Escribe el número de 6 dígitos que aparece y pulsa **Activar**.
 4. **Guarda los 10 códigos de recuperación** fuera del celular. Cada uno sirve una vez y no se vuelven a mostrar.
@@ -21,7 +21,7 @@ Dirección y Administración la necesitan para ver las finanzas. Si pierdes el c
 
 ## Quién puede hacer qué
 
-Solo Dirección crea usuarios y cambia roles, en **Ajustes → Usuarios**.
+Solo Dirección, con su verificación en dos pasos activa, crea usuarios y cambia roles, en **Ajustes → Usuarios**.
 
 | Rol | Sitio web | Finanzas |
 |---|---|---|
@@ -31,6 +31,11 @@ Solo Dirección crea usuarios y cambia roles, en **Ajustes → Usuarios**.
 | **Editor del sitio** | Todo el contenido | Nada |
 
 Un usuario nuevo nace como **Personal autorizado**, que es el que menos puede, si no se escoge otro.
+
+- **Contraseñas:** al menos 12 caracteres. Tres o cuatro palabras sin relación entre sí funcionan mejor que una corta con símbolos.
+- **Tu contraseña actual:** se pide al crear un usuario y al cambiar un correo, una contraseña o un rol. Así nadie se queda con una cuenta por encontrar el panel abierto.
+- **Aviso por correo:** cada cambio de contraseña, de correo o de la verificación le llega a la persona. Si no lo reconoce, tiene que avisar.
+- **Demasiados intentos:** tras varias contraseñas equivocadas, hay que esperar 15 minutos. Solo frena a esa conexión, no a los demás.
 
 En **Ajustes → Bitácora**, Dirección ve quién entró y qué usuario o permiso cambió. Nadie la puede editar ni borrar.
 

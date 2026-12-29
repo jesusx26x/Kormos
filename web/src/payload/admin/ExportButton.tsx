@@ -1,6 +1,6 @@
 import styles from "./admin.module.css";
 
-/** Descarga de la lista de suscriptores (CSV que abre Excel). */
+/** Descarga de la lista de suscriptores (archivo de Excel). */
 export function ExportButton() {
   return (
     <p className={styles.exportRow}>

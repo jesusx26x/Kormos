@@ -21,7 +21,7 @@ const rest = async (id: number) => {
 let count = 0;
 async function protectedUser(role: "administracion" | "direccion" = "administracion") {
   const person = await app.user(role, `persona${++count}@prueba.test`);
-  const { secret, qr } = (await app.request("POST", "/usuarios/dos-pasos/iniciar", { token: person.token })).json as { secret: string; qr: string };
+  const { secret, qr } = (await app.request("POST", "/usuarios/dos-pasos/iniciar", { token: person.token, body: { password: PASSWORD } })).json as { secret: string; qr: string };
   assert.match(qr, /^data:image\/png;base64,/);
   const other = (await app.login(person.email)).json.token as string;
   const done = await app.request("POST", "/usuarios/dos-pasos/activar", { token: person.token, body: { code: code(secret) } });
@@ -45,7 +45,9 @@ test("al activarla se cierran las otras sesiones y no se filtran las claves", as
 
 test("no se activa con un código equivocado", async () => {
   const p = await app.user("administracion", "sinactivar@prueba.test");
-  await app.request("POST", "/usuarios/dos-pasos/iniciar", { token: p.token });
+  // Con la sesión abierta no basta: también hay que saber la contraseña
+  for (const body of [undefined, { password: "no-es-la-clave" }]) assert.equal((await app.request("POST", "/usuarios/dos-pasos/iniciar", { token: p.token, body })).status, 400);
+  assert.equal((await app.request("POST", "/usuarios/dos-pasos/iniciar", { token: p.token, body: { password: PASSWORD } })).status, 200);
   assert.equal((await app.request("POST", "/usuarios/dos-pasos/activar", { token: p.token, body: { code: "abc" } })).status, 400);
   assert.equal((await app.login(p.email)).status, 200);
   assert.equal((await app.request("POST", "/usuarios/dos-pasos/iniciar")).status, 401);
@@ -86,6 +88,13 @@ test("muchos intentos a la vez no dan más oportunidades", async () => {
   const locked = await app.login(p.email, code(p.secret));
   assert.equal(locked.status, 429);
   assert.match(errorOf(locked)!.message, /15 minutos/);
+});
+
+test("quien no sabe la contraseña no puede dejar fuera a nadie", async () => {
+  const p = await protectedUser();
+  await rest(p.doc.id);
+  for (let i = 0; i < 8; i++) assert.equal((await app.login(p.email, "000000", "no-es-la-clave")).status, 401);
+  assert.equal((await app.login(p.email, code(p.secret))).status, 200);
 });
 
 test("el mismo código enviado dos veces a la vez abre una sola sesión", async () => {
@@ -133,7 +142,8 @@ test("desactivarla exige un código; Dirección la quita a otros solo con la suy
   assert.equal((await app.request("POST", `/usuarios/${lost.doc.id}/dos-pasos/restablecer`, { token: boss })).status, 403);
   const director = await protectedUser("direccion");
   assert.equal((await app.request("POST", `/usuarios/${director.doc.id}/dos-pasos/restablecer`, { token: director.token })).status, 400);
-  assert.equal((await app.request("POST", `/usuarios/${lost.doc.id}/dos-pasos/restablecer`, { token: director.token })).status, 200);
+  assert.equal((await app.request("POST", `/usuarios/${lost.doc.id}/dos-pasos/restablecer`, { token: director.token })).status, 400);
+  assert.equal((await app.request("POST", `/usuarios/${lost.doc.id}/dos-pasos/restablecer`, { token: director.token, body: { password: PASSWORD } })).status, 200);
   assert.ok(!(await works(lost.token)));
   assert.equal((await app.login(lost.email, undefined, PASSWORD)).status, 200);
 });

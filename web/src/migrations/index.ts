@@ -15,6 +15,7 @@ import * as migration_20261229_172912_finanzas_facturas from './20261229_172912_
 import * as migration_20261229_183255_finanzas_cotizaciones from './20261229_183255_finanzas_cotizaciones';
 import * as migration_20261229_184308_finanzas_por_pagar from './20261229_184308_finanzas_por_pagar';
 import * as migration_20261229_185501_finanzas_cierre from './20261229_185501_finanzas_cierre';
+import * as migration_20261229_194516_limites_de_intentos from './20261229_194516_limites_de_intentos';
 
 export const migrations = [
   {
@@ -100,6 +101,11 @@ export const migrations = [
   {
     up: migration_20261229_185501_finanzas_cierre.up,
     down: migration_20261229_185501_finanzas_cierre.down,
-    name: '20261229_185501_finanzas_cierre'
+    name: '20261229_185501_finanzas_cierre',
+  },
+  {
+    up: migration_20261229_194516_limites_de_intentos.up,
+    down: migration_20261229_194516_limites_de_intentos.down,
+    name: '20261229_194516_limites_de_intentos'
   },
 ];
