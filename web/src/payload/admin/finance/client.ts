@@ -11,6 +11,8 @@ export class RequestError extends Error {
   }
 }
 
+export const messageOf = (error: unknown) => (error instanceof Error ? error.message : "No se pudo completar. Inténtalo de nuevo.");
+
 const OFFLINE = "No hay conexión. Lo que escribiste sigue aquí: inténtalo de nuevo cuando vuelva la señal.";
 
 async function send<T>(url: string, init: RequestInit): Promise<T> {
@@ -26,8 +28,9 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
   return data as T;
 }
 
-export const postMovement = <T extends object>(path: string, body: object) =>
-  send<T>(`/api/movimientos/${path}`, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const post = <T extends object>(path: string, body: object) => send<T>(`/api/${path}`, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export const postMovement = <T extends object>(path: string, body: object) => post<T>(`movimientos/${path}`, body);
+export const postInvoice = <T extends object>(path: string, body: object) => post<T>(`facturas/${path}`, body);
 
 const MAX_SIDE = 2000;
 

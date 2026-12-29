@@ -172,6 +172,8 @@ Cada fase termina en algo que se puede usar y no empieza hasta que la anterior s
 
 **Fase 1, qué quedó hecho:** movimientos (gasto, ingreso, transferencia, pago entre empresas, aporte y retiro), aprobación, corrección y anulación con historial, reparto entre empresas y proyectos, recibos con aviso si se repiten, cuentas en pesos y dólares, categorías, clientes, proveedores y ficha básica de proyectos, y la pantalla de Caja. Los saldos no se escriben en ningún sitio: se suman siempre del libro, que la base de datos no deja editar ni borrar. **Cambió respecto al plan:** no hay saldo inicial. El registro empieza en cero el 1 de enero de 2027 y Caja muestra el balance de lo registrado, no el saldo del banco. **Falta** la semana de uso real.
 
+**Fase 2, qué quedó hecho:** facturas internas con borrador, emisión, corrección, anulación y copia; numeración propia de cada empresa, sin repetidos ni huecos; PDF guardado para abrir, imprimir, descargar, compartir o enviar por correo; anticipo configurable por empresa y por proyecto; abonos, recibos de pago en PDF y la pantalla Por cobrar con lo vencido. Lo cobrado se suma siempre de los ingresos: no hay otra cifra que mantener. **Cambió respecto al plan:** esta fase no incluye NCF, impuestos, retenciones ni notas de crédito: pasan a la fase 7. El PDF se titula «Nota de cobro» y avisa que no es un comprobante fiscal. **Falta** conectar el almacén privado en Vercel: sin él, producción no puede guardar los PDF ni las fotos de los recibos.
+
 **Dos decisiones de este orden:**
 - El proyecto, el NCF y el ITBIS se registran **desde la fase 1**, aunque sus reportes lleguen después. Así no hay que volver a digitar meses de gastos.
 - Hasta la fase 5, los reportes semanal y mensual saldrán sin la línea de cuentas por pagar.
@@ -184,11 +186,11 @@ No doy fechas de calendario: dependen más de las respuestas de las empresas y d
 
 Las 12 comprobaciones de la especificación (sección 16) se harán con datos de prueba de las tres empresas. Se agregan estas:
 
-- [ ] Dos personas emiten a la vez y no se repite ningún número.
+- [x] Dos personas emiten a la vez y no se repite ningún número.
 - [x] Un doble toque en "Guardar" no crea dos gastos.
 - [x] Un gasto de las 11:00 p. m. aparece en el día correcto.
-- [ ] El enlace de una factura no abre sin permiso.
-- [ ] Se corta la conexión a mitad de un cobro y no queda nada a medias.
+- [x] El enlace de una factura no abre sin permiso.
+- [x] Se corta la conexión a mitad de un cobro y no queda nada a medias.
 - [ ] Un usuario de una empresa no ve datos de otra, tampoco en el buscador ni en los Excel.
 - [ ] El sitio público sigue igual después de cada publicación.
 

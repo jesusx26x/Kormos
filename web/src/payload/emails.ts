@@ -136,3 +136,18 @@ ${terms ? `<tr><td style="padding:0 32px 24px;font-size:13px;line-height:1.6;col
     ].join("\n"),
   };
 }
+
+/** Correo que lleva adjunta una nota de cobro o un recibo. */
+export function documentEmail({ company, title, summary }: { company: string; title: string; summary: string }) {
+  const closing = "El documento va adjunto en PDF. Si tienes alguna duda, responde a este correo.";
+  return {
+    html: `<!doctype html><html lang="es"><body style="margin:0;background:#f6f3ee;font-family:Helvetica,Arial,sans-serif;color:#1e1b18">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff">
+<tr><td style="padding:32px 32px 8px;font-size:14px;color:#6e675e">${escape(company)}</td></tr>
+<tr><td style="padding:0 32px 16px;font-size:24px;line-height:1.25">${escape(title)}</td></tr>
+<tr><td style="padding:0 32px 32px;font-size:16px;line-height:1.6;color:#4a443d">${escape(summary)}<br><br>${escape(closing)}</td></tr>
+</table></td></tr></table></body></html>`,
+    text: `${company}\n\n${title}\n\n${summary}\n\n${closing}`,
+  };
+}

@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
     // Fotos del panel ya publicado (Vercel Blob)
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
+  // Genera los PDF de facturas y recibos: lee sus propios datos del disco, no se puede empaquetar
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: { "/api/**": ["./src/payload/finance/pdf/fuentes/*.ttf"] },
   experimental: {
     // Sitio y panel tienen layouts raíz distintos: la 404 general va aparte
     globalNotFound: true,

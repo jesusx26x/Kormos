@@ -1,14 +1,10 @@
-import { headersWithCors, type Endpoint, type PayloadRequest } from "payload";
+import type { Endpoint } from "payload";
+import { body, reply } from "./http";
 import { formatMoney } from "./money";
 import { KINDS } from "./ledger";
 import { approveMovement, attachDocuments, correctMovement, registerMovement, voidMovement } from "./movements";
+import { issueReceipt, sendReceipt } from "./receipts";
 import type { Movimiento } from "@/payload-types";
-
-const body = async (req: PayloadRequest): Promise<Record<string, unknown>> => {
-  const data = await req.json?.().catch(() => null);
-  return data && typeof data === "object" && !Array.isArray(data) ? data : {};
-};
-const reply = (req: PayloadRequest, data: object, status = 200) => Response.json(data, { status, headers: headersWithCors({ headers: new Headers({ "Cache-Control": "no-store" }), req }) });
 
 const saved = (m: Movimiento) => ({ id: m.id, state: m.state, message: `${KINDS[m.kind].label} de ${formatMoney(m.amount, m.currency)} guardado.` });
 
@@ -37,6 +33,22 @@ export const movementEndpoints: Endpoint[] = [
     handler: async (req) => {
       await attachDocuments(req, req.routeParams?.id, await body(req));
       return reply(req, { message: "Recibo agregado." });
+    },
+  },
+  {
+    path: "/:id/recibo",
+    method: "post",
+    handler: async (req) => {
+      const m = await issueReceipt(req, req.routeParams?.id);
+      return reply(req, { message: `Recibo ${m.receiptNumber} listo.`, number: m.receiptNumber, url: m.receiptPdf && typeof m.receiptPdf === "object" ? m.receiptPdf.url : null });
+    },
+  },
+  {
+    path: "/:id/enviar-recibo",
+    method: "post",
+    handler: async (req) => {
+      await sendReceipt(req, req.routeParams?.id, await body(req));
+      return reply(req, { message: "Correo enviado." });
     },
   },
 ];
