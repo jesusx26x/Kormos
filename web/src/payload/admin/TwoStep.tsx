@@ -1,19 +1,17 @@
 "use client";
 
-import { ConfirmationModal, toast, useAuth, useDocumentInfo, useField, useModal } from "@payloadcms/ui";
+import { toast, useAuth, useDocumentInfo, useField } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { canManageFinance, isDirection, needsTwoStep } from "../roles";
 import styles from "./admin.module.css";
 
-const MODAL = "quitar-dos-pasos";
-
-async function post<T>(path: string, code?: string): Promise<T> {
+async function post<T>(path: string, body: { code?: string; password?: string } = {}): Promise<T> {
   const res = await fetch(`/api/usuarios/${path}`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
+    body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.errors?.[0]?.message ?? "No se pudo completar. Inténtalo de nuevo.");
@@ -36,68 +34,92 @@ export function TwoStepField() {
   );
 }
 
-function OwnTwoStep({ active: initial }: { active: boolean }) {
-  const { user, refreshCookieAsync } = useAuth();
-  const router = useRouter();
-  const [active, setActive] = useState(initial);
-  const [setup, setSetup] = useState<{ secret: string; qr: string } | null>(null);
-  const [recovery, setRecovery] = useState<string[] | null>(null);
-  const [turningOff, setTurningOff] = useState(false);
-  const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+type AskProps = {
+  /** Qué se escribe: el código del celular o la contraseña de quien está usando el panel */
+  kind: "code" | "password";
+  submit: string;
+  busy: boolean;
+  onSubmit: (value: string) => void;
+  onCancel: () => void;
+};
 
-  async function run(action: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      setCode("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo completar. Inténtalo de nuevo.");
-    }
-    setBusy(false);
-  }
-
-  const refresh = async () => {
-    await refreshCookieAsync();
-    router.refresh();
+function Ask({ kind, submit, busy, onSubmit, onCancel }: AskProps) {
+  const [value, setValue] = useState("");
+  const send = () => {
+    if (!busy && value.trim()) onSubmit(value);
   };
-
-  const codeForm = (label: string, onSubmit: () => Promise<void>, onCancel: () => void) => (
+  return (
     // No es un <form>: la tarjeta ya está dentro del formulario de la cuenta
     <div className={styles.codeRow}>
       <label className={styles.field}>
-        <span>Código</span>
+        <span>{kind === "code" ? "Código" : "Tu contraseña"}</span>
         <input
-          type="text"
-          autoComplete="one-time-code"
+          type={kind === "code" ? "text" : "password"}
+          autoComplete={kind === "code" ? "one-time-code" : "current-password"}
           spellCheck={false}
-          maxLength={16}
-          value={code}
-          onChange={(e: FormEvent<HTMLInputElement>) => setCode(e.currentTarget.value)}
+          maxLength={kind === "code" ? 16 : 200}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
-            void run(onSubmit);
+            send();
           }}
         />
       </label>
-      <button type="button" className={styles.notifyButton} disabled={busy || !code.trim()} onClick={() => void run(onSubmit)}>
-        {busy ? "Un momento…" : label}
+      <button type="button" className={styles.notifyButton} disabled={busy || !value.trim()} onClick={send}>
+        {busy ? "Un momento…" : submit}
       </button>
       <button type="button" className={styles.linkButton} onClick={onCancel}>
         Cancelar
       </button>
     </div>
   );
+}
 
-  const errorLine = error ? (
+const ErrorLine = ({ error }: { error: string | null }) =>
+  error ? (
     <p className={styles.formError} role="alert">
       {error}
     </p>
   ) : null;
+
+/** Ejecuta una acción a la vez y guarda su mensaje de error. */
+function useAction() {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function run(action: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo completar. Inténtalo de nuevo.");
+    }
+    setBusy(false);
+  }
+  return { error, busy, run, clear: () => setError(null) };
+}
+
+function OwnTwoStep({ active: initial }: { active: boolean }) {
+  const { user, refreshCookieAsync } = useAuth();
+  const router = useRouter();
+  const [active, setActive] = useState(initial);
+  const [setup, setSetup] = useState<{ secret: string; qr: string } | null>(null);
+  const [recovery, setRecovery] = useState<string[] | null>(null);
+  const [asking, setAsking] = useState(false);
+  const { error, busy, run, clear } = useAction();
+  const cancel = () => {
+    setAsking(false);
+    setSetup(null);
+    clear();
+  };
+
+  const refresh = async () => {
+    await refreshCookieAsync();
+    router.refresh();
+  };
 
   if (recovery) {
     return (
@@ -152,17 +174,21 @@ function OwnTwoStep({ active: initial }: { active: boolean }) {
         <p className={styles.readyHint}>
           ¿Estás en el mismo celular? Copia esta clave en la aplicación: <code className={styles.secret}>{setup.secret}</code>
         </p>
-        {codeForm(
-          "Activar",
-          async () => {
-            const { codes } = await post<{ codes: string[] }>("dos-pasos/activar", code);
-            setSetup(null);
-            setActive(true);
-            setRecovery(codes);
-          },
-          () => setSetup(null),
-        )}
-        {errorLine}
+        <Ask
+          kind="code"
+          submit="Activar"
+          busy={busy}
+          onCancel={cancel}
+          onSubmit={(code) =>
+            void run(async () => {
+              const { codes } = await post<{ codes: string[] }>("dos-pasos/activar", { code });
+              setSetup(null);
+              setActive(true);
+              setRecovery(codes);
+            })
+          }
+        />
+        <ErrorLine error={error} />
       </>
     );
   }
@@ -171,24 +197,28 @@ function OwnTwoStep({ active: initial }: { active: boolean }) {
     return (
       <>
         <p className={styles.readyHint}>Activa. Al entrar se pide tu contraseña y un código de tu celular.</p>
-        {turningOff ? (
-          codeForm(
-            "Desactivar",
-            async () => {
-              await post("dos-pasos/desactivar", code);
-              setTurningOff(false);
-              setActive(false);
-              toast.success("Verificación desactivada.");
-              await refresh();
-            },
-            () => setTurningOff(false),
-          )
+        {asking ? (
+          <Ask
+            kind="code"
+            submit="Desactivar"
+            busy={busy}
+            onCancel={cancel}
+            onSubmit={(code) =>
+              void run(async () => {
+                await post("dos-pasos/desactivar", { code });
+                setAsking(false);
+                setActive(false);
+                toast.success("Verificación desactivada.");
+                await refresh();
+              })
+            }
+          />
         ) : (
-          <button type="button" className={styles.linkButton} onClick={() => setTurningOff(true)}>
+          <button type="button" className={styles.linkButton} onClick={() => setAsking(true)}>
             Desactivar
           </button>
         )}
-        {errorLine}
+        <ErrorLine error={error} />
       </>
     );
   }
@@ -199,46 +229,70 @@ function OwnTwoStep({ active: initial }: { active: boolean }) {
         Protege tu cuenta aunque alguien descubra tu contraseña: al entrar se pide también un código de tu celular.
         {needsTwoStep(user) ? " Con tu rol, hace falta para ver las finanzas." : ""}
       </p>
-      <button type="button" className={styles.notifyButton} disabled={busy} onClick={() => void run(async () => setSetup(await post("dos-pasos/iniciar")))}>
-        {busy ? "Un momento…" : "Activar"}
-      </button>
-      {errorLine}
+      {asking ? (
+        <Ask
+          kind="password"
+          submit="Continuar"
+          busy={busy}
+          onCancel={cancel}
+          onSubmit={(password) =>
+            void run(async () => {
+              setSetup(await post("dos-pasos/iniciar", { password }));
+              setAsking(false);
+            })
+          }
+        />
+      ) : (
+        <button type="button" className={styles.notifyButton} onClick={() => setAsking(true)}>
+          Activar
+        </button>
+      )}
+      <ErrorLine error={error} />
     </>
   );
 }
 
 function OtherTwoStep({ id, active }: { id: number | string; active: boolean }) {
   const { user } = useAuth();
-  const { openModal } = useModal();
   const router = useRouter();
+  const [asking, setAsking] = useState(false);
+  const { error, busy, run, clear } = useAction();
   if (!active) return <p className={styles.readyHint}>Sin activar. Cada persona la activa desde su cuenta.</p>;
+  if (!isDirection(user) || !canManageFinance(user)) return <p className={styles.readyHint}>Activa.</p>;
+  if (!asking) {
+    return (
+      <>
+        <p className={styles.readyHint}>Activa.</p>
+        <button type="button" className={styles.notifyButton} onClick={() => setAsking(true)}>
+          Perdió el celular: quitarla
+        </button>
+      </>
+    );
+  }
   return (
     <>
-      <p className={styles.readyHint}>Activa.</p>
-      {isDirection(user) && canManageFinance(user) ? (
-        <>
-          <button type="button" className={styles.notifyButton} onClick={() => openModal(MODAL)}>
-            Perdió el celular: quitarla
-          </button>
-          <ConfirmationModal
-            modalSlug={MODAL}
-            heading="¿Quitar la verificación en dos pasos?"
-            body="Hazlo solo si confirmaste en persona o por llamada que es quien dice ser. Se cierran sus sesiones y tendrá que activarla de nuevo para ver las finanzas."
-            cancelLabel="Cancelar"
-            confirmLabel="Sí, quitarla"
-            confirmingLabel="Un momento…"
-            onConfirm={async () => {
-              try {
-                const { message } = await post<{ message: string }>(`${id}/dos-pasos/restablecer`);
-                toast.success(message);
-                router.refresh();
-              } catch (err) {
-                toast.error(err instanceof Error ? err.message : "No se pudo completar.");
-              }
-            }}
-          />
-        </>
-      ) : null}
+      <p>
+        <strong>¿Quitar la verificación en dos pasos?</strong> Hazlo solo si confirmaste en persona o por llamada que es quien dice ser. Se cierran sus sesiones y tendrá que activarla de nuevo para ver las
+        finanzas.
+      </p>
+      <Ask
+        kind="password"
+        submit="Sí, quitarla"
+        busy={busy}
+        onCancel={() => {
+          setAsking(false);
+          clear();
+        }}
+        onSubmit={(password) =>
+          void run(async () => {
+            const { message } = await post<{ message: string }>(`${id}/dos-pasos/restablecer`, { password });
+            setAsking(false);
+            toast.success(message);
+            router.refresh();
+          })
+        }
+      />
+      <ErrorLine error={error} />
     </>
   );
 }

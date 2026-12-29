@@ -97,6 +97,7 @@ export interface Config {
     bitacora: Bitacora;
     respaldos: Respaldo;
     'intentos-codigo': IntentosCodigo;
+    limites: Limite;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -134,6 +135,7 @@ export interface Config {
     bitacora: BitacoraSelect<false> | BitacoraSelect<true>;
     respaldos: RespaldosSelect<false> | RespaldosSelect<true>;
     'intentos-codigo': IntentosCodigoSelect<false> | IntentosCodigoSelect<true>;
+    limites: LimitesSelect<false> | LimitesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -862,7 +864,7 @@ export interface Proveedore {
   createdAt: string;
 }
 /**
- * Quién entra al panel y qué puede hacer. Solo Dirección puede crear usuarios y cambiar roles.
+ * Quién entra al panel y qué puede hacer. Solo Dirección, con su verificación en dos pasos activa, puede crear usuarios y cambiar roles.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "usuarios".
@@ -880,6 +882,7 @@ export interface Usuario {
    * Editor del sitio: Edita el contenido del sitio. No ve las finanzas ni los usuarios.
    */
   role: 'direccion' | 'administracion' | 'personal' | 'sitio';
+  currentPassword?: string | null;
   twoStepEnabled?: boolean | null;
   twoStepSecret?: string | null;
   twoStepPending?: string | null;
@@ -1213,6 +1216,16 @@ export interface IntentosCodigo {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "limites".
+ */
+export interface Limite {
+  id: number;
+  key: string;
+  count: number;
+  expiresAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1354,6 +1367,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'intentos-codigo';
         value: number | IntentosCodigo;
+      } | null)
+    | ({
+        relationTo: 'limites';
+        value: number | Limite;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2003,6 +2020,7 @@ export interface DocumentosSelect<T extends boolean = true> {
 export interface UsuariosSelect<T extends boolean = true> {
   name?: T;
   role?: T;
+  currentPassword?: T;
   twoStepEnabled?: T;
   twoStepSecret?: T;
   twoStepPending?: T;
@@ -2062,6 +2080,15 @@ export interface IntentosCodigoSelect<T extends boolean = true> {
   used?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "limites_select".
+ */
+export interface LimitesSelect<T extends boolean = true> {
+  key?: T;
+  count?: T;
+  expiresAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

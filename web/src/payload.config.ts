@@ -25,6 +25,7 @@ import { Finishes } from "./payload/collections/Finishes";
 import { Media } from "./payload/collections/Media";
 import { Packages } from "./payload/collections/Packages";
 import { Products } from "./payload/collections/Products";
+import { RateLimits } from "./payload/collections/RateLimits";
 import { Projects } from "./payload/collections/Projects";
 import { Services } from "./payload/collections/Services";
 import { Subscribers } from "./payload/collections/Subscribers";
@@ -38,7 +39,7 @@ import { BrandInfo } from "./payload/globals/BrandInfo";
 import { Promotion } from "./payload/globals/Promotion";
 import { accountantEndpoint, reconcileEndpoint } from "./payload/finance/closeEndpoints";
 import { reportEndpoint } from "./payload/finance/reportEndpoint";
-import { emailConfigured } from "./payload/emails";
+import { emailConfigured, SITE } from "./payload/emails";
 import { keepPublicMessage } from "./payload/errors";
 import { privateBlobAdapter, privateBlobConnected } from "./payload/privateStorage";
 import { canEditSite } from "./payload/roles";
@@ -60,8 +61,23 @@ if (!process.env.PAYLOAD_SECRET) {
 const databaseUri = process.env.DATABASE_URI || process.env.DATABASE_URL || "file:./data/sitio.db";
 const usePostgres = /^postgres(ql)?:\/\//.test(databaseUri);
 const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+/**
+ * Páginas desde las que la sesión del panel vale: el sitio, con y sin www, y la
+ * dirección propia de cada publicación de Vercel. En desarrollo no se limita.
+ */
+const site = new URL(SITE);
+const panelOrigins =
+  process.env.NODE_ENV === "development"
+    ? []
+    : [
+        site.origin,
+        `${site.protocol}//${site.host.startsWith("www.") ? site.host.slice(4) : `www.${site.host}`}`,
+        ...[process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL].filter(Boolean).map((host) => `https://${host}`),
+      ];
+
 export default buildConfig({
   secret: process.env.PAYLOAD_SECRET,
+  csrf: panelOrigins,
   admin: {
     user: Users.slug,
     importMap: { baseDir: dirname },
@@ -107,7 +123,7 @@ export default buildConfig({
       handler: async (req) => (canEditSite(req.user) ? Response.json(await getStorageUsage(req.payload)) : Response.json({}, { status: req.user ? 403 : 401 })),
     },
   ],
-  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Quotes, Invoices, Payables, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Closings, Reconciliations, Documents, Users, AuditLog, Backups, CodeAttempts],
+  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Quotes, Invoices, Payables, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Closings, Reconciliations, Documents, Users, AuditLog, Backups, CodeAttempts, RateLimits],
   globals: [AracenaAreaPrices, AracenaFaq, ArpadProcess, BrandInfo, Promotion],
   i18n: {
     supportedLanguages: { es },

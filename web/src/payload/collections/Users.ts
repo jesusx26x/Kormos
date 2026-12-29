@@ -1,10 +1,12 @@
 import type { CollectionConfig, Field } from "payload";
-import { direction, directionField, directionOrSelf, nobodyField } from "../access";
+import { directionOrSelf, directionVerified, directionVerifiedField, directionVerifiedOrSelf, nobodyField } from "../access";
 import { auditHooks } from "../audit/record";
+import { passwordResetEmail, SITE } from "../emails";
 import { blockDeleteOwnOrLastDirector, protectRoles } from "../hooks";
 import { isDirection, ROLES, type Role } from "../roles";
+import { guardAccount, notifyAccount } from "../security/account";
 import { twoStepEndpoints } from "../twoStep/endpoints";
-import { checkCodeBeforeLogin, requireCodeOnLogin } from "../twoStep/login";
+import { checkBeforeLogin, requireCodeOnLogin } from "../twoStep/login";
 
 const roleLabel = (value: unknown) => ROLES[value as Role]?.label ?? String(value);
 
@@ -12,40 +14,49 @@ const roleLabel = (value: unknown) => ROLES[value as Role]?.label ?? String(valu
 const secret = (name: string, type: "text" | "number" | "json") =>
   ({ name, type, hidden: true, access: { read: nobodyField, create: nobodyField, update: nobodyField } }) as Field;
 
+const audit = auditHooks(
+  [
+    { name: "name", label: "Nombre" },
+    { name: "email", label: "Correo" },
+    { name: "role", label: "Rol", format: roleLabel },
+  ],
+  "email",
+);
+
 export const Users: CollectionConfig = {
   slug: "usuarios",
   labels: { singular: "Usuario", plural: "Usuarios" },
-  auth: { tokenExpiration: 60 * 60 * 12 },
+  auth: {
+    tokenExpiration: 60 * 60 * 12,
+    // «Lax» y no «Strict»: con esa, un enlace al panel desde un correo se abriría sin la sesión
+    cookies: { secure: SITE.startsWith("https://"), sameSite: "Lax" },
+    // El bloqueo de Payload deja fuera a cualquiera con cinco intentos ajenos. El
+    // límite de verdad es por origen (security/limits.ts); este queda de respaldo
+    maxLoginAttempts: 1000,
+    forgotPassword: {
+      minRequestInterval: 10 * 60 * 1000,
+      generateEmailSubject: () => passwordResetEmail("").subject,
+      generateEmailHTML: (args) => passwordResetEmail(args?.token ?? "").html,
+    },
+  },
   admin: {
     useAsTitle: "email",
     group: "Ajustes",
     hidden: ({ user }) => !isDirection(user),
     hideAPIURL: true,
     defaultColumns: ["name", "email", "role", "twoStepEnabled"],
-    description: "Quién entra al panel y qué puede hacer. Solo Dirección puede crear usuarios y cambiar roles.",
+    description: "Quién entra al panel y qué puede hacer. Solo Dirección, con su verificación en dos pasos activa, puede crear usuarios y cambiar roles.",
   },
-  access: { read: directionOrSelf, create: direction, update: directionOrSelf, delete: direction, unlock: direction },
+  access: { read: directionOrSelf, create: directionVerified, update: directionVerifiedOrSelf, delete: directionVerified, unlock: directionVerified },
   disableDuplicate: true,
   endpoints: twoStepEndpoints,
   hooks: {
-    beforeOperation: [
-      checkCodeBeforeLogin,
-      ({ args, operation, req }) => {
-        if (operation === "update" && (args as { data?: { password?: unknown } }).data?.password) req.context.passwordChanged = true;
-        return args;
-      },
-    ],
+    ...audit,
+    beforeOperation: [checkBeforeLogin, guardAccount],
     beforeLogin: [requireCodeOnLogin],
     beforeChange: [protectRoles],
     beforeDelete: [blockDeleteOwnOrLastDirector],
-    ...auditHooks(
-      [
-        { name: "name", label: "Nombre" },
-        { name: "email", label: "Correo" },
-        { name: "role", label: "Rol", format: roleLabel },
-      ],
-      "email",
-    ),
+    afterChange: [...audit.afterChange, notifyAccount],
   },
   fields: [
     { name: "name", label: "Nombre", type: "text", admin: { description: "El nombre con el que te saluda el inicio del panel." } },
@@ -58,12 +69,20 @@ export const Users: CollectionConfig = {
       defaultValue: "personal",
       index: true,
       options: Object.entries(ROLES).map(([value, { label }]) => ({ label, value })),
-      access: { create: directionField, update: directionField },
+      access: { create: directionVerifiedField, update: directionVerifiedField },
       admin: {
         description: Object.values(ROLES)
           .map(({ label, help }) => `${label}: ${help}`)
           .join("\n"),
       },
+    },
+    {
+      // No se guarda: solo sirve para confirmar quién hace el cambio (security/account.ts)
+      name: "currentPassword",
+      label: "Tu contraseña actual",
+      type: "text",
+      virtual: true,
+      admin: { components: { Field: "/payload/admin/CurrentPassword#CurrentPasswordField" }, disableListColumn: true, disableListFilter: true },
     },
     {
       name: "twoStepEnabled",

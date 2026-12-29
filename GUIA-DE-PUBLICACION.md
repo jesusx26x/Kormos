@@ -300,7 +300,7 @@ GitHub copia cada madrugada (4:17 a. m.) la base de datos y los archivos a una c
 
 1. Cree una cuenta de almacenamiento a nombre de la empresa. Sirve cualquiera compatible con S3, como **Cloudflare R2** o **Backblaze B2**. Cree un espacio (*bucket*) **privado** y una clave con permiso de lectura y escritura solo para ese espacio.
 2. Genere la clave que cifra las copias: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. **Guárdela en dos sitios distintos.** Si se pierde, las copias no se pueden abrir.
-3. En GitHub, **Settings → Secrets and variables → Actions → Secrets**, agregue:
+3. En GitHub, **Settings → Environments → New environment**, cree uno llamado `respaldo`. En **Deployment branches and tags**, escoja **Selected branches** y agregue solo `main`: así ninguna otra rama puede leer estas claves. Dentro de ese entorno, en **Environment secrets**, agregue:
 
    | Nombre | Valor |
    |---|---|
@@ -312,7 +312,7 @@ GitHub copia cada madrugada (4:17 a. m.) la base de datos y los archivos a una c
    | `RESPALDO_S3_KEY_ID` y `RESPALDO_S3_SECRET` | La clave del punto 1 |
    | `BLOB_READ_WRITE_TOKEN` y `DOCUMENTOS_READ_WRITE_TOKEN` | Los mismos de Vercel |
 
-4. En la pestaña **Variables**, agregue `RESPALDO_ACTIVO` con el valor `1`.
+4. En **Settings → Secrets and variables → Actions → Variables**, agregue `RESPALDO_ACTIVO` con el valor `1`.
 5. En **Actions → Respaldo diario**, pulse **Run workflow**.
 
 **Cómo comprobarlo:** la tarea termina en verde y el inicio del panel dice **Último respaldo comprobado**. Si falla, GitHub avisa por correo; si pasan 36 horas sin copia, avisa el panel.
@@ -336,7 +336,7 @@ Permite probar un cambio en internet sin tocar el sitio ni las cuentas reales.
 1. En Neon, cree una **rama** (*branch*) de la base llamada `pruebas`.
 2. En Vercel, **Settings → Environment Variables**, solo para **Preview**:
    - `DATABASE_URL` con la dirección de esa rama. La real debe quedar solo en **Production**.
-   - `PAYLOAD_SECRET` con el mismo valor que en Production: sin él, los códigos de dos pasos copiados no funcionan.
+   - `PAYLOAD_SECRET` con **otra** clave larga al azar, nunca la de Production. Con ella, los códigos del celular no sirven en las pruebas: entre con uno de sus códigos de recuperación. En el sitio real ese código sigue sin gastar.
    - `BASE_DE_PRUEBAS` con el valor `1`.
    - `BLOB_READ_WRITE_TOKEN` y `DOCUMENTOS_READ_WRITE_TOKEN` de dos almacenes de prueba, nunca los reales.
 3. Active las vistas previas de otras ramas.
@@ -349,7 +349,7 @@ El archivo `.env.nube` tiene la llave de la base real. Si la carpeta del proyect
 
 ### 12.6 Usuarios
 
-Todos los usuarios que ya existían quedaron como **Dirección**, porque antes todos podían hacerlo todo. Entre a **Ajustes → Usuarios**, borre los que sobren y baje el rol de quien no deba ver las finanzas. Cada persona activa su verificación en dos pasos desde **Tu cuenta**.
+Todos los usuarios que ya existían quedaron como **Dirección**, porque antes todos podían hacerlo todo. Active primero su verificación en dos pasos desde **Tu cuenta**: sin ella no se pueden cambiar usuarios. Después entre a **Ajustes → Usuarios**, borre los que sobren y baje el rol de quien no deba ver las finanzas. Cada persona activa la suya.
 
 Si nadie de Dirección puede entrar, quien tenga las llaves puede darle el rol a un usuario desde su computadora: `npm run usuarios:rol -- correo direccion --quitar-dos-pasos`.
 

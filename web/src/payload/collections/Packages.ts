@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { hiddenFromNonEditors, publishedOrSiteEditor, siteEditor } from "../access";
+import { hiddenFromNonEditors, publishedOrSiteEditor, shownPriceOrSiteEditor, siteEditor } from "../access";
 import { DRAG_HINT, publishedField, quickFilters, readyField } from "../fields";
 import { revalidateCollection } from "../hooks";
 
@@ -44,8 +44,8 @@ export const Packages: CollectionConfig = {
     {
       type: "row",
       fields: [
-        { name: "priceAmount", label: "Precio desde", type: "number", min: 0, admin: { width: "33%" } },
-        { name: "priceTo", label: "Precio hasta", type: "number", min: 0, admin: { width: "33%", description: "Opcional." } },
+        { name: "priceAmount", label: "Precio desde", type: "number", min: 0, access: { read: shownPriceOrSiteEditor }, admin: { width: "33%" } },
+        { name: "priceTo", label: "Precio hasta", type: "number", min: 0, access: { read: shownPriceOrSiteEditor }, admin: { width: "33%", description: "Opcional." } },
         {
           name: "priceCurrency",
           label: "Moneda",

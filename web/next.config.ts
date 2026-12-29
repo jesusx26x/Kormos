@@ -1,7 +1,51 @@
 import { withPayload } from "@payloadcms/next/withPayload";
 import type { NextConfig } from "next";
 
+// Solo el almacén propio: con un comodín, cualquiera usaría el sitio para reducir sus fotos
+const blobStore = process.env.BLOB_READ_WRITE_TOKEN?.match(/^vercel_blob_rw_([a-z\d]+)_/i)?.[1].toLowerCase();
+const BLOB = blobStore ? `https://${blobStore}.public.blob.vercel-storage.com` : null;
+const isPublic = process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://");
+
+/**
+ * De dónde puede cargar cosas una página. Los guiones van con 'unsafe-inline'
+ * porque las páginas se guardan ya hechas y una clave por visita lo impediría;
+ * lo que sí se corta es cargar o enviar algo a un sitio ajeno.
+ */
+const contentPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob:${BLOB ? ` ${BLOB}` : ""}`,
+  "font-src 'self' data:",
+  // El panel sube los archivos grandes directo a Vercel Blob
+  `connect-src 'self'${BLOB ? ` ${BLOB} https://vercel.com https://blob.vercel-storage.com` : ""}`,
+  "worker-src 'self' blob:",
+  "frame-src 'self'",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  ...(isPublic ? ["upgrade-insecure-requests"] : []),
+].join("; ");
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: contentPolicy },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+        ...(isPublic ? [{ key: "Strict-Transport-Security", value: "max-age=63072000" }] : []),
+      ],
+    },
+    // Los enlaces de estas páginas llevan la clave personal de cada suscriptor
+    ...["/confirmar", "/baja", "/admin/:path*"].map((source) => ({ source, headers: [{ key: "Referrer-Policy", value: "same-origin" }] })),
+  ],
   cacheComponents: true,
   partialPrefetching: true,
   images: {
@@ -11,7 +55,7 @@ const nextConfig: NextConfig = {
     // Fotos subidas desde el panel (Payload las sirve en /api/fotos/file/...)
     localPatterns: [{ pathname: "/media/**" }, { pathname: "/brand/**" }, { pathname: "/api/fotos/file/**" }],
     // Fotos del panel ya publicado (Vercel Blob)
-    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
+    remotePatterns: BLOB ? [{ protocol: "https", hostname: new URL(BLOB).hostname }] : [],
   },
   // Genera los PDF de facturas y recibos: lee sus propios datos del disco, no se puede empaquetar
   serverExternalPackages: ["pdfkit"],

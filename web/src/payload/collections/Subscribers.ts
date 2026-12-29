@@ -1,29 +1,39 @@
 import crypto from "node:crypto";
 import type { CollectionConfig, PayloadHandler } from "payload";
 import { hiddenFromNonEditors, siteEditor } from "../access";
+import { workbook } from "../finance/xlsx";
 import { canEditSite } from "../roles";
 
 const BRAND_NAMES = { arpad: "Arpad Studio", kormos: "Kormós", aracena: "Aracena Studio" } as const;
 const STATUS_NAMES = { pendiente: "Por confirmar", activo: "Activo", baja: "De baja" } as const;
 // Día en República Dominicana: con la fecha UTC, quien se suscribe de noche salía al día siguiente
 const drDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo" });
-const day = (iso?: string | null) => (iso ? drDay.format(new Date(iso)) : "");
+const day = (iso: string) => drDay.format(new Date(iso));
 
-/** Lista en CSV (se abre en Excel) con los suscriptores activos y los dados de baja. */
-const exportCsv: PayloadHandler = async (req) => {
+/** Lista en Excel, con los activos, los que faltan por confirmar y los dados de baja. */
+const exportList: PayloadHandler = async (req) => {
   if (!canEditSite(req.user)) return Response.json({ message: "Tu usuario no puede descargar la lista." }, { status: req.user ? 403 : 401 });
   const { docs } = await req.payload.find({ collection: "suscriptores", limit: 0, pagination: false, sort: "createdAt", req });
-  const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const rows = [
-    ["Correo", "Desde", "Estado", "Fecha de suscripción", "Fecha de baja", "Cupón", "Código del cupón"],
-    ...docs.map((d) => [d.email, d.brand ? BRAND_NAMES[d.brand] : "", STATUS_NAMES[d.status], day(d.createdAt), day(d.unsubscribedAt), d.couponNumber ?? "", d.couponCode ?? ""]),
-  ];
-  // BOM para que Excel lea bien las tildes
-  const csv = "﻿" + rows.map((r) => r.map(cell).join(";")).join("\r\n");
-  return new Response(csv, {
+  const date = (iso?: string | null) => (iso ? { day: day(iso) } : null);
+  const heads = ["Correo", "Desde", "Estado", "Fecha de suscripción", "Fecha de baja", "Cupón", "Código del cupón"];
+  // Un .xlsx y no un CSV: ahí un correo escrito como «=fórmula» se ejecutaría al abrirlo
+  const file = workbook([
+    {
+      name: "Suscriptores",
+      widths: [36, 18, 16, 20, 16, 10, 18],
+      frozen: 1,
+      rows: [
+        heads.map((head) => ({ head })),
+        ...docs.map((d) => [d.email, d.brand ? BRAND_NAMES[d.brand] : null, STATUS_NAMES[d.status], date(d.createdAt), date(d.unsubscribedAt), d.couponNumber ? { count: d.couponNumber } : null, d.couponCode]),
+      ],
+    },
+  ]);
+  return new Response(new Uint8Array(file), {
     headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="suscriptores.csv"',
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": 'attachment; filename="suscriptores.xlsx"',
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 };
@@ -63,7 +73,7 @@ export const Subscribers: CollectionConfig = {
   // Sin "Agregar" en el panel: un alta a mano se saltaría la confirmación por
   // correo. El formulario del sitio crea con overrideAccess y no le afecta.
   access: { read: siteEditor, create: () => false, update: siteEditor, delete: siteEditor },
-  endpoints: [{ path: "/exportar", method: "get", handler: exportCsv }],
+  endpoints: [{ path: "/exportar", method: "get", handler: exportList }],
   hooks: {
     beforeValidate: [
       ({ data }) => {

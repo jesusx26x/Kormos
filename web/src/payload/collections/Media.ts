@@ -26,6 +26,8 @@ export const Media: CollectionConfig = {
   upload: {
     // Relativo a web/ (el build mueve este archivo: no se usa import.meta.url)
     staticDir: path.resolve(process.cwd(), "uploads/fotos"),
+    // El servidor no va a buscar fotos a direcciones de otros sitios
+    pasteURL: false,
     mimeTypes: ["image/jpeg", "image/png", "image/webp", "image/avif"],
     // Una foto de celular o un render pesa de 4 a 15 MB; el sitio nunca la muestra
     // a más de 2560 px. Mismo formato: la versión reducida reemplaza al original

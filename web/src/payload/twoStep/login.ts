@@ -8,6 +8,9 @@ import {
 } from "payload";
 import type { Usuario } from "@/payload-types";
 import { recordAudit } from "../audit/record";
+import { clientIp, releaseAttempt, takeAttempt, type Limit } from "../security/limits";
+import { notifyAccessChange } from "../security/notices";
+import { passwordMatches } from "../security/password";
 import { hashRecoveryCode, matchStep, normalizeCode } from "./totp";
 
 const MAX_ATTEMPTS = 5;
@@ -17,6 +20,7 @@ type Match = { kind: "totp"; step: number } | { kind: "recovery"; hash: string }
 type Check = { status: "missing" | "locked" | "wrong" } | { status: "ok"; userId: number; match: Match };
 
 export const LOCKED_MESSAGE = "Demasiados códigos incorrectos. Espera 15 minutos y vuelve a intentarlo.";
+const SLOW_DOWN = "Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.";
 export const WRONG_MESSAGE = "El código no es correcto o ya se usó. Espera al siguiente código de tu aplicación.";
 
 /** El usuario con sus claves de dos pasos, que Payload nunca entrega por la API. */
@@ -87,23 +91,30 @@ export async function spendCode(payload: Payload, user: Usuario, match: Match, r
 }
 
 /**
- * Antes de comprobar la contraseña se comprueba el código, pero el resultado
- * no se dice todavía: quien no sepa la contraseña no puede averiguar si la
- * cuenta tiene la verificación activa.
+ * Antes de entrar: los límites de intentos y, si la contraseña es la correcta,
+ * el código. Los códigos equivocados solo cuentan para quien ya demostró saber
+ * la contraseña: si no, cualquiera podría dejar fuera a otra persona. Aquí no
+ * se dice nada del código: eso revelaría si la cuenta tiene la verificación.
  */
-export const checkCodeBeforeLogin: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
+export const checkBeforeLogin: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
   const flow = operation as string;
+  const { payload } = req;
+  const ip = clientIp(req.headers);
   if (flow === "resetPassword") req.context.authFlow = "reset";
+  if (flow === "forgotPassword" && ip && !(await takeAttempt(payload, "recuperar-ip", ip))) throw new APIError(SLOW_DOWN, 429, null, true);
   if (flow !== "login") return args;
   req.context.authFlow = "login";
   req.context.twoStep = { status: "missing" } satisfies Check;
 
-  const data = (args as unknown as { data?: { email?: unknown } }).data;
-  const code = normalizeCode((req.data as { code?: unknown } | undefined)?.code);
+  const data = (args as unknown as { data?: { email?: unknown; password?: unknown } }).data;
   const email = typeof data?.email === "string" ? data.email.toLowerCase().trim() : "";
-  if (!code || !email) return args;
+  if (!email) return args;
 
-  const { docs } = await req.payload.find({
+  const limits: [Limit, string][] = [["entrada-cuenta", email], ...(ip ? ([["entrada-ip", ip], ["entrada-ip-cuenta", `${ip} ${email}`]] as [Limit, string][]) : [])];
+  const allowed = await Promise.all(limits.map(([limit, subject]) => takeAttempt(payload, limit, subject)));
+  if (allowed.includes(false)) throw new APIError(SLOW_DOWN, 429, null, true);
+
+  const { docs } = await payload.find({
     collection: "usuarios",
     where: { email: { equals: email } },
     limit: 1,
@@ -113,11 +124,14 @@ export const checkCodeBeforeLogin: CollectionBeforeOperationHook = async ({ args
     req,
   });
   const user = docs[0] as Usuario | undefined;
-  if (!user?.twoStepEnabled) return args;
+  if (!(await passwordMatches(user, data?.password)) || !user) return args;
+  await Promise.all(limits.map(([limit, subject]) => releaseAttempt(payload, limit, subject)));
 
+  const code = normalizeCode((req.data as { code?: unknown } | undefined)?.code);
+  if (!code || !user.twoStepEnabled) return args;
   let check: Check = { status: "locked" };
-  if (await reserveAttempt(req.payload, user.id)) {
-    const match = matchCode(req.payload, user, code);
+  if (await reserveAttempt(payload, user.id)) {
+    const match = matchCode(payload, user, code);
     check = match ? { status: "ok", userId: user.id, match } : { status: "wrong" };
   }
   req.context.twoStep = check;
@@ -136,6 +150,7 @@ export const requireCodeOnLogin: CollectionBeforeLoginHook = async ({ req, user 
 
   if (req.context.authFlow === "reset") {
     await recordAudit(req, { ...entry, action: "clave" });
+    await notifyAccessChange(req, [current.email], "Se cambió la contraseña desde el enlace de recuperación.");
     if (!current.twoStepEnabled) return user;
     // La contraseña nueva se guarda, pero la sesión se abre con el código, como siempre
     await saveUser(payload, current, { sessions: [] }, req);

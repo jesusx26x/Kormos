@@ -28,6 +28,7 @@ import { ProjectLink as ProjectLink_0eed67932a2c5fc4ffc7a66b029baa4e } from '../
 import { MoneyField as MoneyField_96898244f2e425f18b1b805b914b8f1a } from '../../../payload/admin/finance/MoneyField'
 import { ActiveCell as ActiveCell_62f5ef8915f6227d967fccece0d616c2 } from '../../../payload/admin/finance/cells'
 import { SupplierLink as SupplierLink_0eed67932a2c5fc4ffc7a66b029baa4e } from '../../../payload/admin/finance/ProjectLink'
+import { CurrentPasswordField as CurrentPasswordField_285275f75a84113241ec2261a8fd4e83 } from '../../../payload/admin/CurrentPassword'
 import { TwoStepCell as TwoStepCell_0aadab158ad40d9f738a3753fa24ab8b } from '../../../payload/admin/cells'
 import { TwoStepField as TwoStepField_6d7b092a6dca9309f6cd507d8e5e483c } from '../../../payload/admin/TwoStep'
 import { PromotionStatus as PromotionStatus_c6202a877d732d2b532b0cd02a8ed7f2 } from '../../../payload/admin/PromotionStatus'
@@ -87,6 +88,7 @@ export const importMap = {
   "/payload/admin/finance/MoneyField#MoneyField": MoneyField_96898244f2e425f18b1b805b914b8f1a,
   "/payload/admin/finance/cells#ActiveCell": ActiveCell_62f5ef8915f6227d967fccece0d616c2,
   "/payload/admin/finance/ProjectLink#SupplierLink": SupplierLink_0eed67932a2c5fc4ffc7a66b029baa4e,
+  "/payload/admin/CurrentPassword#CurrentPasswordField": CurrentPasswordField_285275f75a84113241ec2261a8fd4e83,
   "/payload/admin/cells#TwoStepCell": TwoStepCell_0aadab158ad40d9f738a3753fa24ab8b,
   "/payload/admin/TwoStep#TwoStepField": TwoStepField_6d7b092a6dca9309f6cd507d8e5e483c,
   "/payload/admin/PromotionStatus#PromotionStatus": PromotionStatus_c6202a877d732d2b532b0cd02a8ed7f2,
