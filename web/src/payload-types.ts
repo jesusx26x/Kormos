@@ -636,7 +636,10 @@ export interface Usuario {
    */
   name?: string | null;
   /**
-   * Dirección: Todo el sitio, todas las finanzas y los usuarios del panel. Administración: Finanzas: cotiza, factura y registra ingresos y gastos. No edita el sitio. Personal autorizado: Solo registra gastos y ve los suyos. No edita el sitio. Editor del sitio: Edita el contenido del sitio. No ve las finanzas ni los usuarios.
+   * Dirección: Todo el sitio, todas las finanzas y los usuarios del panel.
+   * Administración: Finanzas: cotiza, factura y registra ingresos y gastos. No edita el sitio.
+   * Personal autorizado: Solo registra gastos y ve los suyos. No edita el sitio.
+   * Editor del sitio: Edita el contenido del sitio. No ve las finanzas ni los usuarios.
    */
   role: 'direccion' | 'administracion' | 'personal' | 'sitio';
   twoStepEnabled?: boolean | null;
