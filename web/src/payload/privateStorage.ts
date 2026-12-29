@@ -7,10 +7,19 @@ import type { Adapter } from "@payloadcms/plugin-cloud-storage/types";
  * propio: se pide a /api/documentos/file/..., Payload comprueba el permiso y
  * solo entonces el servidor lo lee del almacén y lo entrega.
  */
-export const privateBlobToken = () => process.env.DOCUMENTOS_READ_WRITE_TOKEN;
+const privateBlobAuth = () => {
+  // Al conectar el almacén con el prefijo DOCUMENTOS, Vercel crea una de estas dos
+  // variables: una clave fija, o solo el número del almacén (el permiso lo da el
+  // propio proyecto en cada petición, sin clave que se pueda filtrar).
+  const token = process.env.DOCUMENTOS_READ_WRITE_TOKEN;
+  if (token) return { token };
+  const storeId = process.env.DOCUMENTOS_STORE_ID;
+  return storeId ? { storeId } : null;
+};
+export const privateBlobConnected = () => privateBlobAuth() !== null;
 
 /** Publicado y sin el almacén privado conectado, un recibo se perdería: es mejor no aceptarlo. */
-export const privateStorageReady = () => Boolean(privateBlobToken()) || !process.env.VERCEL;
+export const privateStorageReady = () => privateBlobConnected() || !process.env.VERCEL;
 
 /** El navegador no guarda copia ni interpreta el archivo como otra cosa. */
 export function protectHeaders(headers: Headers) {
@@ -28,7 +37,7 @@ export const privateBlobAdapter: Adapter = ({ prefix = "" }) => ({
       addRandomSuffix: false,
       allowOverwrite: false,
       contentType: file.mimeType,
-      token: privateBlobToken(),
+      ...privateBlobAuth(),
     });
   },
   // Los documentos no se borran (ver collections/Documents.ts)
@@ -36,7 +45,7 @@ export const privateBlobAdapter: Adapter = ({ prefix = "" }) => ({
     throw new Error("Los documentos no se borran.");
   },
   staticHandler: async (req, { params: { filename } }) => {
-    const file = await get(prefix ? `${prefix}/${filename}` : filename, { access: "private", token: privateBlobToken() });
+    const file = await get(prefix ? `${prefix}/${filename}` : filename, { access: "private", ...privateBlobAuth() });
     if (!file || file.statusCode !== 200) return new Response(null, { status: 404 });
     const headers = protectHeaders(new Headers({ "Content-Type": file.blob.contentType, "Content-Length": String(file.blob.size) }));
     return new Response(file.stream, { headers });

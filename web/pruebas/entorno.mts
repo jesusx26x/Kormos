@@ -29,7 +29,7 @@ export const PASSWORD = "una-clave-larga-de-prueba";
 /** Payload sobre una base nueva. Hay que llamarla antes de importar nada que lea la configuración. */
 export async function startPayload(label: string, { migrate = true } = {}) {
   const database = await temporaryDatabase(label);
-  for (const key of ["VERCEL", "VERCEL_ENV", "BLOB_READ_WRITE_TOKEN", "DOCUMENTOS_READ_WRITE_TOKEN", "RESEND_API_KEY", "EMAIL_FROM"]) delete process.env[key];
+  for (const key of ["VERCEL", "VERCEL_ENV", "BLOB_READ_WRITE_TOKEN", "DOCUMENTOS_READ_WRITE_TOKEN", "DOCUMENTOS_STORE_ID", "RESEND_API_KEY", "EMAIL_FROM"]) delete process.env[key];
   process.env.DATABASE_URI = database.url;
   process.env.PAYLOAD_SECRET = "secreto-solo-para-pruebas";
 

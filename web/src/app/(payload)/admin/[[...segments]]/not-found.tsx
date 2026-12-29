@@ -1,5 +1,6 @@
-/* Plantilla oficial de Payload. */
+/* Plantilla oficial de Payload, adaptada a cacheComponents. */
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import config from "@payload-config";
 import { generatePageMetadata, NotFoundPage } from "@payloadcms/next/views";
 import { importMap } from "../importMap";
@@ -9,9 +10,15 @@ type Args = {
   searchParams: Promise<{ [key: string]: string | string[] }>;
 };
 
-export const generateMetadata = ({ params, searchParams }: Args): Promise<Metadata> =>
-  generatePageMetadata({ config, params, searchParams });
+// Comprueba la sesión: nunca se prepara por adelantado (ver layout.tsx)
+export const generateMetadata = async ({ params, searchParams }: Args): Promise<Metadata> => {
+  await connection();
+  return generatePageMetadata({ config, params, searchParams });
+};
 
-const NotFound = ({ params, searchParams }: Args) => NotFoundPage({ config, params, searchParams, importMap });
+const NotFound = async ({ params, searchParams }: Args) => {
+  await connection();
+  return NotFoundPage({ config, params, searchParams, importMap });
+};
 
 export default NotFound;
