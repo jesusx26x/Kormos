@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { publishedOrSignedIn, signedIn } from "../access";
+import { hiddenFromNonEditors, publishedOrSiteEditor, siteEditor } from "../access";
 import { DRAG_HINT, paragraphsField, previewField, priceFields, publishedField, quickFilters, readyField, slugField } from "../fields";
 import { revalidateCollection } from "../hooks";
 import { notifiedAtField, notifyHandler } from "../notify";
@@ -24,6 +24,7 @@ export const Products: CollectionConfig = {
   // Historial de cambios: cada guardado queda en "Versiones" y se puede restaurar
   versions: { maxPerDoc: 20 },
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Kormós",
     useAsTitle: "name",
     defaultColumns: ["preview", "code", "category", "status", "published"],
@@ -41,7 +42,7 @@ export const Products: CollectionConfig = {
     preview: (doc) => (doc?.slug ? `${SITE}/kormos/catalogo/${doc.slug}` : null),
   },
   endpoints: [{ path: "/:id/avisar", method: "post", handler: notifyHandler("productos") }],
-  access: { read: publishedOrSignedIn, create: signedIn, update: signedIn, delete: signedIn },
+  access: { read: publishedOrSiteEditor, readVersions: siteEditor, create: siteEditor, update: siteEditor, delete: siteEditor },
   hooks: revalidateCollection(["catalogo"]),
   fields: [
     {

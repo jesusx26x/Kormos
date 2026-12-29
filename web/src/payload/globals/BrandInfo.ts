@@ -1,5 +1,5 @@
 import type { Field, GlobalConfig } from "payload";
-import { anyone, signedIn } from "../access";
+import { anyone, hiddenFromNonEditors, siteEditor } from "../access";
 import { revalidateGlobal } from "../hooks";
 
 const brandFields: Field[] = [
@@ -49,8 +49,8 @@ export const BrandInfo: GlobalConfig = {
   // Historial de cambios: cada guardado queda en "Versiones" y se puede restaurar
   versions: { max: 20 },
   label: "Datos de las marcas",
-  admin: { group: "Ajustes", hideAPIURL: true, description: "El WhatsApp es el mismo para las tres marcas (849-472-2473)." },
-  access: { read: anyone, update: signedIn },
+  admin: { hidden: hiddenFromNonEditors, group: "Ajustes", hideAPIURL: true, description: "El WhatsApp es el mismo para las tres marcas (849-472-2473)." },
+  access: { read: anyone, readVersions: siteEditor, update: siteEditor },
   hooks: revalidateGlobal(["marcas"]),
   fields: [
     {

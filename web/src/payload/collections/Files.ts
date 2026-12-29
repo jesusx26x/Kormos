@@ -1,6 +1,6 @@
 import path from "node:path";
 import { APIError, type CollectionConfig } from "payload";
-import { anyone, signedIn } from "../access";
+import { anyone, hiddenFromNonEditors, siteEditor } from "../access";
 import { revalidateCollection } from "../hooks";
 import { guardUpload } from "../storage";
 
@@ -11,6 +11,7 @@ export const Files: CollectionConfig = {
   slug: "archivos",
   labels: { singular: "Archivo", plural: "Archivos 3D y fichas" },
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Biblioteca",
     hideAPIURL: true,
     useAsTitle: "filename",
@@ -18,7 +19,7 @@ export const Files: CollectionConfig = {
     components: { beforeListTable: ["/payload/admin/StorageMeter#StorageNotice"] },
     description: "Modelos SketchUp (.skp), planos AutoCAD (.dwg) y fichas técnicas (.pdf). Se descargan libremente desde la ficha de cada pieza. Máximo 75 MB por archivo.",
   },
-  access: { read: anyone, create: signedIn, update: signedIn, delete: signedIn },
+  access: { read: anyone, create: siteEditor, update: siteEditor, delete: siteEditor },
   upload: {
     staticDir: path.resolve(process.cwd(), "uploads/archivos"),
     // Los navegadores no reconocen el tipo de un .skp ni de un .dwg y la subida

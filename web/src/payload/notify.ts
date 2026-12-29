@@ -1,6 +1,7 @@
 import type { Field, PayloadHandler } from "payload";
 import type { Foto, Producto, Proyecto } from "@/payload-types";
 import { brandSender, emailConfigured, noticeEmail, SITE, type Notice } from "./emails";
+import { canEditSite } from "./roles";
 
 const BRAND_NAMES = { arpad: "Arpad Studio", kormos: "Kormós", aracena: "Aracena Studio" } as const;
 // Resend admite unos 2 envíos por segundo en su plan inicial
@@ -42,7 +43,7 @@ export const notifiedAtField: Field = {
 export const notifyHandler =
   (collection: "productos" | "proyectos"): PayloadHandler =>
   async (req) => {
-    if (!req.user) return Response.json({ message: "Inicia sesión en el panel." }, { status: 401 });
+    if (!canEditSite(req.user)) return Response.json({ message: "Tu usuario no puede enviar avisos." }, { status: req.user ? 403 : 401 });
     if (!emailConfigured()) {
       return Response.json(
         { message: "El correo del sitio todavía no está configurado. Se activa al publicar el sitio (ver la guía de publicación)." },

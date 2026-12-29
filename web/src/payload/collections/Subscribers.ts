@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { CollectionConfig, PayloadHandler } from "payload";
-import { signedIn } from "../access";
+import { hiddenFromNonEditors, siteEditor } from "../access";
+import { canEditSite } from "../roles";
 
 const BRAND_NAMES = { arpad: "Arpad Studio", kormos: "Kormós", aracena: "Aracena Studio" } as const;
 const STATUS_NAMES = { pendiente: "Por confirmar", activo: "Activo", baja: "De baja" } as const;
@@ -10,7 +11,7 @@ const day = (iso?: string | null) => (iso ? drDay.format(new Date(iso)) : "");
 
 /** Lista en CSV (se abre en Excel) con los suscriptores activos y los dados de baja. */
 const exportCsv: PayloadHandler = async (req) => {
-  if (!req.user) return Response.json({ message: "Inicia sesión en el panel." }, { status: 401 });
+  if (!canEditSite(req.user)) return Response.json({ message: "Tu usuario no puede descargar la lista." }, { status: req.user ? 403 : 401 });
   const { docs } = await req.payload.find({ collection: "suscriptores", limit: 0, pagination: false, sort: "createdAt", req });
   const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const rows = [
@@ -35,6 +36,7 @@ export const Subscribers: CollectionConfig = {
   slug: "suscriptores",
   labels: { singular: "Suscriptor", plural: "Suscriptores" },
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Contactos",
     useAsTitle: "email",
     defaultColumns: ["email", "brand", "status", "couponNumber", "createdAt"],
@@ -60,7 +62,7 @@ export const Subscribers: CollectionConfig = {
   },
   // Sin "Agregar" en el panel: un alta a mano se saltaría la confirmación por
   // correo. El formulario del sitio crea con overrideAccess y no le afecta.
-  access: { read: signedIn, create: () => false, update: signedIn, delete: signedIn },
+  access: { read: siteEditor, create: () => false, update: siteEditor, delete: siteEditor },
   endpoints: [{ path: "/exportar", method: "get", handler: exportCsv }],
   hooks: {
     beforeValidate: [

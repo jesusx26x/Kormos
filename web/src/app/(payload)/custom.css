@@ -92,6 +92,12 @@
   box-shadow: 0 30px 60px -40px rgb(30 27 24 / 0.45);
 }
 
+/* Un rol por línea en la ficha de usuario */
+.field-description-role {
+  margin-bottom: 24px;
+  white-space: pre-line;
+}
+
 /* ---------------------------------------------------------------- listas */
 .table td,
 .table th {

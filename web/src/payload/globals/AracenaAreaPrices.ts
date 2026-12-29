@@ -1,5 +1,5 @@
 import type { ArrayField, GlobalConfig } from "payload";
-import { anyone, signedIn } from "../access";
+import { anyone, hiddenFromNonEditors, siteEditor } from "../access";
 import { DRAG_HINT } from "../fields";
 import { revalidateGlobal } from "../hooks";
 
@@ -26,11 +26,12 @@ export const AracenaAreaPrices: GlobalConfig = {
   slug: "precios-aracena",
   label: "Precios por área (Aracena)",
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Arpad y Aracena",
     hideAPIURL: true,
     description: "Precios de renders sueltos por área. Si las dos listas están vacías, la sección no aparece en el sitio.",
   },
-  access: { read: anyone, update: signedIn },
+  access: { read: anyone, readVersions: siteEditor, update: siteEditor },
   versions: { max: 20 },
   hooks: revalidateGlobal(["paquetes"]),
   fields: [

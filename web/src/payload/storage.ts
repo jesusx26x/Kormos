@@ -1,16 +1,30 @@
 import { del } from "@vercel/blob";
 import { APIError, type CollectionBeforeOperationHook, type Payload, type PayloadRequest } from "payload";
-import { MAX_UPLOAD_BYTES, STORAGE_BLOCK, STORAGE_FULL_MESSAGE, STORAGE_LIMIT, STORAGE_WARN, tooBigMessage, type StorageUsage } from "./storageLimits";
+import { canEditSite } from "./roles";
+import {
+  DOCUMENTS_FULL_MESSAGE,
+  documentTooBigMessage,
+  MAX_DOCUMENT_BYTES,
+  MAX_UPLOAD_BYTES,
+  STORAGE_BLOCK,
+  STORAGE_DOCUMENTS_BLOCK,
+  STORAGE_FULL_MESSAGE,
+  STORAGE_LIMIT,
+  STORAGE_WARN,
+  tooBigMessage,
+  type StorageUsage,
+} from "./storageLimits";
 
 export * from "./storageLimits";
 
 /**
- * Suma de lo que ocupan las fotos y los archivos según la base. Puede quedarse
+ * Suma de lo que ocupan las fotos, los archivos y los documentos privados según
+ * la base: comparten el espacio del plan. Puede quedarse
  * un poco corta frente a Vercel (archivos huérfanos), de ahí el margen del 90 %.
  */
 export async function getStorageUsage(payload: Payload): Promise<StorageUsage> {
   const sums = await Promise.all(
-    (["fotos", "archivos"] as const).map(async (collection) => {
+    (["fotos", "archivos", "documentos"] as const).map(async (collection) => {
       const { docs } = await payload.find({ collection, pagination: false, depth: 0, select: { filesize: true }, overrideAccess: true });
       return docs.reduce((total, d) => total + (d.filesize ?? 0), 0);
     }),
@@ -20,9 +34,17 @@ export async function getStorageUsage(payload: Payload): Promise<StorageUsage> {
   return { used, limit: STORAGE_LIMIT, ratio, level: ratio >= STORAGE_BLOCK ? "full" : ratio >= STORAGE_WARN ? "warn" : "ok" };
 }
 
+/** Recibos y facturas: límite por archivo y espacio disponible. */
+export async function checkDocumentSpace(payload: Payload, bytes: number) {
+  if (bytes > MAX_DOCUMENT_BYTES) throw new APIError(documentTooBigMessage(bytes), 400, null, true);
+  if ((await getStorageUsage(payload)).used + bytes > STORAGE_LIMIT * STORAGE_DOCUMENTS_BLOCK) {
+    throw new APIError(DOCUMENTS_FULL_MESSAGE, 400, null, true);
+  }
+}
+
 /** Antes de dar permiso para subir directo a Blob: con el espacio lleno no se sube nada. */
 export async function canStartUpload({ req }: { req: PayloadRequest }) {
-  if (!req.user) return false;
+  if (!canEditSite(req.user)) return false;
   if ((await getStorageUsage(req.payload)).level === "full") throw new APIError(STORAGE_FULL_MESSAGE, 400, null, true);
   return true;
 }
@@ -35,7 +57,7 @@ export async function canStartUpload({ req }: { req: PayloadRequest }) {
 export const guardUpload: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
   if (operation !== "create" && operation !== "update") return args;
   const file = req.file;
-  if (!file) return args;
+  if (!file || req.context.skipSpaceCheck) return args;
   const size = file.size ?? 0;
   let message: string | null = null;
   if (size > MAX_UPLOAD_BYTES) message = tooBigMessage(size);

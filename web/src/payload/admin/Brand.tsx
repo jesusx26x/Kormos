@@ -1,3 +1,4 @@
+import { isTestEnvironment } from "../environment";
 import styles from "./admin.module.css";
 
 // Colores de cada marca (los mismos del sitio, ver globals.css)
@@ -31,7 +32,7 @@ export function Logo() {
           <Monogram key={b} brand={b} size={56} />
         ))}
       </div>
-      <p className={styles.loginTitle}>Panel del sitio</p>
+      <p className={styles.loginTitle}>Panel de administración</p>
       <p className={styles.loginSub}>Aracena Studio · Arpad Studio · Kormós</p>
     </div>
   );
@@ -40,7 +41,7 @@ export function Logo() {
 /** Ícono del menú y de la barra superior. */
 export function Icon() {
   return (
-    <span className={styles.navIcon} aria-label="Panel del sitio">
+    <span className={styles.navIcon} aria-label="Inicio del panel">
       {(["aracena", "arpad", "kormos"] as const).map((b) => (
         <span key={b} style={{ backgroundColor: BRAND_COLORS[b] }} />
       ))}
@@ -48,7 +49,8 @@ export function Icon() {
   );
 }
 
-/** Ayuda bajo el logo en la entrada. */
-export function LoginHelp() {
-  return <p className={styles.loginHelp}>Entra con el correo y la contraseña que te dieron para administrar el sitio.</p>;
+/** Franja del entorno de pruebas: evita cargar ahí datos de verdad, o creer que un cambio de prueba es real. */
+export function TestBanner() {
+  if (!isTestEnvironment()) return null;
+  return <p className={styles.testBanner}>Entorno de pruebas. Lo que hagas aquí no cambia el sitio ni las cuentas reales, y no se envían correos.</p>;
 }

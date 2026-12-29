@@ -1,0 +1,44 @@
+import { get, put } from "@vercel/blob";
+import type { Adapter } from "@payloadcms/plugin-cloud-storage/types";
+
+/**
+ * Almacén privado de Vercel Blob para recibos y facturas. El conector oficial
+ * de Payload solo admite almacenes públicos. Aquí el archivo no tiene enlace
+ * propio: se pide a /api/documentos/file/..., Payload comprueba el permiso y
+ * solo entonces el servidor lo lee del almacén y lo entrega.
+ */
+export const privateBlobToken = () => process.env.DOCUMENTOS_READ_WRITE_TOKEN;
+
+/** Publicado y sin el almacén privado conectado, un recibo se perdería: es mejor no aceptarlo. */
+export const privateStorageReady = () => Boolean(privateBlobToken()) || !process.env.VERCEL;
+
+/** El navegador no guarda copia ni interpreta el archivo como otra cosa. */
+export function protectHeaders(headers: Headers) {
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Robots-Tag", "noindex");
+  return headers;
+}
+
+export const privateBlobAdapter: Adapter = ({ prefix = "" }) => ({
+  name: "vercel-blob-privado",
+  handleUpload: async ({ file, storageFilePath }) => {
+    await put(storageFilePath, file.buffer, {
+      access: "private",
+      addRandomSuffix: false,
+      allowOverwrite: false,
+      contentType: file.mimeType,
+      token: privateBlobToken(),
+    });
+  },
+  // Los documentos no se borran (ver collections/Documents.ts)
+  handleDelete: () => {
+    throw new Error("Los documentos no se borran.");
+  },
+  staticHandler: async (req, { params: { filename } }) => {
+    const file = await get(prefix ? `${prefix}/${filename}` : filename, { access: "private", token: privateBlobToken() });
+    if (!file || file.statusCode !== 200) return new Response(null, { status: 404 });
+    const headers = protectHeaders(new Headers({ "Content-Type": file.blob.contentType, "Content-Length": String(file.blob.size) }));
+    return new Response(file.stream, { headers });
+  },
+});

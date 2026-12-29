@@ -119,6 +119,23 @@ npm run generate:importmap
 
 Tras cambiar campos en `src/payload/`, ejecuta `generate:types`. Si el cambio **borra** un campo con datos, Payload pide confirmación en la terminal de `npm run dev` antes de tocar la base, y las páginas se quedan esperando hasta que respondes. Arranca `npm run dev` en una terminal propia para poder contestar.
 
+### Roles y datos privados
+
+- Los roles viven en `src/payload/roles.ts` y las reglas en `access.ts`. **Tener sesión no da permiso**: una colección del sitio usa `siteEditor`, y una de finanzas, `canManageFinance` o `canRecordExpenses`. Una colección nueva hace fallar `pruebas/permisos.test.mts` hasta decidir quién la ve.
+- Los recibos y facturas van en `documentos` (almacén privado, `privateStorage.ts`), nunca en `fotos` ni `archivos`, que son públicos.
+- Para dejar un cambio en la bitácora, agregue `auditHooks(campos, título)` a la colección. Solo se registran los campos indicados: así no se cuela ninguna clave.
+- La verificación en dos pasos está en `src/payload/twoStep/`. El control final es `requireCodeOnLogin`, por donde pasan la entrada y la recuperación de contraseña.
+
+## Pruebas
+
+```bash
+npm test
+```
+
+Necesitan un PostgreSQL local y sus herramientas (`pg_dump`). Por defecto usan `postgres://postgres:postgres@127.0.0.1:5432/postgres`; se cambia con `PRUEBAS_DATABASE_URL`, y `PG_BIN` indica la carpeta de las herramientas. Cada archivo crea su propia base y la borra al terminar. GitHub las ejecuta en cada subida, junto con el estilo, los tipos y la compilación.
+
+SQLite sirve para trabajar en el sitio, pero no agrupa operaciones ("todo o nada"): **las finanzas se desarrollan y prueban con PostgreSQL**.
+
 ## Si el servidor de desarrollo no ve un archivo regenerado
 
 La carpeta está en OneDrive y a veces el vigilante de archivos no avisa de los cambios (pasó con `media.generated.ts`). Detén `npm run dev` y vuelve a arrancarlo.

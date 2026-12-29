@@ -9,6 +9,7 @@ import * as migration_20261021_170000_catalogo_aracena from './20261021_170000_c
 import * as migration_20261022_160000_metrajes_aracena from './20261022_160000_metrajes_aracena';
 import * as migration_20261022_184953_promocion from './20261022_184953_promocion';
 import * as migration_20261022_185500_activar_promocion from './20261022_185500_activar_promocion';
+import * as migration_20261229_162830_roles_bitacora_y_documentos from './20261229_162830_roles_bitacora_y_documentos';
 
 export const migrations = [
   {
@@ -65,5 +66,10 @@ export const migrations = [
     up: migration_20261022_185500_activar_promocion.up,
     down: migration_20261022_185500_activar_promocion.down,
     name: '20261022_185500_activar_promocion',
+  },
+  {
+    up: migration_20261229_162830_roles_bitacora_y_documentos.up,
+    down: migration_20261229_162830_roles_bitacora_y_documentos.down,
+    name: '20261229_162830_roles_bitacora_y_documentos'
   },
 ];

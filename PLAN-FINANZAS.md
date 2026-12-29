@@ -1,7 +1,7 @@
 # Módulo de finanzas · Análisis y plan de trabajo
 
 Kormos Furniture Design · Arpad Studio · Aracena Studio
-Fecha: 29 de diciembre de 2026 · Estado: **para revisar; todavía no se ha construido nada**
+Fecha: 29 de diciembre de 2026 · Estado: **fase 0 construida y probada; falta activarla en los servicios** (paso 12 de `GUIA-DE-PUBLICACION.md`)
 Fuente: especificación funcional enviada por el equipo de Kormos.
 
 **Decidido:** se construye dentro de este proyecto y se usa desde `grupoarpad.com/admin`, con lo que ya existe: Next.js, Payload, Neon (base de datos), Vercel Blob (archivos) y Resend (correo).
@@ -167,6 +167,8 @@ Cada fase termina en algo que se puede usar y no empieza hasta que la anterior s
 | **5. Por pagar y proyectos** | Cuentas por pagar, alertas, historial de proveedores, presupuesto, costo y margen por proyecto | Un proyecto real muestra su costo y resultado, verificados a mano. | Fase 4 |
 | **6. Control contable** | Conciliación bancaria, cierre de mes y archivos para el contador | El contador acepta los archivos de un mes real. | Pregunta 15 |
 | **7. Factura electrónica** | Conexión con el proveedor elegido (opción B) | Comprobantes aceptados en el ambiente de pruebas de la DGII. | Fecha oficial y proveedor |
+
+**Fase 0, qué quedó hecho:** roles en todo el panel, verificación en dos pasos, colección privada `documentos`, bitácora, pruebas automáticas, protección del entorno de pruebas y respaldo diario con recuperación comprobada. **Falta** crear en los servicios el almacén privado, la cuenta de respaldo y la base de pruebas, y probar allí los recibos: la conexión con el almacén privado de Vercel solo se puede comprobar con uno real.
 
 **Dos decisiones de este orden:**
 - El proyecto, el NCF y el ITBIS se registran **desde la fase 1**, aunque sus reportes lleguen después. Así no hay que volver a digitar meses de gastos.

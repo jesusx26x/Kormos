@@ -257,7 +257,7 @@ Abra el sitio en el celular **y** en la computadora y revise:
 - **Diseño o funciones**: cada cambio que llegue a la rama `main` de GitHub se publica solo en unos minutos. Si el cambio toca los campos del panel, quien programa debe incluir la migración (`npm run migrate:create`); Vercel la aplica sola al publicar.
 
 ### Copias de seguridad
-- Una vez al mes, en su computadora (con el archivo `.env.nube` del paso 7), ejecute `npm run contenido:respaldo`. Guarda todo el contenido y los archivos del sitio publicado en `web/exportacion`. Copie esa carpeta a un disco o a Google Drive con la fecha en el nombre.
+- El respaldo automático es el del paso 12. Hasta tenerlo activo, una vez al mes ejecute `npm run contenido:respaldo` en su computadora (con el archivo `.env.nube` del paso 7). Guarda el contenido del sitio en `web/exportacion`, pero **no** los usuarios ni las finanzas.
 - Neon guarda además un historial corto de la base de datos.
 
 ### Qué vigilar
@@ -274,6 +274,88 @@ Abra el sitio en el celular **y** en la computadora y revise:
 | No llegan los correos | Revise en Resend que el dominio esté **Verified** y que las tres variables del paso 9 estén en Vercel |
 | El dominio no carga | **Settings → Domains**: si no está en verde, revise los registros DNS del paso 8 |
 | Olvidó la contraseña del panel | Use **¿Olvidaste tu contraseña?** en la entrada (funciona desde el paso 9) |
+
+---
+
+## 12. Preparar el panel para las finanzas
+
+Estos pasos hacen falta **antes de registrar el primer movimiento de dinero**. El sitio sigue funcionando igual mientras tanto.
+
+### 12.1 Repositorio privado
+
+En GitHub: **Settings → General → Danger Zone → Change visibility → Private**. El repositorio describe cómo está protegido el sistema, y sus registros de tareas los puede leer cualquiera mientras sea público.
+
+### 12.2 Almacén privado para recibos y facturas
+
+1. En Vercel, dentro del proyecto: **Storage → Create → Blob**.
+2. Nombre: `kormos-documentos`. Acceso: **Private**. No se puede cambiar después.
+3. Al conectarlo al proyecto, escoja solo **Production**, ponga `DOCUMENTOS` como prefijo de las variables y marque la opción que crea la clave de lectura y escritura.
+4. **Deployments → ⋯ → Redeploy**.
+
+**Cómo comprobarlo:** en **Settings → Environment Variables** aparece `DOCUMENTOS_READ_WRITE_TOKEN`. Sin ella, el panel no acepta recibos y lo dice.
+
+### 12.3 Respaldo diario
+
+GitHub copia cada madrugada (4:17 a. m.) la base de datos y los archivos a una cuenta **fuera de Vercel y Neon**. Antes de darla por buena, recupera la copia en una base vacía y compara tabla por tabla.
+
+1. Cree una cuenta de almacenamiento a nombre de la empresa. Sirve cualquiera compatible con S3, como **Cloudflare R2** o **Backblaze B2**. Cree un espacio (*bucket*) **privado** y una clave con permiso de lectura y escritura solo para ese espacio.
+2. Genere la clave que cifra las copias: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. **Guárdela en dos sitios distintos.** Si se pierde, las copias no se pueden abrir.
+3. En GitHub, **Settings → Secrets and variables → Actions → Secrets**, agregue:
+
+   | Nombre | Valor |
+   |---|---|
+   | `RESPALDO_BASE_URL` | El valor de `DATABASE_URL_UNPOOLED` en Vercel (la conexión directa de Neon) |
+   | `RESPALDO_CLAVE` | La clave del punto 2 |
+   | `RESPALDO_S3_ENDPOINT` | La dirección S3 que da el proveedor |
+   | `RESPALDO_S3_REGION` | La región que indique el proveedor (en R2, `auto`) |
+   | `RESPALDO_S3_BUCKET` | El nombre del espacio |
+   | `RESPALDO_S3_KEY_ID` y `RESPALDO_S3_SECRET` | La clave del punto 1 |
+   | `BLOB_READ_WRITE_TOKEN` y `DOCUMENTOS_READ_WRITE_TOKEN` | Los mismos de Vercel |
+
+4. En la pestaña **Variables**, agregue `RESPALDO_ACTIVO` con el valor `1`.
+5. En **Actions → Respaldo diario**, pulse **Run workflow**.
+
+**Cómo comprobarlo:** la tarea termina en verde y el inicio del panel dice **Último respaldo comprobado**. Si falla, GitHub avisa por correo; si pasan 36 horas sin copia, avisa el panel.
+
+Se guardan las copias de los últimos 35 días y la primera de cada mes. Lo que se borre del sitio se queda en la copia.
+
+**Recuperar una copia:** cree una base **vacía** en Neon y un archivo `web/.env.respaldo` con las variables `RESPALDO_…` de la tabla y `RECUPERAR_EN_URL` con la dirección de la base nueva. Hacen falta las herramientas de PostgreSQL 18 en la computadora.
+
+```
+npm run respaldo:recuperar -- lista
+npm run respaldo:recuperar -- base ultima
+npm run respaldo:recuperar -- archivos ./recuperado
+```
+
+El comando se niega a escribir sobre una base que ya tenga datos. Después se cambia `DATABASE_URL` en Vercel por la base recuperada. Los archivos quedan descifrados en la carpeta, listos para subirlos al almacén nuevo con los mismos nombres. Borre `.env.respaldo` al terminar.
+
+### 12.4 Entorno de pruebas
+
+Permite probar un cambio en internet sin tocar el sitio ni las cuentas reales.
+
+1. En Neon, cree una **rama** (*branch*) de la base llamada `pruebas`.
+2. En Vercel, **Settings → Environment Variables**, solo para **Preview**:
+   - `DATABASE_URL` con la dirección de esa rama. La real debe quedar solo en **Production**.
+   - `PAYLOAD_SECRET` con el mismo valor que en Production: sin él, los códigos de dos pasos copiados no funcionan.
+   - `BASE_DE_PRUEBAS` con el valor `1`.
+   - `BLOB_READ_WRITE_TOKEN` y `DOCUMENTOS_READ_WRITE_TOKEN` de dos almacenes de prueba, nunca los reales.
+3. Active las vistas previas de otras ramas.
+
+Sin `BASE_DE_PRUEBAS=1`, una vista previa no se publica. En pruebas, el panel muestra una franja amarilla y **no se envía ningún correo**: la copia tiene direcciones de personas reales.
+
+### 12.5 Sacar las llaves de OneDrive
+
+El archivo `.env.nube` tiene la llave de la base real. Si la carpeta del proyecto se sincroniza con OneDrive, muévala fuera, borre el archivo (también de la papelera de OneDrive) y cambie las llaves en Neon y en Vercel.
+
+### 12.6 Usuarios
+
+Todos los usuarios que ya existían quedaron como **Dirección**, porque antes todos podían hacerlo todo. Entre a **Ajustes → Usuarios**, borre los que sobren y baje el rol de quien no deba ver las finanzas. Cada persona activa su verificación en dos pasos desde **Tu cuenta**.
+
+Si nadie de Dirección puede entrar, quien tenga las llaves puede darle el rol a un usuario desde su computadora: `npm run usuarios:rol -- correo direccion --quitar-dos-pasos`.
+
+### Antes de cada cambio en la base
+
+Si el respaldo está activo, una publicación que cambia las tablas se detiene cuando la última copia tiene más de 26 horas. Ejecute el respaldo a mano y vuelva a publicar. Solo en una emergencia, agregue `MIGRAR_SIN_RESPALDO=1` en Vercel y quítelo después.
 
 ---
 

@@ -1,5 +1,5 @@
 import type { GlobalConfig } from "payload";
-import { anyone, signedIn } from "../access";
+import { anyone, hiddenFromNonEditors, siteEditor } from "../access";
 import { revalidateGlobal } from "../hooks";
 
 /**
@@ -10,12 +10,13 @@ export const Promotion: GlobalConfig = {
   slug: "promocion",
   label: "Promoción de lanzamiento",
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Ajustes",
     hideAPIURL: true,
     description:
       "Las primeras personas que se suscriben (y confirman su correo) reciben un cupón por correo. Para usarlo, envían la captura del cupón por WhatsApp con su pedido. En Contactos → Suscriptores se ve quién tiene cupón.",
   },
-  access: { read: anyone, update: signedIn },
+  access: { read: anyone, readVersions: siteEditor, update: siteEditor },
   versions: { max: 20 },
   hooks: revalidateGlobal(["promocion"]),
   fields: [

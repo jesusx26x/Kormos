@@ -1,13 +1,13 @@
 import type { GlobalConfig } from "payload";
-import { anyone, signedIn } from "../access";
+import { anyone, hiddenFromNonEditors, siteEditor } from "../access";
 import { revalidateGlobal } from "../hooks";
 
 /** Preguntas frecuentes de la página de paquetes de Aracena. */
 export const AracenaFaq: GlobalConfig = {
   slug: "preguntas-aracena",
   label: "Preguntas frecuentes (Aracena)",
-  admin: { group: "Arpad y Aracena", hideAPIURL: true },
-  access: { read: anyone, update: signedIn },
+  admin: { hidden: hiddenFromNonEditors, group: "Arpad y Aracena", hideAPIURL: true },
+  access: { read: anyone, update: siteEditor },
   hooks: revalidateGlobal(["paquetes"]),
   fields: [
     {

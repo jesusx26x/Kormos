@@ -1,0 +1,45 @@
+// Primer paso de cada publicación en Vercel, antes de tocar la base de datos.
+//
+// 1. Una vista previa (otra rama) solo se publica si tiene su propia base: con
+//    la real, sus migraciones cambiarían el sitio publicado.
+// 2. En el sitio real, no se cambian las tablas sin un respaldo reciente.
+import pg from "pg";
+import { migrations } from "../src/migrations";
+
+const MAX_BACKUP_AGE_HOURS = 26;
+const { VERCEL_ENV } = process.env;
+
+const stop = (message: string): never => {
+  console.error(`\nPublicación detenida: ${message}\n`);
+  process.exit(1);
+};
+
+if (VERCEL_ENV && VERCEL_ENV !== "production" && process.env.BASE_DE_PRUEBAS !== "1") {
+  stop(
+    "esta es una vista previa y no consta que tenga su propia base de datos. Conecta una base de pruebas al entorno Preview y agrega ahí BASE_DE_PRUEBAS=1 (ver «Entorno de pruebas» en GUIA-DE-PUBLICACION.md).",
+  );
+}
+
+const url = process.env.DATABASE_URI || process.env.DATABASE_URL;
+if (VERCEL_ENV === "production" && url?.startsWith("postgres")) {
+  const db = new pg.Client({ connectionString: url });
+  await db.connect();
+  const exists = async (table: string) => (await db.query("SELECT to_regclass($1) IS NOT NULL AS ok", [`public.${table}`])).rows[0].ok as boolean;
+
+  const applied = (await exists("payload_migrations")) ? (await db.query("SELECT name FROM payload_migrations")).rows.map((r) => r.name as string) : [];
+  const pending = migrations.filter((m) => !applied.includes(m.name));
+  if (applied.length > 0 && pending.length > 0) {
+    const last = (await exists("respaldos")) ? ((await db.query("SELECT max(created_at) AS at FROM respaldos")).rows[0].at as Date | null) : null;
+    const hours = last ? (Date.now() - last.getTime()) / 3_600_000 : null;
+    if (hours === null) {
+      console.warn(`Aviso: se van a aplicar ${pending.length} cambios a la base y todavía no hay respaldos automáticos.`);
+    } else if (hours > MAX_BACKUP_AGE_HOURS && process.env.MIGRAR_SIN_RESPALDO !== "1") {
+      stop(
+        `hay cambios para la base de datos y el último respaldo tiene ${Math.round(hours)} horas. Ejecuta el respaldo (GitHub → Actions → Respaldo diario → Run workflow) y publica de nuevo.`,
+      );
+    }
+  }
+  await db.end();
+}
+console.log("Comprobación previa correcta.");
+process.exit(0);

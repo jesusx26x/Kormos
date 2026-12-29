@@ -1,7 +1,9 @@
 import Link from "next/link";
-import type { AdminViewServerProps, Where } from "payload";
+import type { AdminViewServerProps, Payload, Where } from "payload";
+import type { ReactNode } from "react";
 import type { Foto, Producto } from "@/payload-types";
 import { BRAND_COLORS, BRAND_NAMES, Monogram, type AdminBrand } from "./Brand";
+import { canEditSite, canManageFinance, isDirection, needsTwoStep } from "../roles";
 import { getStorageUsage } from "../storage";
 import { formatDateTime } from "./dates";
 import { StorageMeter } from "./StorageMeter";
@@ -41,8 +43,89 @@ const piecesUrl = (ids: number[]) => `${ADMIN}/productos?${ids.map((id, i) => `w
 
 const pieces = (n: number) => (n === 1 ? "1 pieza" : `${n} piezas`);
 
-/** Inicio del panel: cifras por marca, accesos rápidos, lo que falta y los últimos cambios. */
-export async function Dashboard({ initPageResult }: AdminViewServerProps) {
+/** Solo el nombre de pila: "Hola, María", no "Hola, María Fernández Pérez" */
+const firstName = (user: unknown) =>
+  (user && typeof user === "object" && "name" in user && typeof user.name === "string" && user.name.trim().split(/\s+/)[0]) || "";
+
+/** Inicio del panel. Cada rol ve lo suyo: quien no edita el sitio no recibe ni sus cifras. */
+export async function Dashboard(props: AdminViewServerProps) {
+  const { payload, user } = props.initPageResult.req;
+  const notices = <Notices payload={payload} user={user} />;
+  return canEditSite(user) ? <SiteDashboard {...props} notices={notices} /> : <TeamDashboard user={user} notices={notices} />;
+}
+
+/** Administración y personal autorizado, mientras llegan las pantallas de finanzas (ver PLAN-FINANZAS.md). */
+function TeamDashboard({ user, notices }: { user: unknown; notices: ReactNode }) {
+  const name = firstName(user);
+  return (
+    <div className={styles.dashboard}>
+      <header className={styles.dashHead}>
+        <div>
+          <p className={styles.eyebrow}>Finanzas</p>
+          <h1 className={styles.dashTitle}>{name ? `Hola, ${name}` : "Hola"}</h1>
+          <p className={styles.dashLead}>Tu acceso está listo. Aquí aparecerán los ingresos, los gastos y las facturas en cuanto se activen.</p>
+        </div>
+        <div className={styles.headLinks}>
+          <Link className={styles.siteLink} href="/admin/account">
+            Tu cuenta
+          </Link>
+        </div>
+      </header>
+      {notices}
+    </div>
+  );
+}
+
+const BACKUP_LATE_MS = 36 * 60 * 60 * 1000;
+
+/** Lo que pide atención: la verificación en dos pasos sin activar y, para Dirección, los respaldos. */
+async function Notices({ payload, user }: { payload: Payload; user: unknown }) {
+  const account = user && typeof user === "object" ? user : null;
+  const items: { key: string; tone: "warn" | "ok"; text: ReactNode }[] = [];
+  if (needsTwoStep(account) && !canManageFinance(account)) {
+    items.push({
+      key: "dos-pasos",
+      tone: "warn",
+      text: (
+        <>
+          Activa la <strong>verificación en dos pasos</strong>: con tu rol hará falta para ver las finanzas. <Link href="/admin/account">Ir a tu cuenta →</Link>
+        </>
+      ),
+    });
+  }
+  if (isDirection(account)) {
+    const { docs } = await payload.find({ collection: "respaldos", sort: "-createdAt", limit: 1, depth: 0, overrideAccess: true });
+    const last = docs[0];
+    // eslint-disable-next-line react-hooks/purity -- componente de servidor: se calcula en cada petición
+    const late = !last || Date.now() - new Date(last.createdAt).getTime() > BACKUP_LATE_MS;
+    items.push({
+      key: "respaldo",
+      tone: late ? "warn" : "ok",
+      text: !last ? (
+        <>
+          <strong>Todavía no hay respaldo automático.</strong> Pide a quien administra el sitio que lo configure antes de registrar datos financieros.
+        </>
+      ) : (
+        <>
+          Último respaldo comprobado: {formatDateTime(last.createdAt)}. {late ? <strong>Lleva más de un día de retraso: avisa a quien administra el sitio.</strong> : null}
+        </>
+      ),
+    });
+  }
+  if (items.length === 0) return null;
+  return (
+    <ul className={styles.notices} aria-label="Avisos">
+      {items.map((i) => (
+        <li key={i.key} data-tone={i.tone}>
+          <span>{i.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Cifras por marca, accesos rápidos, lo que falta y los últimos cambios. */
+async function SiteDashboard({ initPageResult, notices }: AdminViewServerProps & { notices: ReactNode }) {
   const { payload, user } = initPageResult.req;
   const count = async (collection: "productos" | "proyectos" | "paquetes" | "servicios" | "suscriptores", where?: Where) =>
     (await payload.count({ collection, where, overrideAccess: true })).totalDocs;
@@ -138,8 +221,7 @@ export async function Dashboard({ initPageResult }: AdminViewServerProps) {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 8);
 
-  // Solo el nombre de pila: "Hola, María", no "Hola, María Fernández Pérez"
-  const name = (user && "name" in user && typeof user.name === "string" && user.name.trim().split(/\s+/)[0]) || "";
+  const name = firstName(user);
 
   return (
     <div className={styles.dashboard}>
@@ -158,6 +240,8 @@ export async function Dashboard({ initPageResult }: AdminViewServerProps) {
           </a>
         </div>
       </header>
+
+      {notices}
 
       {/* Solo cuando el espacio empieza a escasear, antes de los accesos para subir */}
       {storage.level !== "ok" ? <StorageMeter usage={{ ...storage, level: storage.level }} /> : null}
