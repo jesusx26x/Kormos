@@ -6,7 +6,7 @@ import { generatePageMetadata, RootPage } from "@payloadcms/next/views";
 import { importMap } from "../importMap";
 
 // El panel depende siempre de la sesión: se renderiza en cada petición
-// (Payload 3.91 aún no declara sus datos dinámicos para cacheComponents).
+// (Payload aún no declara sus datos dinámicos para cacheComponents).
 export const instant = false;
 
 type Args = {

@@ -31,7 +31,7 @@ import { BrandInfo } from "./payload/globals/BrandInfo";
 import { Promotion } from "./payload/globals/Promotion";
 import { emailConfigured } from "./payload/emails";
 import { keepPublicMessage } from "./payload/errors";
-import { privateBlobAdapter, privateBlobToken } from "./payload/privateStorage";
+import { privateBlobAdapter, privateBlobConnected } from "./payload/privateStorage";
 import { canEditSite } from "./payload/roles";
 import { canStartUpload, getStorageUsage, MAX_UPLOAD_BYTES } from "./payload/storage";
 
@@ -147,7 +147,7 @@ export default buildConfig({
     }),
     // Recibos y facturas: otro almacén, privado, y siempre a través del control de acceso
     cloudStoragePlugin({
-      enabled: Boolean(privateBlobToken()),
+      enabled: privateBlobConnected(),
       alwaysInsertFields: true,
       collections: { documentos: { adapter: privateBlobAdapter, disableLocalStorage: true } },
     }),
