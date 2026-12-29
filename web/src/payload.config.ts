@@ -40,6 +40,7 @@ import { Promotion } from "./payload/globals/Promotion";
 import { SiteLegal } from "./payload/globals/SiteLegal";
 import { accountantEndpoint, reconcileEndpoint } from "./payload/finance/closeEndpoints";
 import { reportEndpoint } from "./payload/finance/reportEndpoint";
+import { verifiedUrl } from "./payload/databaseUrl";
 import { emailConfigured, SITE } from "./payload/emails";
 import { keepPublicMessage } from "./payload/errors";
 import { privateBlobAdapter, privateBlobConnected } from "./payload/privateStorage";
@@ -170,7 +171,7 @@ export default buildConfig({
       : undefined,
   db: usePostgres
     ? postgresAdapter({
-        pool: { connectionString: databaseUri },
+        pool: { connectionString: verifiedUrl(databaseUri) },
         // PostgreSQL es siempre la base publicada: su esquema cambia solo con
         // migraciones (npm run migrate). Sin esto, un script lanzado fuera de
         // producción (seed, contenido:importar) la ajustaría en modo desarrollo
