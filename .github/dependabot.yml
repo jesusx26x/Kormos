@@ -1,0 +1,20 @@
+# Avisa y propone, una vez al mes y en un solo cambio, las versiones nuevas. Los
+# arreglos de seguridad los propone en cuanto salen.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: monthly }
+    groups:
+      menores: { update-types: [minor, patch] }
+    ignore:
+      # Payload fija la versión de Next y la de sus propios paquetes: se suben juntos y a mano
+      - dependency-name: "next"
+      - dependency-name: "eslint-config-next"
+      - dependency-name: "payload"
+      - dependency-name: "@payloadcms/*"
+      # La misma que trae el entorno donde trabaja Claude
+      - dependency-name: "playwright"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

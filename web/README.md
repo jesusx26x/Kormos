@@ -150,6 +150,14 @@ Necesitan un PostgreSQL local y sus herramientas (`pg_dump`). Por defecto usan `
 
 SQLite sirve para trabajar en el sitio, pero no agrupa operaciones ("todo o nada"): **las finanzas se desarrollan y prueban con PostgreSQL**.
 
+### Todo en una orden
+
+```bash
+npm run verificar
+```
+
+Busca claves a la vista y corre el estilo, los tipos, los avisos de seguridad de las dependencias y las pruebas. Con `-- --todo`, además compila el sitio sobre una base local con contenido de muestra (`npm run entorno`) y lo recorre entero (`npm run sitio:comprobar`): enlaces, títulos y descripciones, imágenes, accesibilidad, desbordes, páginas 404 y cabeceras de seguridad. Cuando Claude trabaja en el proyecto, los ganchos de `.claude/` revisan cada archivo que edita y no dejan subir nada sin esta verificación.
+
 ## Si el servidor de desarrollo no ve un archivo regenerado
 
 La carpeta está en OneDrive y a veces el vigilante de archivos no avisa de los cambios (pasó con `media.generated.ts`). Detén `npm run dev` y vuelve a arrancarlo.
