@@ -1,5 +1,6 @@
 import { APIError, type CollectionBeforeChangeHook, type CollectionSlug, type Where } from "payload";
 import { catalog } from "../../finance/access";
+import { validPercent } from "../../finance/billing";
 import { BASE, CURRENCIES } from "../../finance/money";
 
 /** Un dato que ya usan los movimientos no puede cambiar: cambiaría el pasado. */
@@ -12,6 +13,16 @@ const lockOnceUsed =
     if (totalDocs > 0) throw new APIError(`${label} no se puede cambiar: ya hay movimientos registrados. Crea una ficha nueva y desmarca «En uso» en esta.`, 400, null, true);
     return data;
   };
+
+const depositField = (description: string) => ({
+  name: "depositPercent",
+  label: "Anticipo (%)",
+  type: "number" as const,
+  min: 0,
+  max: 100,
+  admin: { width: "50%", description },
+  validate: (value: unknown) => value == null || value === 0 || validPercent(value) || "Escribe un porcentaje de 0 a 100, con hasta 2 decimales.",
+});
 
 const contactFields = [
   {
@@ -40,6 +51,9 @@ export const Companies = catalog({
     { name: "name", label: "Nombre" },
     { name: "legalName", label: "Razón social" },
     { name: "taxId", label: "RNC" },
+    { name: "documentPrefix", label: "Siglas para numerar" },
+    { name: "depositPercent", label: "Anticipo (%)" },
+    { name: "paymentInfo", label: "Cómo pagar" },
   ],
   fields: [
     { name: "name", label: "Nombre", type: "text", required: true, unique: true },
@@ -64,6 +78,21 @@ export const Companies = catalog({
       ],
     },
     { name: "address", label: "Dirección", type: "textarea", admin: { rows: 2 } },
+    {
+      type: "row",
+      fields: [
+        {
+          name: "documentPrefix",
+          label: "Siglas para numerar",
+          type: "text",
+          unique: true,
+          admin: { width: "50%", description: "De 2 a 5 letras mayúsculas. Con KOR, las facturas salen FAC-KOR-0001." },
+          validate: (value: unknown) => !value || /^[A-Z]{2,5}$/.test(String(value)) || "Escribe de 2 a 5 letras mayúsculas, sin acentos.",
+        },
+        depositField("Lo que se pide al iniciar. Aparece en cada factura nueva y ahí se puede cambiar."),
+      ],
+    },
+    { name: "paymentInfo", label: "Cómo pagar", type: "textarea", admin: { rows: 3, description: "Banco, cuenta y titular. Sale en las facturas internas." } },
   ],
 });
 
@@ -185,6 +214,7 @@ export const ClientProjects = catalog({
     { name: "company", label: "Empresa" },
     { name: "client", label: "Cliente" },
     { name: "status", label: "Estado" },
+    { name: "depositPercent", label: "Anticipo (%)" },
   ],
   hooks: { beforeChange: [lockOnceUsed("company", "La empresa", (id) => ({ collection: "libro", where: { project: { equals: id } } }))] },
   fields: [
@@ -217,6 +247,7 @@ export const ClientProjects = catalog({
         { name: "startDate", label: "Fecha de inicio", type: "date", admin: { width: "50%", date: { pickerAppearance: "dayOnly", displayFormat: "d 'de' MMMM 'de' yyyy" } } },
       ],
     },
+    depositField("Solo si este proyecto acordó algo distinto a lo normal de su empresa."),
     { name: "notes", label: "Notas", type: "textarea" },
   ],
 });

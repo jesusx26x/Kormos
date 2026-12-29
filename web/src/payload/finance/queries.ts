@@ -1,7 +1,8 @@
 import { and, eq, gte, isNotNull, lte, sql, type SQL } from "@payloadcms/db-postgres/drizzle";
 import type { AnyPgColumn, PgTable } from "@payloadcms/db-postgres/drizzle/pg-core";
 import type { Payload } from "payload";
-import { monthRange } from "./days";
+import { statusOf, type Status } from "./billing";
+import { dbToDay, monthRange, today } from "./days";
 import type { Book, Kind } from "./ledger";
 import type { Currency } from "./money";
 
@@ -75,3 +76,41 @@ export async function companyDebts(payload: Payload, company?: number | null): P
     .filter((r) => r.total > 0 && (!company || r.company === company || r.counterparty === company))
     .map((r) => ({ creditor: r.company as number, debtor: r.counterparty as number, amount: r.total }));
 }
+
+export type Receivable = { id: number; number: string; concept: string; client: string; company: number; project: number | null; date: string; due: string | null; currency: Currency; total: number; paid: number; left: number; depositPercent: number | null; status: Status };
+/** Facturas emitidas con lo cobrado de cada una, sumado de sus ingresos vigentes. */
+export async function receivables(payload: Payload, { company, id, client }: { company?: number | null; id?: number; client?: number } = {}): Promise<Receivable[]> {
+  const db = payload.db as unknown as { drizzle: { execute: (q: SQL) => Promise<{ rows: Record<string, unknown>[] }> } };
+  const { rows } = await db.drizzle.execute(sql`
+    SELECT f."id", f."number", f."concept", f."client_name", f."company_id", f."project_id", f."date", f."due_date", f."currency", f."total", f."deposit_percent", coalesce(p."paid", 0) AS "paid"
+    FROM "facturas" f
+    LEFT JOIN (SELECT "invoice_id", sum("applied") AS "paid" FROM "movimientos" WHERE "invoice_id" IS NOT NULL AND "state" <> 'anulado' GROUP BY "invoice_id") p ON p."invoice_id" = f."id"
+    WHERE f."state" = 'emitida'
+      ${company ? sql`AND f."company_id" = ${company}` : sql``} ${id ? sql`AND f."id" = ${id}` : sql``} ${client ? sql`AND f."client_id" = ${client}` : sql``}
+    ORDER BY coalesce(f."due_date", f."date"), f."id"`);
+  const now = today();
+  return rows.map((r) => {
+    const [total, paid] = [Number(r.total), Number(r.paid)];
+    const due = r.due_date ? dbToDay(r.due_date as string) : null;
+    return {
+      id: r.id as number,
+      number: String(r.number),
+      concept: String(r.concept),
+      client: String(r.client_name ?? ""),
+      company: r.company_id as number,
+      project: (r.project_id as number) ?? null,
+      date: dbToDay(r.date as string),
+      due,
+      currency: r.currency as Currency,
+      total,
+      paid,
+      left: total - paid,
+      depositPercent: r.deposit_percent == null ? null : Number(r.deposit_percent),
+      status: statusOf({ state: "emitida", total, paid, dueDay: due }, now),
+    };
+  });
+}
+
+/** Lo pendiente, separado por moneda: pesos y dólares no se suman sin una tasa. */
+export const pendingByCurrency = (list: Receivable[]) =>
+  (["DOP", "USD"] as const).map((currency) => ({ currency, amount: list.filter((r) => r.currency === currency).reduce((sum, r) => sum + r.left, 0) })).filter((x) => x.amount > 0);

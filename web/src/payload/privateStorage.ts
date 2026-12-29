@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { get, put } from "@vercel/blob";
 import type { Adapter } from "@payloadcms/plugin-cloud-storage/types";
 
@@ -51,3 +53,10 @@ export const privateBlobAdapter: Adapter = ({ prefix = "" }) => ({
     return new Response(file.stream, { headers });
   },
 });
+
+/** El contenido de un documento, para adjuntarlo a un correo. Quien llama ya comprobó el permiso. */
+export async function readPrivateFile(filename: string): Promise<Buffer | null> {
+  if (!privateBlobConnected()) return fs.readFile(path.resolve(process.cwd(), "uploads/documentos", path.basename(filename))).catch(() => null);
+  const file = await get(filename, { access: "private", ...privateBlobAuth() });
+  return file?.statusCode === 200 ? Buffer.from(await new Response(file.stream).arrayBuffer()) : null;
+}

@@ -50,6 +50,21 @@ Se abren desde **Caja**, arriba en el menú. El registro empieza el **1 de enero
 - **Una empresa pagó algo de otra:** marca **Lo pagó otra empresa**. El gasto va a la empresa correcta y Caja muestra cuánto le debe a la otra. Cuando se lo devuelva, usa **Otro movimiento → Pago entre empresas**.
 - **El dinero de los propietarios** se registra como aporte o retiro. No cuenta como ingreso ni como gasto.
 
+### Cobrarle a un cliente
+
+**Antes de la primera factura**, en **Finanzas → Empresas**, completa los datos de cada empresa: teléfono, dirección, **Anticipo (%)** y **Cómo pagar**. Salen en sus documentos. Si un proyecto acordó otro anticipo, escríbelo en ese proyecto.
+
+1. Abre **Por cobrar** y pulsa **Nueva factura interna**. Escoge la empresa, el cliente y el proyecto, y escribe cada línea con su cantidad y precio.
+2. **Guardar y revisar** la deja en borrador. Pulsa **Ver cómo queda** para leer el PDF antes de darlo por bueno.
+3. **Emitir** le da su número (por ejemplo, FAC-KOR-0001) y guarda el PDF. Desde ahí puedes abrirlo, imprimirlo, descargarlo, compartirlo desde el celular o enviarlo por correo.
+4. Cuando el cliente pague, abre la factura y pulsa **Registrar cobro**. El panel propone el anticipo o lo que falta; cambia el monto si pagó otra cantidad.
+5. Guardado el cobro, pulsa **Hacer el recibo del cliente** para darle su comprobante de pago, también en PDF.
+
+- **El PDF dice «Nota de cobro»**, y al pie: "Documento interno. No válido como comprobante fiscal". No sustituye a un comprobante de la DGII.
+- **Una factura emitida no cambia.** **Corregir** anula la anterior y emite otra con número nuevo; lo ya cobrado pasa a la nueva. **Anular** solo se puede si no tiene cobros.
+- **Un anticipo que ya estaba registrado** se une con **Aplicar un ingreso ya registrado**. Así no se cuenta dos veces.
+- **Por cobrar** muestra lo pendiente y lo vencido, por empresa. Los pesos y los dólares van por separado.
+
 ### Si hay un error
 
 Nada se borra. Abre el movimiento y pulsa **Corregir** (se anula el anterior y se guarda el nuevo en su lugar) o **Anular**. Los dos piden el motivo y guardan quién lo hizo y cuándo.

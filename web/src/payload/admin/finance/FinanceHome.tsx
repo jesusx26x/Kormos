@@ -4,10 +4,11 @@ import type { Movimiento } from "@/payload-types";
 import { financeStart, formatDay, formatMonth, isMonth, monthRange, shiftMonth, today } from "../../finance/days";
 import { KINDS } from "../../finance/ledger";
 import { formatMoney } from "../../finance/money";
-import { accountBalances, companyDebts, expensesByCategory, totals } from "../../finance/queries";
+import { accountBalances, companyDebts, expensesByCategory, pendingByCurrency, receivables, totals } from "../../finance/queries";
 import { isDirection } from "../../roles";
 import shared from "../admin.module.css";
 import { ApproveButton } from "./ApproveButton";
+import { ReceivableList } from "./ReceivablesView";
 import { RegisterLinks } from "./RegisterLinks";
 import { Screen } from "./Screen";
 import { StatePill } from "./StatePill";
@@ -45,7 +46,7 @@ async function Home({ initPageResult, searchParams }: AdminViewServerProps) {
   const range = monthRange(month);
   const ofCompany: Where[] = company ? [{ or: [{ company: { equals: company.id } }, { toCompany: { equals: company.id } }, { "splits.company": { equals: company.id } }] }] : [];
 
-  const [accounts, categories, balances, period, byCategory, debts, pending, recent, withoutReceipt] = await Promise.all([
+  const [accounts, categories, balances, period, byCategory, debts, pending, recent, withoutReceipt, owed] = await Promise.all([
     payload.find({ collection: "cuentas", sort: "name", pagination: false, depth: 0, overrideAccess: true }).then((r) => r.docs),
     payload.find({ collection: "categorias-finanzas", pagination: false, depth: 0, overrideAccess: true }).then((r) => r.docs),
     accountBalances(payload, company?.id),
@@ -62,6 +63,7 @@ async function Home({ initPageResult, searchParams }: AdminViewServerProps) {
       overrideAccess: true,
     }),
     payload.count({ collection: "movimientos", where: { and: [{ kind: { equals: "gasto" } }, { hasDocument: { equals: false } }, { state: { not_equals: "anulado" } }, ...ofCompany] }, overrideAccess: true }),
+    receivables(payload, { company: company?.id }).then((list) => list.filter((r) => r.left > 0)),
   ]);
 
   const shown = accounts.filter((a) => a.active || balances.some((b) => b.account === a.id && b.native !== 0));
@@ -193,6 +195,19 @@ async function Home({ initPageResult, searchParams }: AdminViewServerProps) {
                 Ver los {pending.totalDocs} →
               </Link>
             ) : null}
+          </section>
+
+          <section className={shared.panel} aria-labelledby="cobrar">
+            <header className={shared.panelHead}>
+              <h2 id="cobrar" className={shared.panelTitle}>
+                Por cobrar
+              </h2>
+              {owed.length > 0 ? <strong>{pendingByCurrency(owed).map((x) => formatMoney(x.amount, x.currency)).join(" + ")}</strong> : null}
+            </header>
+            {owed.length === 0 ? <p className={shared.empty}>Nadie debe nada.</p> : <ReceivableList list={owed.slice(0, 5)} companies={company ? [] : companies} />}
+            <Link className={shared.gapAll} href={owed.length > 0 ? `/admin/finanzas/por-cobrar${company ? `?empresa=${company.id}` : ""}` : "/admin/finanzas/factura"}>
+              {owed.length > 5 ? `Ver las ${owed.length} →` : owed.length > 0 ? "Ver por cobrar →" : "Hacer una factura interna →"}
+            </Link>
           </section>
 
           <section className={shared.panel} aria-labelledby="deudas">

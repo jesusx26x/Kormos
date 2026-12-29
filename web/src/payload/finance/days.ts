@@ -36,3 +36,4 @@ const longDay = new Intl.DateTimeFormat("es-DO", { day: "numeric", month: "long"
 const longMonth = new Intl.DateTimeFormat("es-DO", { month: "long", year: "numeric", timeZone: "UTC" });
 export const formatDay = (value: string | Date) => longDay.format(new Date(value));
 export const formatMonth = (month: string) => longMonth.format(new Date(`${month}-01T12:00:00.000Z`));
+export const addDays = (day: string, days: number) => dbToDay(new Date(Date.parse(dayToDb(day)) + days * 86_400_000));

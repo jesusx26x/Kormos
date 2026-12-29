@@ -17,7 +17,10 @@ export type FormOptions = {
   partners: Option[];
   suppliers: string[];
   clients: string[];
+  /** Facturas con algo por cobrar */
+  invoices: OpenInvoice[];
 };
+export type OpenInvoice = { id: number; label: string; company: number; currency: Currency; left: number; suggested: number; concept: string; category: number | null };
 export type Initial = {
   id: number;
   date: string;
@@ -39,9 +42,11 @@ export type Initial = {
   notes: string;
   supplier: string;
   client: string;
+  invoice: number | null;
+  applied: number | null;
   receipts: Receipt[];
 };
-type Props = { kind: Kind; options: FormOptions; today: string; start: string; canApprove: boolean; canManage: boolean; initial?: Initial };
+type Props = { kind: Kind; options: FormOptions; today: string; start: string; canApprove: boolean; canManage: boolean; initial?: Initial; invoiceId?: number };
 type Part = { key: number; company: string; project: string; value: string };
 
 const METHODS = [
@@ -72,7 +77,7 @@ export function MovementForm(props: Props) {
   return <Form key={`${ready}-${round}`} {...props} last={ready && !props.initial ? readLast() : {}} onAgain={() => setRound((r) => r + 1)} />;
 }
 
-function Form({ kind, options, today, start, canApprove, canManage, initial, last, onAgain }: Props & { last: Record<string, string>; onAgain: () => void }) {
+function Form({ kind, options, today, start, canApprove, canManage, initial, invoiceId, last, onAgain }: Props & { last: Record<string, string>; onAgain: () => void }) {
   const isExpense = kind === "gasto";
   const isIncome = kind === "ingreso";
   const shared = isExpense || isIncome;
@@ -83,12 +88,15 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
   const [key] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : ""));
   const nextKey = useRef(1);
 
-  const [amount, setAmount] = useState(initial ? formatAmount(initial.amount) : "");
-  const [concept, setConcept] = useState(initial?.concept ?? "");
+  const requested = initial ? undefined : options.invoices.find((i) => i.id === invoiceId);
+  const [invoice, setInvoice] = useState(str(initial?.invoice ?? requested?.id));
+  const [applied, setApplied] = useState(initial?.applied ? formatAmount(initial.applied) : "");
+  const [amount, setAmount] = useState(initial ? formatAmount(initial.amount) : requested ? formatAmount(requested.suggested) : "");
+  const [concept, setConcept] = useState(initial?.concept ?? requested?.concept ?? "");
   const [date, setDate] = useState(initial?.date ?? today);
-  const [company, setCompany] = useState(initial ? str(initial.splits.length === 1 ? initial.splits[0].company : initial.company) : known(options.companies, last.company));
+  const [company, setCompany] = useState(initial ? str(initial.splits.length === 1 ? initial.splits[0].company : initial.company) : requested ? String(requested.company) : known(options.companies, last.company));
   const [project, setProject] = useState(initial?.splits.length === 1 ? str(initial.splits[0].project) : "");
-  const [category, setCategory] = useState(initial ? str(initial.category) : "");
+  const [category, setCategory] = useState(str(initial ? initial.category : requested?.category));
   const [account, setAccount] = useState(initial ? str(initial.account) : known(options.accounts, last.account));
   const [rate, setRate] = useState(initial && initial.rate !== 1 ? String(initial.rate) : (last.rate ?? ""));
   const [toAccount, setToAccount] = useState(str(initial?.toAccount));
@@ -125,6 +133,8 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
   const currencyOf = (id: string): Currency => options.accounts.find((a) => String(a.id) === id)?.currency ?? BASE;
   const currency = currencyOf(account);
   const cents = parseAmount(amount);
+  const billed = isIncome ? options.invoices.find((i) => String(i.id) === invoice) : undefined;
+  const appliesOther = Boolean(billed && account && billed.currency !== currency);
   const exchange = twoSided && toAccount !== "" && currencyOf(toAccount) !== currency;
   const needsRate = currency !== BASE && !(exchange && currencyOf(toAccount) === BASE);
   const projectsOf = (id: string) => options.projects.filter((p) => String(p.company) === id);
@@ -158,6 +168,19 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
     setParts((list) => list.map((p, i) => ({ ...p, value: formatAmount(shares[i]) })));
   }
 
+  function chooseInvoice(id: string) {
+    setInvoice(id);
+    const next = options.invoices.find((i) => String(i.id) === id);
+    if (!next) return;
+    // La empresa, el cliente y el proyecto son los de la factura
+    setDividing(false);
+    setCompany(String(next.company));
+    if (payer === String(next.company)) setOtherPays(false);
+    if (!amount) setAmount(formatAmount(next.suggested));
+    if (!concept.trim()) setConcept(next.concept);
+    if (!category) setCategory(str(next.category));
+  }
+
   /** El primer dato que falta, con las palabras de la pantalla. El servidor lo vuelve a comprobar todo. */
   function missing(): string | null {
     if (!cents) return "Escribe el monto. Usa coma para los miles y punto para los centavos.";
@@ -170,6 +193,8 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
     if (!account) return twoSided ? "Escoge de qué cuenta sale." : "Escoge la cuenta.";
     if (twoSided && !toAccount) return "Escoge a qué cuenta llega.";
     if (kind === "entre-empresas" && !toCompany) return "Escoge la empresa que recibe.";
+    if (appliesOther && !parseAmount(applied)) return "Escribe cuánto abona a la factura, en su moneda.";
+    if (billed && (appliesOther ? parseAmount(applied)! : cents) > billed.left) return `A esa factura le faltan ${formatMoney(billed.left, billed.currency)}. Registra lo que sobra como otro ingreso.`;
     if (exchange && !parseAmount(toAmount)) return "Escribe cuánto llegó a la otra cuenta.";
     if (needsRate && !validRate(Number(rate))) return "Escribe la tasa del día, por ejemplo 58.25.";
     if (withPartner && !partner) return "Escoge qué propietario.";
@@ -196,6 +221,7 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
       account: num(account),
       company: num(shared && (dividing || otherPays) ? payer : company),
       ...(shared ? { splits, category: num(category), [isExpense ? "supplier" : "client"]: party } : {}),
+      ...(billed ? { invoice: billed.id, applied: appliesOther ? parseAmount(applied) : null } : {}),
       ...(twoSided ? { toAccount: num(toAccount), toCompany: num(toCompany), toAmount: exchange ? parseAmount(toAmount) : null } : {}),
       ...(needsRate ? { rate: Number(rate) } : {}),
       ...(withPartner ? { partner: num(partner) } : {}),
@@ -228,18 +254,18 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
         <h2>{done.message}</h2>
         <p>{done.state === "por-aprobar" ? "Quedó por aprobar." : done.state === "aprobado" ? "Quedó aprobado." : "Ya cuenta en los saldos."}</p>
         <div className={styles.actions}>
-          {initial ? null : (
+          {initial || requested ? null : (
             <button type="button" className={styles.primary} onClick={onAgain}>
               Registrar otro
             </button>
           )}
           {canManage ? (
             <Link className={styles.secondary} href={`/admin/collections/movimientos/${done.id}`}>
-              Ver el movimiento
+              {isIncome ? "Hacer el recibo del cliente" : "Ver el movimiento"}
             </Link>
           ) : null}
-          <Link className={styles.secondary} href={canManage ? "/admin/finanzas" : "/admin"}>
-            Terminar
+          <Link className={styles.secondary} href={billed ? `/admin/collections/facturas/${billed.id}` : canManage ? "/admin/finanzas" : "/admin"}>
+            {billed ? "Ver la factura" : "Terminar"}
           </Link>
         </div>
       </section>
@@ -333,6 +359,16 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
         </div>
       ) : null}
 
+      {isIncome && options.invoices.length > 0
+        ? select(
+            "¿Paga una factura?",
+            invoice,
+            chooseInvoice,
+            options.invoices.map((i) => ({ id: i.id, name: i.label })),
+            { empty: "No", hint: billed ? `Le faltan ${formatMoney(billed.left, billed.currency)}. La empresa, el cliente y el proyecto salen de la factura.` : undefined },
+          )
+        : null}
+
       {money(exchange ? "Monto que sale" : "Monto", amount, setAmount, CURRENCIES[currency].symbol, true)}
       {text(shared ? "¿Para qué fue?" : "Detalle (opcional)", concept, setConcept, { maxLength: 200, placeholder: isExpense ? "Madera de pino para el ottoman" : isIncome ? "Anticipo de la cocina" : "" })}
 
@@ -385,8 +421,8 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
         </fieldset>
       ) : (
         <>
-          {pills(kind === "entre-empresas" ? "Empresa que paga" : "Empresa", company, chooseCompany)}
-          {shared
+          {billed ? null : pills(kind === "entre-empresas" ? "Empresa que paga" : "Empresa", company, chooseCompany)}
+          {shared && !billed
             ? select("Proyecto", project, setProject, projectsOf(company), {
                 empty: "Sin proyecto",
                 hint: company && projectsOf(company).length === 0 ? (canManage ? <Link href="/admin/collections/proyectos-clientes/create">Agregar un proyecto de esta empresa</Link> : "Esta empresa no tiene proyectos.") : undefined,
@@ -394,9 +430,11 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
             : null}
           {shared ? (
             <div className={styles.toggles}>
-              <button type="button" className={styles.link} onClick={startDividing}>
-                Repartir entre empresas o proyectos
-              </button>
+              {billed ? null : (
+                <button type="button" className={styles.link} onClick={startDividing}>
+                  Repartir entre empresas o proyectos
+                </button>
+              )}
               <label className={styles.check}>
                 <input type="checkbox" checked={otherPays} onChange={(e) => setOtherPays(e.currentTarget.checked)} />
                 <span>{isExpense ? "Lo pagó otra empresa" : "Lo recibió otra empresa"}</span>
@@ -413,6 +451,7 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
       <div className={styles.pair}>
         {select(isExpense ? "¿Con qué cuenta se pagó?" : isIncome || kind === "aporte" ? "¿A qué cuenta llegó?" : "¿De qué cuenta sale?", account, setAccount, options.accounts)}
         {twoSided ? select("¿A qué cuenta llega?", toAccount, setToAccount, kind === "transferencia" ? options.accounts.filter((a) => String(a.id) !== account) : options.accounts) : null}
+        {appliesOther && billed ? money("Cuánto abona a la factura", applied, setApplied, CURRENCIES[billed.currency].symbol) : null}
         {exchange ? money("Monto que llegó", toAmount, setToAmount, CURRENCIES[currencyOf(toAccount)].symbol) : null}
         {needsRate ? text("Tasa del día", rate, setRate, { inputMode: "decimal", placeholder: "58.25", hint: "Pesos por cada dólar." }) : null}
         {text("Fecha", date, setDate, { type: "date", min: start, max: today })}
@@ -421,7 +460,7 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, las
       <details className={styles.more} open={Boolean(initial)}>
         <summary>Más datos (opcional)</summary>
         <div className={styles.pair}>
-          {shared ? text(isExpense ? "Proveedor" : "Cliente", party, setParty, { list: `personas-${key}`, maxLength: 120, autoComplete: "off", hint: "Si es nuevo, se crea su ficha." }) : null}
+          {shared && !billed ? text(isExpense ? "Proveedor" : "Cliente", party, setParty, { list: `personas-${key}`, maxLength: 120, autoComplete: "off", hint: "Si es nuevo, se crea su ficha." }) : null}
           <datalist id={`personas-${key}`}>
             {(isExpense ? options.suppliers : options.clients).map((n) => (
               <option key={n} value={n} />

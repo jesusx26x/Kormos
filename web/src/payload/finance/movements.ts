@@ -1,52 +1,15 @@
-import { sql } from "@payloadcms/db-postgres/drizzle";
-import { APIError, commitTransaction, initTransaction, killTransaction, type CollectionSlug, type PayloadRequest } from "payload";
+import type { PayloadRequest } from "payload";
 import type { Movimiento } from "@/payload-types";
 import { recordAudit } from "../audit/record";
 import { canManageFinance, canRecordExpenses, isDirection } from "../roles";
 import { dayToDb, dbToDay, financeStart, formatDay, isDay, today } from "./days";
 import { assertBalanced, isKind, KINDS, linesFor, reverse, type Kind, type Line, type Operation, type Split } from "./ledger";
-import { BASE, formatAmount, formatMoney, MAX_CENTS, validRate, type Currency } from "./money";
-
-/** Lo que manda la pantalla de registro. Llega de fuera: cada dato se comprueba aquí. */
-type Input = Record<string, unknown>;
+import { account, active, atomic, byName, financeError, idOf, isCents, lockRow, once, personName, reasonOf, requireFinance, textOf, type Input } from "./input";
+import { applyTo } from "./invoices";
+import { BASE, formatAmount, formatMoney, validRate, type Currency } from "./money";
 
 const METHODS = ["transferencia", "efectivo", "tarjeta", "cheque", "otra"] as const;
 const MAX_DOCUMENTS = 10;
-
-export const financeError = (message: string, status = 400, data: Record<string, unknown> | null = null) => new APIError(message, status, data, true);
-
-const idOf = (value: unknown): number | null => {
-  const id = value && typeof value === "object" && "id" in value ? value.id : value;
-  return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : null;
-};
-const textOf = (value: unknown, max: number) => (typeof value === "string" && value.trim() ? value.trim().replace(/\s+/g, " ").slice(0, max) : null);
-const isCents = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value <= MAX_CENTS;
-
-const personName = (req: PayloadRequest) => req.user?.name?.trim() || req.user?.email || "Sistema";
-
-/** Una ficha que existe y está en uso. `label` dice qué falta con las palabras de la pantalla. */
-async function active(req: PayloadRequest, collection: CollectionSlug, value: unknown, label: string) {
-  const id = idOf(value);
-  if (!id) throw financeError(`Escoge ${label}.`);
-  const doc = (await req.payload.findByID({ collection, id, depth: 0, disableErrors: true, overrideAccess: true, req })) as unknown as Record<string, unknown> | null;
-  if (!doc || doc.active === false) throw financeError(`${label[0].toUpperCase()}${label.slice(1)} ya no está disponible. Escoge otra vez.`);
-  return { ...doc, id };
-}
-
-const account = async (req: PayloadRequest, value: unknown, label: string) => {
-  const doc = await active(req, "cuentas", value, label);
-  return { id: doc.id, currency: (doc as { currency?: Currency }).currency ?? BASE };
-};
-
-/** Busca por nombre sin distinguir mayúsculas; si no existe, crea la ficha. */
-async function byName(req: PayloadRequest, collection: "clientes" | "proveedores", value: unknown): Promise<number | null> {
-  const name = textOf(value, 120);
-  if (!name) return null;
-  const same = (other: string) => other.trim().toLocaleLowerCase("es") === name.toLocaleLowerCase("es");
-  const { docs } = await req.payload.find({ collection, where: { name: { like: name } }, limit: 50, depth: 0, overrideAccess: true, req });
-  const found = docs.find((d) => same(d.name));
-  return found ? found.id : (await req.payload.create({ collection, data: { name, active: true }, depth: 0, overrideAccess: true, req })).id;
-}
 
 async function splitsOf(req: PayloadRequest, value: unknown, total: number, kind: Kind): Promise<Split[]> {
   if (!Array.isArray(value) || value.length === 0 || value.length > 30) throw financeError("Escoge a qué empresa corresponde.");
@@ -144,6 +107,13 @@ async function prepare(req: PayloadRequest, input: Input): Promise<Prepared> {
     operation.splits = await splitsOf(req, input.splits, amount, kind);
   }
 
+  let billed: Awaited<ReturnType<typeof applyTo>> | null = null;
+  if (kind === "ingreso" && input.invoice) {
+    if (operation.splits.length !== 1) throw financeError("El cobro de una factura no se reparte: es todo de la empresa que la emitió.");
+    billed = await applyTo(req, input.invoice, { company: operation.splits[0].company, amount, currency: operation.currency, applied: input.applied });
+    operation.splits[0].project = idOf(billed.invoice.project);
+  }
+
   let partner: { id: number; name: string } | null = null;
   if (kind === "aporte" || kind === "retiro") {
     const id = idOf(input.partner);
@@ -174,7 +144,9 @@ async function prepare(req: PayloadRequest, input: Input): Promise<Prepared> {
       splits: operation.splits,
       category: operation.category,
       supplier: kind === "gasto" ? await byName(req, "proveedores", input.supplier) : null,
-      client: kind === "ingreso" ? await byName(req, "clientes", input.client) : null,
+      client: billed ? idOf(billed.invoice.client) : kind === "ingreso" ? await byName(req, "clientes", input.client) : null,
+      invoice: billed?.invoice.id ?? null,
+      applied: billed?.applied ?? null,
       partner: partner?.id ?? null,
       partnerName: partner?.name ?? null,
       method,
@@ -217,26 +189,11 @@ async function writtenLines(req: PayloadRequest, movement: number): Promise<Line
   }));
 }
 
-/** Todo o nada: si algo falla a mitad, no queda ni el movimiento, ni el libro, ni el apunte. */
-async function atomic<T>(req: PayloadRequest, work: () => Promise<T>): Promise<T> {
-  const mine = await initTransaction(req);
-  try {
-    const result = await work();
-    if (mine) await commitTransaction(req);
-    return result;
-  } catch (error) {
-    if (mine) await killTransaction(req);
-    throw error;
-  }
-}
-
 /** Dos personas sobre el mismo movimiento: la segunda espera y ve lo que hizo la primera. */
 async function lockMovement(req: PayloadRequest, value: unknown): Promise<Movimiento> {
   const id = idOf(Number(value));
   if (!id) throw financeError("No se encontró el movimiento.", 404);
-  const db = req.payload.db as unknown as { name: string; sessions: Record<string | number, { db: { execute: (q: unknown) => Promise<unknown> } }> };
-  const transaction = await req.transactionID;
-  if (db.name === "postgres" && transaction) await db.sessions[transaction].db.execute(sql`SELECT id FROM movimientos WHERE id = ${id} FOR UPDATE`);
+  await lockRow(req, "movimientos", id);
   const doc = await req.payload.findByID({ collection: "movimientos", id, depth: 0, disableErrors: true, overrideAccess: true, req });
   if (!doc) throw financeError("No se encontró el movimiento.", 404);
   return doc;
@@ -282,43 +239,17 @@ async function voidIt(req: PayloadRequest, doc: Movimiento, reason: string) {
   await recordAudit(req, { action: "anular", collection: "movimientos", docId: doc.id, title: doc.concept, summary: `${describe(doc)}. Motivo: ${reason}` });
 }
 
-const requireFinance = (req: PayloadRequest) => {
-  if (!req.user) throw financeError("Inicia sesión en el panel.", 401);
-  if (!canManageFinance(req.user)) throw financeError("No tienes permiso para esto.", 403);
-};
-const reasonOf = (input: Input) => {
-  const reason = textOf(input.reason, 300);
-  if (!reason || reason.length < 4) throw financeError("Escribe el motivo: queda en el historial.");
-  return reason;
-};
-
-/** Registra una vez aunque la petición llegue dos (doble toque, o reintento tras quedarse sin señal). */
-async function once(req: PayloadRequest, input: Input, work: (key: string) => Promise<Movimiento>): Promise<Movimiento> {
-  if (typeof input.clientKey !== "string" || !/^[\w-]{16,64}$/.test(input.clientKey)) throw financeError("Recarga la página e inténtalo de nuevo.");
-  const key = `${req.user!.id}:${input.clientKey}`;
-  const existing = async () => (await req.payload.find({ collection: "movimientos", where: { clientKey: { equals: key } }, limit: 1, depth: 0, overrideAccess: true })).docs[0];
-  const before = await existing();
-  if (before) return before;
-  try {
-    return await atomic(req, () => work(key));
-  } catch (error) {
-    const saved = await existing();
-    if (saved) return saved;
-    throw error;
-  }
-}
-
 export async function registerMovement(req: PayloadRequest, input: Input) {
   if (!req.user) throw financeError("Inicia sesión en el panel.", 401);
   if (!canRecordExpenses(req.user)) throw financeError("No tienes permiso para esto.", 403);
-  return once(req, input, (key) => create(req, input, key, null));
+  return once(req, "movimientos", input, (key) => create(req, input, key, null));
 }
 
 /** Corregir es anular el original y registrar otro en su lugar, enlazados. */
 export async function correctMovement(req: PayloadRequest, id: unknown, input: Input) {
   requireFinance(req);
   const reason = reasonOf(input);
-  return once(req, input, async (key) => {
+  return once(req, "movimientos", input, async (key) => {
     const original = await lockMovement(req, id);
     if (input.kind !== original.kind) throw financeError("Para cambiar el tipo, anula este movimiento y registra uno nuevo.");
     await voidIt(req, original, reason);
@@ -377,6 +308,8 @@ export const toInput = (m: Movimiento) => ({
   category: idOf(m.category),
   splits: (m.splits ?? []).map((s) => ({ company: idOf(s.company)!, project: idOf(s.project), amount: s.amount })),
   partner: idOf(m.partner),
+  invoice: idOf(m.invoice),
+  applied: m.applied ?? null,
   method: m.method ?? null,
   reference: m.reference ?? "",
   supplierDocument: m.supplierDocument ?? "",

@@ -2,18 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { DocumentViewServerProps } from "payload";
 import type { ReactNode } from "react";
-import type { Documento } from "@/payload-types";
+import type { Cliente, Documento, Factura } from "@/payload-types";
+import { METHOD_LABELS } from "../../finance/billing";
 import { formatDay } from "../../finance/days";
 import { KINDS } from "../../finance/ledger";
 import { formatMoney } from "../../finance/money";
 import { canManageFinance, isDirection } from "../../roles";
 import shared from "../admin.module.css";
 import { formatDateTime } from "../dates";
+import { DocumentActions } from "./DocumentActions";
 import { MovementActions } from "./MovementActions";
+import { ReceiptButton } from "./ReceiptButton";
 import { StatePill } from "./StatePill";
 import styles from "./finance.module.css";
 
-const METHODS: Record<string, string> = { transferencia: "Transferencia", efectivo: "Efectivo", tarjeta: "Tarjeta", cheque: "Cheque", otra: "Otra" };
 const nameOf = (value: unknown) => (value && typeof value === "object" && "name" in value ? String(value.name) : null);
 
 /** Ficha de un movimiento: se lee, se aprueba, se corrige o se anula. Nunca se edita encima. */
@@ -28,6 +30,8 @@ export async function MovementDetail({ initPageResult }: DocumentViewServerProps
     const id = value && typeof value === "object" && "id" in value ? value.id : value;
     return id ? <Link href={`/admin/collections/movimientos/${id}`}>{text}</Link> : null;
   };
+  const invoice = m.invoice && typeof m.invoice === "object" ? (m.invoice as Factura) : null;
+  const receiptPdf = m.receiptPdf && typeof m.receiptPdf === "object" ? (m.receiptPdf as Documento) : null;
   const splits = m.splits ?? [];
   const paidByOther = splits.some((s) => nameOf(s.company) !== nameOf(m.company));
   const rows: [string, ReactNode][] = [
@@ -40,11 +44,13 @@ export async function MovementDetail({ initPageResult }: DocumentViewServerProps
     ["Llega a", nameOf(m.toAccount)],
     ["Monto recibido", m.toAmount && m.toAmount !== m.amount && typeof m.toAccount === "object" && m.toAccount ? formatMoney(m.toAmount, m.toAccount.currency) : null],
     ["Tasa", m.rate !== 1 ? `RD$ ${m.rate} por dólar` : null],
+    ["Factura", invoice ? <Link href={`/admin/collections/facturas/${invoice.id}`}>{`${invoice.number} · ${invoice.concept}`}</Link> : null],
+    ["Abonó a la factura", invoice && m.applied && invoice.currency !== m.currency ? formatMoney(m.applied, invoice.currency) : null],
     ["Categoría", nameOf(m.category)],
     ["Proveedor", nameOf(m.supplier)],
     ["Cliente", nameOf(m.client)],
     ["Propietario", m.partnerName],
-    ["Forma de pago", m.method ? METHODS[m.method] : null],
+    ["Forma de pago", m.method ? METHOD_LABELS[m.method] : null],
     ["Referencia", m.reference],
     ["Comprobante del proveedor", m.supplierDocument],
     ["ITBIS incluido", money(m.tax)],
@@ -120,9 +126,22 @@ export async function MovementDetail({ initPageResult }: DocumentViewServerProps
         </section>
 
         <div className={styles.stack}>
+          {m.kind === "ingreso" && (m.state !== "anulado" || receiptPdf) ? (
+            <section className={shared.panel} aria-labelledby="recibo-pago">
+              <h2 id="recibo-pago" className={shared.panelTitle}>
+                Recibo de pago{m.receiptNumber ? ` ${m.receiptNumber}` : ""}
+              </h2>
+              {m.state === "anulado" ? <p className={styles.notice}>Este cobro se anuló: el recibo ya no vale.</p> : null}
+              {receiptPdf?.url ? (
+                <DocumentActions url={receiptPdf.url} name={`Recibo de pago ${m.receiptNumber}.pdf`} email={(m.client as Cliente | null)?.email ?? ""} send={{ movement: m.id }} />
+              ) : (
+                <ReceiptButton id={m.id} />
+              )}
+            </section>
+          ) : null}
           <section className={shared.panel} aria-labelledby="recibos">
             <h2 id="recibos" className={shared.panelTitle}>
-              Recibos
+              {m.kind === "gasto" ? "Recibos" : "Comprobantes"}
             </h2>
             {documents.length === 0 ? <p className={shared.empty}>No tiene.</p> : null}
             <ul className={styles.receiptList}>

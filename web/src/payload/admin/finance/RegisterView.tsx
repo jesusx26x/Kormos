@@ -1,9 +1,12 @@
 import Link from "next/link";
 import type { AdminViewServerProps, Payload } from "payload";
 import type { Documento, Movimiento } from "@/payload-types";
+import { percentOf } from "../../finance/billing";
 import { financeStart, today } from "../../finance/days";
 import { isKind, type Kind } from "../../finance/ledger";
 import { toInput } from "../../finance/movements";
+import { formatMoney } from "../../finance/money";
+import { receivables } from "../../finance/queries";
 import { canManageFinance, isDirection } from "../../roles";
 import shared from "../admin.module.css";
 import { kindTitle } from "./kindTitle";
@@ -21,10 +24,10 @@ const LEAD: Record<Kind, string> = {
 };
 
 /** Solo nombres: ni saldos, ni teléfonos, ni notas. También lo recibe el personal que registra gastos. */
-async function loadOptions(payload: Payload, kind: Kind, full: boolean): Promise<FormOptions> {
+async function loadOptions(payload: Payload, kind: Kind, full: boolean, correcting: Movimiento | null): Promise<FormOptions> {
   const list = async (collection: "empresas" | "cuentas" | "categorias-finanzas" | "proyectos-clientes" | "proveedores" | "clientes") =>
     (await payload.find({ collection, where: { active: { equals: true } }, sort: "name", pagination: false, depth: 0, overrideAccess: true })).docs as unknown as Record<string, unknown>[];
-  const [companies, accounts, categories, projects, suppliers, clients, owners] = await Promise.all([
+  const [companies, accounts, categories, projects, suppliers, clients, owners, open] = await Promise.all([
     list("empresas"),
     list("cuentas"),
     list("categorias-finanzas"),
@@ -32,6 +35,7 @@ async function loadOptions(payload: Payload, kind: Kind, full: boolean): Promise
     kind === "gasto" ? list("proveedores") : [],
     kind === "ingreso" && full ? list("clientes") : [],
     full ? payload.find({ collection: "usuarios", where: { role: { equals: "direccion" } }, pagination: false, depth: 0, overrideAccess: true }).then((r) => r.docs) : [],
+    kind === "ingreso" && full ? receivables(payload) : [],
   ]);
   const option = (d: Record<string, unknown>) => ({ id: d.id as number, name: String(d.name) });
   return {
@@ -42,9 +46,30 @@ async function loadOptions(payload: Payload, kind: Kind, full: boolean): Promise
     partners: owners.map((u) => ({ id: u.id, name: u.name?.trim() || u.email })),
     suppliers: suppliers.map((s) => String(s.name)),
     clients: clients.map((c) => String(c.name)),
+    invoices: open.flatMap((r) => {
+      // Al corregir un cobro, lo que él mismo abonó vuelve a estar disponible
+      const own = correcting && idOf(correcting.invoice) === r.id ? (correcting.applied ?? 0) : 0;
+      const left = r.left + own;
+      if (left <= 0) return [];
+      const deposit = r.paid === 0 && r.depositPercent && r.depositPercent < 100 ? percentOf(r.total, r.depositPercent) : null;
+      const step = deposit ? "Anticipo" : r.paid > 0 ? "Pago final" : "Pago";
+      return [
+        {
+          id: r.id,
+          label: `${r.number} · ${r.client} · ${r.concept} (faltan ${formatMoney(left, r.currency)})`,
+          company: r.company,
+          currency: r.currency,
+          left,
+          suggested: deposit ?? left,
+          concept: `${step}: ${r.concept}`.slice(0, 200),
+          category: (categories.find((c) => c.type === "ingreso" && c.name === (deposit ? "Anticipo" : "Pago final"))?.id as number) ?? null,
+        },
+      ];
+    }),
   };
 }
 
+const idOf = (value: unknown) => (value && typeof value === "object" && "id" in value ? value.id : value);
 const nameOf = (value: unknown) => (value && typeof value === "object" && "name" in value ? String(value.name) : "");
 
 function initialOf(m: Movimiento): Initial {
@@ -71,7 +96,7 @@ export function RegisterView(props: AdminViewServerProps) {
         const correcting = full && query.corregir ? await payload.findByID({ collection: "movimientos", id: Number(query.corregir), depth: 1, disableErrors: true, overrideAccess: false, user }) : null;
         const editable = correcting && correcting.state !== "anulado" ? correcting : null;
         const kind: Kind = editable ? editable.kind : full && isKind(query.tipo) ? query.tipo : "gasto";
-        const options = await loadOptions(payload, kind, full);
+        const options = await loadOptions(payload, kind, full, editable);
         const lost = Boolean(query.corregir) && !editable;
         const notYet = today() < financeStart();
         return (
@@ -95,7 +120,7 @@ export function RegisterView(props: AdminViewServerProps) {
               </p>
             ) : (
               <MovementForm
-                key={editable?.id ?? kind}
+                key={editable?.id ?? `${kind}-${query.factura ?? ""}`}
                 kind={kind}
                 options={options}
                 today={today()}
@@ -103,6 +128,7 @@ export function RegisterView(props: AdminViewServerProps) {
                 canManage={full}
                 canApprove={full && isDirection(user)}
                 initial={editable ? initialOf(editable) : undefined}
+                invoiceId={Number(query.factura) || undefined}
               />
             )}
           </div>

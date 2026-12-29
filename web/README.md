@@ -130,6 +130,8 @@ Tras cambiar campos en `src/payload/`, ejecuta `generate:types`. Si el cambio **
 
 - Las reglas viven en `src/payload/finance/` y las pantallas en `src/payload/admin/finance/`. Todo monto es un entero en centavos (`money.ts`); los días se guardan a mediodía UTC (`days.ts`).
 - Un movimiento solo se crea, corrige, aprueba o anula con las funciones de `movements.ts` (`/api/movimientos/…`): la API normal de Payload lo rechaza. Cada uno escribe en `libro` renglones que suman cero por empresa (`ledger.ts`).
+- Una factura (`invoices.ts`, `/api/facturas/…`) solo se cambia en borrador. Al emitirse guarda una copia de todos sus datos (`snapshot`) y su PDF; un disparador de la migración `finanzas_facturas` impide alterarlos después. Lo cobrado nunca se guarda en ella: se suma de los ingresos enlazados (`receivables` en `queries.ts`).
+- Los números salen de `nextNumber`, dentro de la misma operación que los usa. Los PDF se dibujan en `pdf/render.ts`; sus fuentes son copias en TTF de las del sitio.
 - Los saldos y totales salen siempre del libro (`queries.ts`). No guardes un saldo en otra tabla: tarde o temprano dejaría de coincidir.
 - `libro` es inmutable por un disparador de la base de datos, creado a mano en la migración `finanzas_movimientos`. Si se regenera esa migración, hay que volver a añadirlo.
 - El registro abre el 1 de enero de 2027 en producción; en los demás entornos, un año antes, para poder practicar.

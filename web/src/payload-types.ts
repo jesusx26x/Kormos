@@ -79,6 +79,7 @@ export interface Config {
     fotos: Foto;
     archivos: Archivo;
     movimientos: Movimiento;
+    facturas: Factura;
     'proyectos-clientes': ProyectosCliente;
     clientes: Cliente;
     proveedores: Proveedore;
@@ -86,6 +87,7 @@ export interface Config {
     'categorias-finanzas': CategoriasFinanza;
     empresas: Empresa;
     libro: Libro;
+    numeraciones: Numeracione;
     documentos: Documento;
     usuarios: Usuario;
     bitacora: Bitacora;
@@ -110,6 +112,7 @@ export interface Config {
     fotos: FotosSelect<false> | FotosSelect<true>;
     archivos: ArchivosSelect<false> | ArchivosSelect<true>;
     movimientos: MovimientosSelect<false> | MovimientosSelect<true>;
+    facturas: FacturasSelect<false> | FacturasSelect<true>;
     'proyectos-clientes': ProyectosClientesSelect<false> | ProyectosClientesSelect<true>;
     clientes: ClientesSelect<false> | ClientesSelect<true>;
     proveedores: ProveedoresSelect<false> | ProveedoresSelect<true>;
@@ -117,6 +120,7 @@ export interface Config {
     'categorias-finanzas': CategoriasFinanzasSelect<false> | CategoriasFinanzasSelect<true>;
     empresas: EmpresasSelect<false> | EmpresasSelect<true>;
     libro: LibroSelect<false> | LibroSelect<true>;
+    numeraciones: NumeracionesSelect<false> | NumeracionesSelect<true>;
     documentos: DocumentosSelect<false> | DocumentosSelect<true>;
     usuarios: UsuariosSelect<false> | UsuariosSelect<true>;
     bitacora: BitacoraSelect<false> | BitacoraSelect<true>;
@@ -658,6 +662,10 @@ export interface Movimiento {
   documents?: (number | Documento)[] | null;
   hasDocument?: boolean | null;
   state: 'por-aprobar' | 'aprobado' | 'confirmado' | 'anulado';
+  invoice?: (number | null) | Factura;
+  applied?: number | null;
+  receiptNumber?: string | null;
+  receiptPdf?: (number | null) | Documento;
   registeredBy?: (number | null) | Usuario;
   registeredByName: string;
   approvedByName?: string | null;
@@ -696,6 +704,18 @@ export interface Empresa {
   phone?: string | null;
   email?: string | null;
   address?: string | null;
+  /**
+   * De 2 a 5 letras mayúsculas. Con KOR, las facturas salen FAC-KOR-0001.
+   */
+  documentPrefix?: string | null;
+  /**
+   * Lo que se pide al iniciar. Aparece en cada factura nueva y ahí se puede cambiar.
+   */
+  depositPercent?: number | null;
+  /**
+   * Banco, cuenta y titular. Sale en las facturas internas.
+   */
+  paymentInfo?: string | null;
   /**
    * Desmárcalo para que deje de aparecer al registrar. No se borra nada.
    */
@@ -747,6 +767,10 @@ export interface ProyectosCliente {
   client?: (number | null) | Cliente;
   status: 'en-curso' | 'en-pausa' | 'terminado' | 'cancelado';
   startDate?: string | null;
+  /**
+   * Solo si este proyecto acordó algo distinto a lo normal de su empresa.
+   */
+  depositPercent?: number | null;
   notes?: string | null;
   /**
    * Desmárcalo para que deje de aparecer al registrar. No se borra nada.
@@ -890,6 +914,65 @@ export interface Documento {
   height?: number | null;
 }
 /**
+ * Lo que se le cobra a cada cliente. El PDF sale como «Nota de cobro»: es un documento interno, no un comprobante fiscal.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "facturas".
+ */
+export interface Factura {
+  id: number;
+  concept: string;
+  number?: string | null;
+  state: 'borrador' | 'emitida' | 'anulada';
+  company: number | Empresa;
+  client?: (number | null) | Cliente;
+  clientName?: string | null;
+  project?: (number | null) | ProyectosCliente;
+  date?: string | null;
+  dueDate?: string | null;
+  currency: 'DOP' | 'USD';
+  lines?:
+    | {
+        description: string;
+        quantity: number;
+        unitPrice: number;
+        amount: number;
+        id?: string | null;
+      }[]
+    | null;
+  discountType: 'monto' | 'porcentaje';
+  discountValue: number;
+  subtotal: number;
+  discount: number;
+  total: number;
+  depositPercent?: number | null;
+  terms?: string | null;
+  notes?: string | null;
+  snapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  pdf?: (number | null) | Documento;
+  createdByName: string;
+  issuedByName?: string | null;
+  issuedAt?: string | null;
+  voidedByName?: string | null;
+  voidedAt?: string | null;
+  voidReason?: string | null;
+  lastSentTo?: string | null;
+  lastSentAt?: string | null;
+  replaces?: (number | null) | Factura;
+  replacedBy?: (number | null) | Factura;
+  clientKey: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "libro".
  */
@@ -909,6 +992,18 @@ export interface Libro {
   native?: number | null;
   currency?: string | null;
   reversal?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "numeraciones".
+ */
+export interface Numeracione {
+  id: number;
+  company: number | Empresa;
+  type: 'factura' | 'recibo';
+  last: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -1037,6 +1132,10 @@ export interface PayloadLockedDocument {
         value: number | Movimiento;
       } | null)
     | ({
+        relationTo: 'facturas';
+        value: number | Factura;
+      } | null)
+    | ({
         relationTo: 'proyectos-clientes';
         value: number | ProyectosCliente;
       } | null)
@@ -1063,6 +1162,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'libro';
         value: number | Libro;
+      } | null)
+    | ({
+        relationTo: 'numeraciones';
+        value: number | Numeracione;
       } | null)
     | ({
         relationTo: 'documentos';
@@ -1395,6 +1498,10 @@ export interface MovimientosSelect<T extends boolean = true> {
   documents?: T;
   hasDocument?: T;
   state?: T;
+  invoice?: T;
+  applied?: T;
+  receiptNumber?: T;
+  receiptPdf?: T;
   registeredBy?: T;
   registeredByName?: T;
   approvedByName?: T;
@@ -1411,6 +1518,54 @@ export interface MovimientosSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "facturas_select".
+ */
+export interface FacturasSelect<T extends boolean = true> {
+  concept?: T;
+  number?: T;
+  state?: T;
+  company?: T;
+  client?: T;
+  clientName?: T;
+  project?: T;
+  date?: T;
+  dueDate?: T;
+  currency?: T;
+  lines?:
+    | T
+    | {
+        description?: T;
+        quantity?: T;
+        unitPrice?: T;
+        amount?: T;
+        id?: T;
+      };
+  discountType?: T;
+  discountValue?: T;
+  subtotal?: T;
+  discount?: T;
+  total?: T;
+  depositPercent?: T;
+  terms?: T;
+  notes?: T;
+  snapshot?: T;
+  pdf?: T;
+  createdByName?: T;
+  issuedByName?: T;
+  issuedAt?: T;
+  voidedByName?: T;
+  voidedAt?: T;
+  voidReason?: T;
+  lastSentTo?: T;
+  lastSentAt?: T;
+  replaces?: T;
+  replacedBy?: T;
+  clientKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "proyectos-clientes_select".
  */
 export interface ProyectosClientesSelect<T extends boolean = true> {
@@ -1419,6 +1574,7 @@ export interface ProyectosClientesSelect<T extends boolean = true> {
   client?: T;
   status?: T;
   startDate?: T;
+  depositPercent?: T;
   notes?: T;
   active?: T;
   updatedAt?: T;
@@ -1493,6 +1649,9 @@ export interface EmpresasSelect<T extends boolean = true> {
   phone?: T;
   email?: T;
   address?: T;
+  documentPrefix?: T;
+  depositPercent?: T;
+  paymentInfo?: T;
   active?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1516,6 +1675,17 @@ export interface LibroSelect<T extends boolean = true> {
   native?: T;
   currency?: T;
   reversal?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "numeraciones_select".
+ */
+export interface NumeracionesSelect<T extends boolean = true> {
+  company?: T;
+  type?: T;
+  last?: T;
   updatedAt?: T;
   createdAt?: T;
 }
