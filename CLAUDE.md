@@ -56,6 +56,7 @@ Desde `web/`, con Node 24:
 ### Seguridad
 - Ningún límite puede dejar fuera a otra persona: se cuenta por origen, y lo de los dos pasos solo para quien ya dio bien la contraseña (`payload/security/`).
 - Todo cambio de acceso pide la contraseña de quien lo hace (`requireOwnPassword`) y avisa por correo.
+- Toda conexión a la base pasa por `verifiedUrl` (`payload/databaseUrl.ts`): con `sslmode=require`, que es lo que da Neon, `pg_dump` cifra pero no comprueba con quién habla.
 - Un enlace dentro de un correo lleva siempre el dominio (`SITE`).
 - Una lista que se descarga va en `.xlsx` (`finance/xlsx.ts`): en un CSV, un texto que empieza por `=` se ejecuta.
 - Si una página carga algo de otro dominio, se agrega en `contentPolicy` (`next.config.ts`). El panel, `/confirmar` y `/baja` nunca cargan nada de Google.

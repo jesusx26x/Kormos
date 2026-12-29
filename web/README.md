@@ -78,7 +78,7 @@ NEXT_PUBLIC_SITE_URL=https://tu-dominio.com
 
 Publicación paso a paso: [`GUIA-DE-PUBLICACION.md`](../GUIA-DE-PUBLICACION.md). Lo técnico:
 
-- **Base de datos:** con `DATABASE_URL` (o `DATABASE_URI`) `postgres://…` se usa PostgreSQL; si no, SQLite en `data/`.
+- **Base de datos:** con `DATABASE_URL` (o `DATABASE_URI`) `postgres://…` se usa PostgreSQL; si no, SQLite en `data/`. Fuera de la base local se comprueba siempre el certificado del servidor, también al respaldar (`payload/databaseUrl.ts`).
 - **Fotos y archivos:** con `BLOB_READ_WRITE_TOKEN` se guardan en Vercel Blob y se suben directo desde el navegador; si no, en `uploads/`.
 - **Migraciones (solo PostgreSQL):** en local, SQLite se adapta solo. Si cambias campos de `src/payload/`, genera la migración contra una base PostgreSQL con `DATABASE_URI=postgres://… npm run migrate:create -- nombre` y súbela con el cambio. En Vercel, `vercel-build` ejecuta `migrate` antes de compilar. Ojo: PostgreSQL no deja agregar una opción a un campo de selección y usarla como valor por defecto en la misma migración; en ese caso, haz dos migraciones.
 - **Pasar contenido:** `npm run contenido:exportar` (local) y `npm run contenido:importar` (lee `.env.nube`). `npm run contenido:respaldo` saca copia del sitio publicado.

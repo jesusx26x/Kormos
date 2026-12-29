@@ -6,6 +6,7 @@
 //    guardar antes una copia de los datos en la misma base.
 import pg from "pg";
 import { migrations } from "../src/migrations";
+import { verifiedUrl } from "../src/payload/databaseUrl";
 import { copyBeforeMigrating } from "./respaldos/copia.mjs";
 
 const MAX_BACKUP_AGE_HOURS = 26;
@@ -24,7 +25,7 @@ if (VERCEL_ENV && VERCEL_ENV !== "production" && process.env.BASE_DE_PRUEBAS !==
 
 const url = process.env.DATABASE_URI || process.env.DATABASE_URL;
 if (VERCEL_ENV === "production" && url?.startsWith("postgres")) {
-  const db = new pg.Client({ connectionString: url });
+  const db = new pg.Client({ connectionString: verifiedUrl(url) });
   await db.connect();
   const exists = async (table: string) => (await db.query("SELECT to_regclass($1) IS NOT NULL AS ok", [`public.${table}`])).rows[0].ok as boolean;
 

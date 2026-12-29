@@ -1,12 +1,17 @@
 // Copiar y recuperar la base de datos con las herramientas de PostgreSQL
 import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import tls from "node:tls";
 import pg from "pg";
+import { verifiedUrl } from "../../src/payload/databaseUrl";
 
 const BIN = process.env.PG_BIN ? `${process.env.PG_BIN}/` : "";
 
 /** La dirección va por variables de entorno: en los argumentos la vería cualquier programa del equipo. */
-function pgEnv(url: string) {
-  const u = new URL(url);
+function pgEnv(url: string, trusted: string) {
+  const u = new URL(verifiedUrl(url));
   return {
     ...process.env,
     PGHOST: u.hostname,
@@ -14,13 +19,26 @@ function pgEnv(url: string) {
     PGUSER: decodeURIComponent(u.username),
     PGPASSWORD: decodeURIComponent(u.password),
     PGDATABASE: decodeURIComponent(u.pathname.slice(1)),
-    ...(u.searchParams.get("sslmode") ? { PGSSLMODE: u.searchParams.get("sslmode")! } : {}),
+    ...(u.searchParams.get("sslmode") ? { PGSSLMODE: u.searchParams.get("sslmode")!, PGSSLROOTCERT: u.searchParams.get("sslrootcert") ?? trusted } : {}),
   };
 }
 
-function run(command: string, args: string[], url: string, input?: Buffer) {
+export async function run(command: string, args: string[], url: string, input?: Buffer) {
+  // Estas herramientas no traen en qué certificados confiar, y dónde los busca el
+  // sistema cambia en cada uno: se les da la misma lista que usa Node al conectarse
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "certificados-"));
+  const trusted = path.join(folder, "confianza.crt");
+  try {
+    fs.writeFileSync(trusted, tls.getCACertificates("default").join("\n"));
+    return await execute(command, args, pgEnv(url, trusted), input);
+  } finally {
+    fs.rmSync(folder, { recursive: true });
+  }
+}
+
+function execute(command: string, args: string[], env: NodeJS.ProcessEnv, input?: Buffer) {
   return new Promise<Buffer>((resolve, reject) => {
-    const child = spawn(`${BIN}${command}`, args, { env: pgEnv(url), stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(`${BIN}${command}`, args, { env, stdio: ["pipe", "pipe", "pipe"] });
     const out: Buffer[] = [];
     let err = "";
     child.stdout.on("data", (d: Buffer) => out.push(d));
@@ -34,7 +52,7 @@ function run(command: string, args: string[], url: string, input?: Buffer) {
 }
 
 export async function connect(url: string) {
-  const db = new pg.Client({ connectionString: url });
+  const db = new pg.Client({ connectionString: verifiedUrl(url) });
   await db.connect();
   return db;
 }
