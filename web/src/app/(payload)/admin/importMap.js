@@ -33,6 +33,8 @@ import { FinanceHome as FinanceHome_356cccd9090fb7769d6f3f111ffcdfe0 } from '../
 import { RegisterView as RegisterView_ee37b86042b1d2570d2c9535fe564788 } from '../../../payload/admin/finance/RegisterView'
 import { InvoiceView as InvoiceView_22a90dbf29a149988a26fe9029aacb6d } from '../../../payload/admin/finance/InvoiceView'
 import { ReceivablesView as ReceivablesView_08b6f230b734d5b5944cd0fbd098d019 } from '../../../payload/admin/finance/ReceivablesView'
+import { ReportView as ReportView_a5c9e8edabb68681f0b8bc45a5fa86dd } from '../../../payload/admin/finance/ReportView'
+import { SearchView as SearchView_e9b8787a45d2c9029d0372535bbcfe9d } from '../../../payload/admin/finance/SearchView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
@@ -73,6 +75,8 @@ export const importMap = {
   "/payload/admin/finance/RegisterView#RegisterView": RegisterView_ee37b86042b1d2570d2c9535fe564788,
   "/payload/admin/finance/InvoiceView#InvoiceView": InvoiceView_22a90dbf29a149988a26fe9029aacb6d,
   "/payload/admin/finance/ReceivablesView#ReceivablesView": ReceivablesView_08b6f230b734d5b5944cd0fbd098d019,
+  "/payload/admin/finance/ReportView#ReportView": ReportView_a5c9e8edabb68681f0b8bc45a5fa86dd,
+  "/payload/admin/finance/SearchView#SearchView": SearchView_e9b8787a45d2c9029d0372535bbcfe9d,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
 }

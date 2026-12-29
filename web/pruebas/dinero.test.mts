@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { dayToDb, dbToDay, isDay, monthRange, shiftMonth, today } from "../src/payload/finance/days.js";
+import { dayToDb, dbToDay, isDay, shiftMonth, today } from "../src/payload/finance/days.js";
+import { monthDays } from "../src/payload/finance/period.js";
 import { assertBalanced, linesFor, reverse, type Operation } from "../src/payload/finance/ledger.js";
 import { distribute, formatAmount, formatMoney, parseAmount, toBase, validRate } from "../src/payload/finance/money.js";
 
@@ -42,10 +43,9 @@ describe("días", () => {
   });
   test("el último día del mes cae en su mes", () => {
     for (const day of ["2027-01-01", "2027-01-31", "2028-02-29"]) {
-      const { from, to } = monthRange(day.slice(0, 7));
-      const stored = new Date(dayToDb(day));
-      assert.ok(stored >= from && stored <= to, day);
-      assert.equal(dbToDay(stored), day);
+      const { from, to } = monthDays(day.slice(0, 7));
+      assert.ok(day >= from && day <= to, day);
+      assert.equal(dbToDay(new Date(dayToDb(day))), day);
     }
     assert.equal(shiftMonth("2027-01", -1), "2026-12");
     for (const bad of ["2027-02-30", "2027-1-5", "", null]) assert.equal(isDay(bad), false);

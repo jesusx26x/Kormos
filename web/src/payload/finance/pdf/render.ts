@@ -41,15 +41,15 @@ export type ReceiptSnapshot = {
   invoice: { number: string; currency: Currency; total: number; applied: number; paid: number } | null;
 };
 
-const COLORS = { aracena: "#3a4a3d", arpad: "#062045", kormos: "#463d34" } as const;
-const INK = "#1e1b18";
-const SOFT = "#6e675e";
-const LINE = "#d9d3c9";
-const MARGIN = 54;
+export const COLORS = { aracena: "#3a4a3d", arpad: "#062045", kormos: "#463d34" } as const;
+export const INK = "#1e1b18";
+export const SOFT = "#6e675e";
+export const LINE = "#d9d3c9";
+export const MARGIN = 54;
 // Tamaño carta, el de las impresoras del país
 const [WIDTH, HEIGHT] = [612, 792];
-const RIGHT = WIDTH - MARGIN;
-const CONTENT = RIGHT - MARGIN;
+export const RIGHT = WIDTH - MARGIN;
+export const CONTENT = RIGHT - MARGIN;
 const BOTTOM = HEIGHT - 72;
 
 // Las mismas tipografías del sitio, en TTF: el formato web (WOFF2) sale en blanco dentro de un PDF.
@@ -57,9 +57,9 @@ const BOTTOM = HEIGHT - 72;
 let fonts: Promise<[Buffer, Buffer]> | null = null;
 const loadFonts = () => (fonts ??= Promise.all([fs.readFile(path.join(process.cwd(), "src/payload/finance/pdf/fuentes/jost.ttf")), fs.readFile(path.join(process.cwd(), "src/payload/finance/pdf/fuentes/marcellus.ttf"))]));
 
-type Doc = InstanceType<typeof PDFDocument>;
+export type Doc = InstanceType<typeof PDFDocument>;
 
-async function build(title: string, issuer: Issuer, draw: (doc: Doc, color: string) => void, watermark?: string): Promise<Buffer> {
+export async function build(title: string, issuer: Issuer, draw: (doc: Doc, color: string) => void, { watermark, footer = NOT_FISCAL }: { watermark?: string; footer?: string } = {}): Promise<Buffer> {
   const [body, display] = await loadFonts();
   const doc = new PDFDocument({ size: [WIDTH, HEIGHT], margins: { top: MARGIN, left: MARGIN, right: MARGIN, bottom: 0 }, bufferPages: true, lang: "es-DO", font: null as unknown as string, info: { Title: title, Author: issuer.name, Creator: issuer.name, Producer: issuer.name } });
   const chunks: Buffer[] = [];
@@ -83,18 +83,18 @@ async function build(title: string, issuer: Issuer, draw: (doc: Doc, color: stri
     }
     rule(doc, HEIGHT - 60);
     doc.font("body").fontSize(8.5).fillColor(SOFT, 1);
-    doc.text(NOT_FISCAL, MARGIN, HEIGHT - 50, { width: CONTENT - 90, lineBreak: false });
+    doc.text(footer, MARGIN, HEIGHT - 50, { width: CONTENT - 90, lineBreak: false });
     doc.text(`Página ${i + 1} de ${count}`, RIGHT - 90, HEIGHT - 50, { width: 90, align: "right", lineBreak: false });
   }
   doc.end();
   return done;
 }
 
-const rule = (doc: Doc, y: number, color = LINE) => doc.moveTo(MARGIN, y).lineTo(RIGHT, y).lineWidth(0.7).strokeColor(color).stroke();
-const label = (doc: Doc, text: string, x: number, y: number, options: PDFKit.Mixins.TextOptions = {}) => doc.font("body").fontSize(8.5).fillColor(SOFT).text(text, x, y, options);
+export const rule = (doc: Doc, y: number, color = LINE) => doc.moveTo(MARGIN, y).lineTo(RIGHT, y).lineWidth(0.7).strokeColor(color).stroke();
+export const label = (doc: Doc, text: string, x: number, y: number, options: PDFKit.Mixins.TextOptions = {}) => doc.font("body").fontSize(8.5).fillColor(SOFT).text(text, x, y, options);
 
 /** Si no cabe lo que sigue, empieza otra página. */
-function room(doc: Doc, y: number, needed: number): number {
+export function room(doc: Doc, y: number, needed: number): number {
   if (y + needed <= BOTTOM) return y;
   doc.addPage();
   return MARGIN;
@@ -117,7 +117,7 @@ function paragraph(doc: Doc, title: string, text: string, start: number): number
 
 const contact = (p: Party) => [p.legalName && p.legalName !== p.name ? p.legalName : null, p.taxId ? `RNC o cédula: ${p.taxId}` : null, p.address, p.phone, p.email].filter((x): x is string => Boolean(x));
 
-function header(doc: Doc, color: string, issuer: Issuer, title: string, number: string): number {
+export function header(doc: Doc, color: string, issuer: Issuer, title: string, number: string): number {
   if (issuer.brand) {
     const mark = WORDMARKS[issuer.brand];
     const scale = Math.min(150 / mark.width, 46 / mark.height);
@@ -203,7 +203,7 @@ export function renderInvoice(s: InvoiceSnapshot, draft = false): Promise<Buffer
       if (s.company.paymentInfo) y = paragraph(doc, "Cómo pagar", s.company.paymentInfo, y);
       if (s.notes) paragraph(doc, "Observaciones", s.notes, y);
     },
-    draft ? "BORRADOR" : undefined,
+    { watermark: draft ? "BORRADOR" : undefined },
   );
 }
 

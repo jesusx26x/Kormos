@@ -1,16 +1,18 @@
 import Link from "next/link";
 import type { AdminViewServerProps, Where } from "payload";
 import type { Movimiento } from "@/payload-types";
-import { financeStart, formatDay, formatMonth, isMonth, monthRange, shiftMonth, today } from "../../finance/days";
+import { dayToDb, financeStart, formatDay, formatMonth, isMonth, shiftMonth, today } from "../../finance/days";
 import { KINDS } from "../../finance/ledger";
 import { formatMoney } from "../../finance/money";
-import { accountBalances, companyDebts, expensesByCategory, pendingByCurrency, receivables, totals } from "../../finance/queries";
+import { monthDays } from "../../finance/period";
+import { accountBalances, byCategory as categoryTotals, companyDebts, pendingByCurrency, receivables, totals } from "../../finance/queries";
 import { isDirection } from "../../roles";
 import shared from "../admin.module.css";
 import { ApproveButton } from "./ApproveButton";
 import { ReceivableList } from "./ReceivablesView";
 import { RegisterLinks } from "./RegisterLinks";
 import { Screen } from "./Screen";
+import { SearchForm } from "./SearchView";
 import { StatePill } from "./StatePill";
 import styles from "./finance.module.css";
 
@@ -43,20 +45,20 @@ async function Home({ initPageResult, searchParams }: AdminViewServerProps) {
   const companies = (await payload.find({ collection: "empresas", sort: "name", pagination: false, depth: 0, overrideAccess: true })).docs;
   const company = companies.find((c) => String(c.id) === searchParams?.empresa) ?? null;
   const companyName = (id: number) => companies.find((c) => c.id === id)?.name ?? "";
-  const range = monthRange(month);
+  const range = monthDays(month);
   const ofCompany: Where[] = company ? [{ or: [{ company: { equals: company.id } }, { toCompany: { equals: company.id } }, { "splits.company": { equals: company.id } }] }] : [];
 
   const [accounts, categories, balances, period, byCategory, debts, pending, recent, withoutReceipt, owed] = await Promise.all([
     payload.find({ collection: "cuentas", sort: "name", pagination: false, depth: 0, overrideAccess: true }).then((r) => r.docs),
     payload.find({ collection: "categorias-finanzas", pagination: false, depth: 0, overrideAccess: true }).then((r) => r.docs),
     accountBalances(payload, company?.id),
-    totals(payload, { company: company?.id, month }),
-    expensesByCategory(payload, { company: company?.id, month }),
+    totals(payload, { company: company?.id, ...range }),
+    categoryTotals(payload, "gasto", { company: company?.id, ...range }),
     companyDebts(payload, company?.id),
     payload.find({ collection: "movimientos", where: { and: [{ state: { equals: "por-aprobar" } }, ...ofCompany] }, sort: "date", limit: 5, depth: 1, overrideAccess: true }),
     payload.find({
       collection: "movimientos",
-      where: { and: [{ state: { not_equals: "anulado" } }, { date: { greater_than_equal: range.from.toISOString() } }, { date: { less_than_equal: range.to.toISOString() } }, ...ofCompany] },
+      where: { and: [{ state: { not_equals: "anulado" } }, { date: { greater_than_equal: dayToDb(range.from) } }, { date: { less_than_equal: dayToDb(range.to) } }, ...ofCompany] },
       sort: ["-date", "-id"],
       limit: 8,
       depth: 1,
@@ -99,6 +101,8 @@ async function Home({ initPageResult, searchParams }: AdminViewServerProps) {
           </Link>
         ))}
       </nav>
+
+      <SearchForm />
 
       {shown.length === 0 ? (
         <p className={styles.notice}>
@@ -158,6 +162,11 @@ async function Home({ initPageResult, searchParams }: AdminViewServerProps) {
         </dl>
         <p className={styles.muted}>
           El resultado es lo cobrado menos lo gastado. Los aportes y retiros de los propietarios van aparte: {formatMoney(period.contributed)} aportados y {formatMoney(period.withdrawn)} retirados este mes.
+        </p>
+        <p className={styles.links}>
+          <Link className={shared.gapAll} href={`/admin/finanzas/reportes?${new URLSearchParams({ ...(company ? { empresa: String(company.id) } : {}), ver: "mes", fecha: `${month}-01` })}`}>
+            Ver el reporte completo del mes →
+          </Link>
         </p>
       </section>
 

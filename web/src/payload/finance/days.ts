@@ -22,11 +22,6 @@ export const isMonth = (value: unknown): value is string => typeof value === "st
 export const dayToDb = (day: string) => `${day}T12:00:00.000Z`;
 export const dbToDay = (value: string | Date) => new Date(value).toISOString().slice(0, 10);
 
-/** Primer y último instante de un mes "2027-01", para filtrar en la base. */
-export function monthRange(month: string) {
-  const [year, m] = month.split("-").map(Number);
-  return { from: new Date(Date.UTC(year, m - 1, 1)), to: new Date(Date.UTC(year, m, 1) - 1) };
-}
 export function shiftMonth(month: string, by: number) {
   const [year, m] = month.split("-").map(Number);
   return new Date(Date.UTC(year, m - 1 + by, 1)).toISOString().slice(0, 7);

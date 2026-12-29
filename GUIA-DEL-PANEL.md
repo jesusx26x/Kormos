@@ -77,6 +77,19 @@ Nada se borra. Abre el movimiento y pulsa **Corregir** (se anula el anterior y s
 
 Los gastos por aprobar ya cuentan en el balance, porque el dinero ya salió.
 
+### Ver y descargar reportes
+
+En el menú, **Reportes**. Escoge la empresa (o todas) y el periodo: día, semana, mes, año u otras fechas. La semana va de lunes a domingo.
+
+- Muestra ingresos, gastos, resultado y margen, el gráfico, las categorías, los proyectos, las cuentas, lo pendiente de cobro y lo que se deben las empresas.
+- **Abrir en PDF** sirve para leer, imprimir o enviar. **Descargar en Excel** trae además cada movimiento en su fila, para filtrar y sumar.
+- Pasa el cursor o toca una columna del gráfico para ver sus montos.
+- Un reporte cambia si después se corrige o anula algo de ese periodo. Si necesitas conservar uno, guarda el PDF.
+
+### Encontrar un movimiento o una factura
+
+En **Caja**, escribe en **Buscar movimientos y facturas** un cliente, un proveedor, un concepto, un número de recibo o el monto exacto.
+
 ## El inicio
 
 Es lo primero que ves al entrar:

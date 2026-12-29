@@ -33,6 +33,7 @@ import { AracenaFaq } from "./payload/globals/AracenaFaq";
 import { ArpadProcess } from "./payload/globals/ArpadProcess";
 import { BrandInfo } from "./payload/globals/BrandInfo";
 import { Promotion } from "./payload/globals/Promotion";
+import { reportEndpoint } from "./payload/finance/reportEndpoint";
 import { emailConfigured } from "./payload/emails";
 import { keepPublicMessage } from "./payload/errors";
 import { privateBlobAdapter, privateBlobConnected } from "./payload/privateStorage";
@@ -77,10 +78,13 @@ export default buildConfig({
         financeRegister: { Component: "/payload/admin/finance/RegisterView#RegisterView", path: "/finanzas/registrar", exact: true },
         financeInvoice: { Component: "/payload/admin/finance/InvoiceView#InvoiceView", path: "/finanzas/factura", exact: true },
         financeReceivables: { Component: "/payload/admin/finance/ReceivablesView#ReceivablesView", path: "/finanzas/por-cobrar", exact: true },
+        financeReports: { Component: "/payload/admin/finance/ReportView#ReportView", path: "/finanzas/reportes", exact: true },
+        financeSearch: { Component: "/payload/admin/finance/SearchView#SearchView", path: "/finanzas/buscar", exact: true },
       },
     },
   },
   endpoints: [
+    reportEndpoint,
     {
       // /api/espacio: el panel consulta el espacio antes de empezar una subida
       path: "/espacio",

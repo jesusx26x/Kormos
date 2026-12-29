@@ -848,3 +848,251 @@ h2 + .actionPanel {
   font-weight: 500;
   text-decoration-thickness: 2px;
 }
+
+/* ==================== Reportes ==================== */
+.filters {
+  display: grid;
+  gap: 12px;
+}
+.filters .monthNav a {
+  text-decoration: none;
+}
+.monthNav a[aria-current] {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.range,
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.search .field {
+  flex: 1 1 260px;
+  max-width: 560px;
+}
+.reportTotal {
+  margin: 8px 0 4px;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gráfico de columnas. Los colores se comprobaron con daltonismo sobre cada fondo. */
+.legend,
+.chart {
+  --income: #1a78a8;
+  --expense: #c9772f;
+}
+:global([data-theme="dark"]) .legend,
+:global([data-theme="dark"]) .chart {
+  --income: #2f93bd;
+}
+.legend {
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legend li,
+.tip [data-series] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend li::before,
+.tip [data-series]::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.legend [data-series="income"]::before,
+.tip [data-series="income"]::before,
+.columnPair [data-series="income"] {
+  background: var(--income);
+}
+.legend [data-series="expense"]::before,
+.tip [data-series="expense"]::before,
+.columnPair [data-series="expense"] {
+  background: var(--expense);
+}
+.chart {
+  position: relative;
+  margin: 28px 0 40px;
+  padding-inline-start: 62px;
+}
+.grid {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 62px 0;
+}
+.grid span {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  margin-inline-start: -62px;
+  color: var(--theme-elevation-600);
+  font-size: 0.8rem;
+  line-height: 0;
+  font-variant-numeric: tabular-nums;
+}
+.grid span::after {
+  content: "";
+  position: absolute;
+  inset-inline: 62px 0;
+  border-bottom: 1px solid var(--theme-elevation-100);
+}
+.plot {
+  position: relative;
+  display: flex;
+  height: 220px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plot li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.plot li:hover,
+.plot li:focus {
+  outline: none;
+  background: var(--theme-elevation-50);
+}
+.columnPair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  padding-inline: 2px;
+}
+.columnPair > span {
+  flex: 0 1 22px;
+  min-width: 0;
+  border-radius: 4px 4px 0 0;
+}
+.tick {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  padding-top: 8px;
+  transform: translateX(-50%);
+  color: var(--theme-elevation-600);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.tick:not([data-wide]) {
+  display: none;
+}
+@media (max-width: 700px) {
+  .tick:not([data-narrow]) {
+    display: none;
+  }
+  /* Con 31 días cada columna mide unos 8 px: todo el ancho es para las barras */
+  .columnPair {
+    gap: 1px;
+    padding-inline: 0;
+  }
+  .columnPair > span {
+    border-radius: 2px 2px 0 0;
+  }
+}
+.tip {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: calc(100% - 60px);
+  inset-inline-start: 50%;
+  display: none;
+  gap: 4px;
+  width: max-content;
+  max-width: 260px;
+  padding: 10px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 10px;
+  background: var(--theme-elevation-0);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.tip strong {
+  font-weight: 500;
+}
+.plot [data-side="start"] .tip {
+  inset-inline-start: 0;
+  transform: none;
+}
+.plot [data-side="end"] .tip {
+  inset-inline: auto 0;
+  transform: none;
+}
+.plot li:hover .tip,
+.plot li:focus .tip {
+  display: grid;
+}
+
+.table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.table th,
+.table td {
+  padding: 10px 0 10px 16px;
+  border-bottom: 1px solid var(--theme-elevation-100);
+  font-weight: 400;
+  text-align: end;
+}
+.table th:first-child {
+  padding-inline-start: 0;
+  text-align: start;
+}
+.table thead th {
+  color: var(--theme-elevation-600);
+  font-size: 0.9rem;
+}
+.table tbody th,
+.table tbody th a {
+  color: var(--theme-text);
+}
+.table small {
+  display: block;
+  color: var(--theme-elevation-600);
+}
+.table [data-negative] {
+  color: var(--theme-error-600);
+}
+/* En el celular cada fila es una ficha: cinco columnas de cifras no caben */
+@media (max-width: 700px) {
+  .table thead {
+    display: none;
+  }
+  .table tr {
+    display: grid;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--theme-elevation-100);
+  }
+  .table th,
+  .table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 3px 0;
+    border: 0;
+  }
+  .table tbody th {
+    flex-wrap: wrap;
+    font-weight: 500;
+  }
+  .table td::before {
+    content: attr(data-label);
+    color: var(--theme-elevation-600);
+  }
+}

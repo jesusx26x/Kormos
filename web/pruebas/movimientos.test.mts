@@ -62,7 +62,7 @@ describe("registrar", () => {
     await ok(a, income({ amount: 500000, splits: [{ company: kormos, project, amount: 500000 }], client: "Ana Pérez" }));
     await ok(a, expense({ splits: [{ company: kormos, project, amount: 100000 }] }));
     assert.equal(await balance(bank), before + 400000);
-    const t1 = await queries.totals(app.payload, { company: kormos, month: DAY.slice(0, 7) });
+    const t1 = await queries.totals(app.payload, { company: kormos, from: `${DAY.slice(0, 7)}-01`, to: DAY });
     assert.deepEqual([t1.income - t0.income, t1.expense - t0.expense, t1.result - t0.result], [500000, 100000, 400000]);
     const p = (await queries.projectTotals(app.payload)).get(project)!;
     assert.deepEqual(p, { income: 500000, expense: 100000 });
