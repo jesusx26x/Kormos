@@ -1,4 +1,6 @@
 import localFont from "next/font/local";
+// Serif clásica en mayúsculas (Aracena): define --font-marcellus
+import "./fuentes/marcellus.css";
 
 // Compartidas por el layout del sitio, la página 404 global y el panel
 // (cada layout raíz carga sus propias fuentes).
@@ -21,9 +23,7 @@ const cormorant = localFont({
   // Solo la usa Arpad: no se precarga en todas las páginas
   preload: false,
 });
-// Serif clásica en mayúsculas (Aracena)
-const marcellus = localFont({ variable: "--font-marcellus", src: "./fuentes/marcellus.woff2", weight: "400", display: "swap", adjustFontFallback: "Times New Roman", preload: false });
 // Sans humanista (texto del logotipo de Arpad)
 const montserrat = localFont({ variable: "--font-montserrat", src: "./fuentes/montserrat.woff2", weight: "400 500", display: "swap", preload: false });
 
-export const FONT_VARIABLES = `${jost.variable} ${cormorant.variable} ${marcellus.variable} ${montserrat.variable}`;
+export const FONT_VARIABLES = `${jost.variable} ${cormorant.variable} ${montserrat.variable}`;

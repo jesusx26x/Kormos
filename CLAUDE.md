@@ -33,6 +33,7 @@ Desde `web/`, con Node 24:
 ### Next.js y React
 - Next 16 deja escondidas en el documento las pantallas anteriores: hay `id`, `<details name>` y textos repetidos. Usa `useId`, y en Playwright `:visible` o el rol.
 - Un selector de un CSS Module necesita una clase propia; para el modo oscuro, `:global(html[data-theme="dark"]) .clase`. Los `@keyframes` van en el mismo módulo que los usa.
+- `next/font` con `preload` precarga la fuente en todas las páginas, aunque se declare en una sola sección. Para precargarla solo ahí: `@font-face` a mano y `preload()` de `react-dom` (`app/fuentes/marcellus.css`).
 - Un botón que en el teléfono queda solo como icono no dice nada: o cabe con su texto, o va en el menú.
 - `global-not-found.tsx` atiende las direcciones que no existen; `not-found.tsx`, las fichas que no existen. Se cambian juntas.
 - Un `<form action={…}>` de React se vacía al terminar, también si el servidor lo rechazó: se pierden las casillas. Envíalo con `onSubmit` y `startTransition` (`SubscribeForm`).

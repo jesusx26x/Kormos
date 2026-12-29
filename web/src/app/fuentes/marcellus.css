@@ -1,0 +1,24 @@
+/* Serif clásica en mayúsculas (Aracena). Va a mano y no con next/font para poder
+   precargarla solo en Aracena (ver aracena/layout.tsx): next/font la precarga en
+   todas las páginas, también en el panel, o en ninguna. */
+@font-face {
+  font-family: "Marcellus";
+  src: url("./marcellus.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* Times con las medidas de Marcellus: al llegar la buena, el texto no se mueve.
+   Son los valores que calcula next/font */
+@font-face {
+  font-family: "Marcellus Fallback";
+  src: local("Times New Roman");
+  ascent-override: 87.1%;
+  descent-override: 25.02%;
+  line-gap-override: 0%;
+  size-adjust: 111.84%;
+}
+
+:root {
+  --font-marcellus: "Marcellus", "Marcellus Fallback";
+}
