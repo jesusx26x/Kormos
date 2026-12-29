@@ -12,6 +12,7 @@ import * as migration_20261022_185500_activar_promocion from './20261022_185500_
 import * as migration_20261229_162830_roles_bitacora_y_documentos from './20261229_162830_roles_bitacora_y_documentos';
 import * as migration_20261229_170943_finanzas_movimientos from './20261229_170943_finanzas_movimientos';
 import * as migration_20261229_172912_finanzas_facturas from './20261229_172912_finanzas_facturas';
+import * as migration_20261229_183255_finanzas_cotizaciones from './20261229_183255_finanzas_cotizaciones';
 
 export const migrations = [
   {
@@ -82,6 +83,11 @@ export const migrations = [
   {
     up: migration_20261229_172912_finanzas_facturas.up,
     down: migration_20261229_172912_finanzas_facturas.down,
-    name: '20261229_172912_finanzas_facturas'
+    name: '20261229_172912_finanzas_facturas',
+  },
+  {
+    up: migration_20261229_183255_finanzas_cotizaciones.up,
+    down: migration_20261229_183255_finanzas_cotizaciones.down,
+    name: '20261229_183255_finanzas_cotizaciones'
   },
 ];

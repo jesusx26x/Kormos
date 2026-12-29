@@ -4,7 +4,8 @@ import { recordAudit } from "../audit/record";
 import { METHOD_LABELS } from "./billing";
 import { mailPdf, recipient, storePdf } from "./files";
 import { atomic, financeError, idOf, lockRow, nextNumber, requireFinance, type Input } from "./input";
-import { issuer, paymentsOf } from "./invoices";
+import { issuer } from "./bills";
+import { paymentsOf } from "./invoices";
 import { formatMoney } from "./money";
 import { renderReceipt, type ReceiptSnapshot } from "./pdf/render";
 

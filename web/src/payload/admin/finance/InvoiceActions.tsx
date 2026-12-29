@@ -4,7 +4,7 @@ import { toast } from "@payloadcms/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { messageOf, postInvoice } from "./client";
+import { messageOf, postBill } from "./client";
 import styles from "./finance.module.css";
 
 type Panel = "emitir" | "anular" | "descartar" | "enlazar" | null;
@@ -32,7 +32,7 @@ export function InvoiceActions({ id, state, left, paid, loose }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const { message } = await postInvoice<{ message: string }>(`${id}/${action}`, action === "enlazar" ? { movement: Number(text) } : { reason: text });
+      const { message } = await postBill<{ message: string }>("facturas", `${id}/${action}`, action === "enlazar" ? { movement: Number(text) } : { reason: text });
       toast.success(message);
       if (action === "descartar") return router.push("/admin/collections/facturas");
       setPanel(null);

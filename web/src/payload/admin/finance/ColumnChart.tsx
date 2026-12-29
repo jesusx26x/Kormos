@@ -51,7 +51,7 @@ export function ColumnChart({ data }: { data: Point[] }) {
       </div>
       <details className={styles.more}>
         <summary>Ver en tabla</summary>
-        <table className={styles.table}>
+        <table className={styles.ledger}>
           <thead>
             <tr>
               <th scope="col">Fecha</th>

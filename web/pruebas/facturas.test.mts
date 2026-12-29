@@ -7,7 +7,7 @@ import pg from "pg";
 import { errorOf, startPayload } from "./entorno.mjs";
 import { computeBill, percentOf, schedule, statusOf } from "../src/payload/finance/billing.js";
 import { addDays, today } from "../src/payload/finance/days.js";
-import type { InvoiceSnapshot } from "../src/payload/finance/pdf/render.js";
+import type { BillSnapshot } from "../src/payload/finance/pdf/render.js";
 
 type App = Awaited<ReturnType<typeof startPayload>>;
 type Person = Awaited<ReturnType<App["user"]>>;
@@ -113,7 +113,7 @@ describe("emitir", () => {
     const { id } = await issued({ client: "Cliente Antiguo" });
     const doc = await read(id);
     await app.payload.update({ collection: "clientes", id: doc.client as number, data: { name: "Cliente Nuevo" } });
-    assert.equal(((await read(id)).snapshot as unknown as InvoiceSnapshot).client.name, "Cliente Antiguo");
+    assert.equal(((await read(id)).snapshot as unknown as BillSnapshot).client.name, "Cliente Antiguo");
     const db = new pg.Client({ connectionString: app.url });
     await db.connect();
     for (const sql of [`UPDATE facturas SET total = 1 WHERE id = ${id}`, `UPDATE facturas SET snapshot = '{}' WHERE id = ${id}`, `UPDATE facturas SET state = 'borrador' WHERE id = ${id}`, `DELETE FROM facturas WHERE id = ${id}`, "TRUNCATE facturas CASCADE"]) await assert.rejects(db.query(sql), sql);

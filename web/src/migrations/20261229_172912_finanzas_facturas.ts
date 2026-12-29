@@ -165,13 +165,13 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "facturas" CASCADE;
   DROP FUNCTION IF EXISTS "public"."factura_protegida"();
   DROP TABLE "numeraciones" CASCADE;
-  ALTER TABLE "movimientos" DROP CONSTRAINT "movimientos_invoice_id_facturas_id_fk";
+  ALTER TABLE "movimientos" DROP CONSTRAINT IF EXISTS "movimientos_invoice_id_facturas_id_fk";
   
-  ALTER TABLE "movimientos" DROP CONSTRAINT "movimientos_receipt_pdf_id_documentos_id_fk";
+  ALTER TABLE "movimientos" DROP CONSTRAINT IF EXISTS "movimientos_receipt_pdf_id_documentos_id_fk";
   
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_facturas_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_facturas_fk";
   
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_numeraciones_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_numeraciones_fk";
   
   DROP INDEX "movimientos_invoice_idx";
   DROP INDEX "movimientos_receipt_number_idx";

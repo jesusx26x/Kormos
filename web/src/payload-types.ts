@@ -79,6 +79,7 @@ export interface Config {
     fotos: Foto;
     archivos: Archivo;
     movimientos: Movimiento;
+    cotizaciones: Cotizacione;
     facturas: Factura;
     'proyectos-clientes': ProyectosCliente;
     clientes: Cliente;
@@ -112,6 +113,7 @@ export interface Config {
     fotos: FotosSelect<false> | FotosSelect<true>;
     archivos: ArchivosSelect<false> | ArchivosSelect<true>;
     movimientos: MovimientosSelect<false> | MovimientosSelect<true>;
+    cotizaciones: CotizacionesSelect<false> | CotizacionesSelect<true>;
     facturas: FacturasSelect<false> | FacturasSelect<true>;
     'proyectos-clientes': ProyectosClientesSelect<false> | ProyectosClientesSelect<true>;
     clientes: ClientesSelect<false> | ClientesSelect<true>;
@@ -703,6 +705,10 @@ export interface Empresa {
   taxId?: string | null;
   phone?: string | null;
   email?: string | null;
+  /**
+   * Sin @. Sale en las cotizaciones, igual que el teléfono, el correo y la dirección.
+   */
+  instagram?: string | null;
   address?: string | null;
   /**
    * De 2 a 5 letras mayúsculas. Con KOR, las facturas salen FAC-KOR-0001.
@@ -924,6 +930,7 @@ export interface Factura {
   concept: string;
   number?: string | null;
   state: 'borrador' | 'emitida' | 'anulada';
+  quote?: (number | null) | Cotizacione;
   company: number | Empresa;
   client?: (number | null) | Cliente;
   clientName?: string | null;
@@ -973,6 +980,69 @@ export interface Factura {
   createdAt: string;
 }
 /**
+ * Lo que se le propone a cada cliente. Cuando la aprueba, se factura sin volver a escribirla.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cotizaciones".
+ */
+export interface Cotizacione {
+  id: number;
+  concept: string;
+  number?: string | null;
+  state: 'borrador' | 'emitida' | 'aprobada' | 'rechazada' | 'anulada';
+  company: number | Empresa;
+  client?: (number | null) | Cliente;
+  clientName?: string | null;
+  project?: (number | null) | ProyectosCliente;
+  date?: string | null;
+  dueDate?: string | null;
+  currency: 'DOP' | 'USD';
+  lines?:
+    | {
+        description: string;
+        quantity: number;
+        unitPrice: number;
+        amount: number;
+        id?: string | null;
+      }[]
+    | null;
+  discountType: 'monto' | 'porcentaje';
+  discountValue: number;
+  subtotal: number;
+  discount: number;
+  total: number;
+  depositPercent?: number | null;
+  terms?: string | null;
+  notes?: string | null;
+  snapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  pdf?: (number | null) | Documento;
+  createdByName: string;
+  issuedByName?: string | null;
+  issuedAt?: string | null;
+  voidedByName?: string | null;
+  voidedAt?: string | null;
+  voidReason?: string | null;
+  lastSentTo?: string | null;
+  lastSentAt?: string | null;
+  replaces?: (number | null) | Cotizacione;
+  replacedBy?: (number | null) | Cotizacione;
+  clientKey: string;
+  deliveryTime?: string | null;
+  answeredByName?: string | null;
+  answeredAt?: string | null;
+  answerNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "libro".
  */
@@ -1002,7 +1072,7 @@ export interface Libro {
 export interface Numeracione {
   id: number;
   company: number | Empresa;
-  type: 'factura' | 'recibo';
+  type: 'factura' | 'cotizacion' | 'recibo';
   last: number;
   updatedAt: string;
   createdAt: string;
@@ -1130,6 +1200,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'movimientos';
         value: number | Movimiento;
+      } | null)
+    | ({
+        relationTo: 'cotizaciones';
+        value: number | Cotizacione;
       } | null)
     | ({
         relationTo: 'facturas';
@@ -1518,12 +1592,65 @@ export interface MovimientosSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cotizaciones_select".
+ */
+export interface CotizacionesSelect<T extends boolean = true> {
+  concept?: T;
+  number?: T;
+  state?: T;
+  company?: T;
+  client?: T;
+  clientName?: T;
+  project?: T;
+  date?: T;
+  dueDate?: T;
+  currency?: T;
+  lines?:
+    | T
+    | {
+        description?: T;
+        quantity?: T;
+        unitPrice?: T;
+        amount?: T;
+        id?: T;
+      };
+  discountType?: T;
+  discountValue?: T;
+  subtotal?: T;
+  discount?: T;
+  total?: T;
+  depositPercent?: T;
+  terms?: T;
+  notes?: T;
+  snapshot?: T;
+  pdf?: T;
+  createdByName?: T;
+  issuedByName?: T;
+  issuedAt?: T;
+  voidedByName?: T;
+  voidedAt?: T;
+  voidReason?: T;
+  lastSentTo?: T;
+  lastSentAt?: T;
+  replaces?: T;
+  replacedBy?: T;
+  clientKey?: T;
+  deliveryTime?: T;
+  answeredByName?: T;
+  answeredAt?: T;
+  answerNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "facturas_select".
  */
 export interface FacturasSelect<T extends boolean = true> {
   concept?: T;
   number?: T;
   state?: T;
+  quote?: T;
   company?: T;
   client?: T;
   clientName?: T;
@@ -1648,6 +1775,7 @@ export interface EmpresasSelect<T extends boolean = true> {
   taxId?: T;
   phone?: T;
   email?: T;
+  instagram?: T;
   address?: T;
   documentPrefix?: T;
   depositPercent?: T;

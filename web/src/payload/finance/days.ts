@@ -31,4 +31,13 @@ const longDay = new Intl.DateTimeFormat("es-DO", { day: "numeric", month: "long"
 const longMonth = new Intl.DateTimeFormat("es-DO", { month: "long", year: "numeric", timeZone: "UTC" });
 export const formatDay = (value: string | Date) => longDay.format(new Date(value));
 export const formatMonth = (month: string) => longMonth.format(new Date(`${month}-01T12:00:00.000Z`));
+/** Días hábiles, de lunes a viernes. No descuenta feriados. */
+export function addWorkdays(day: string, days: number): string {
+  let date = day;
+  for (let left = days; left > 0; ) {
+    date = addDays(date, 1);
+    if (![0, 6].includes(new Date(dayToDb(date)).getUTCDay())) left--;
+  }
+  return date;
+}
 export const addDays = (day: string, days: number) => dbToDay(new Date(Date.parse(dayToDb(day)) + days * 86_400_000));

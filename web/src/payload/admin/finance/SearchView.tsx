@@ -9,13 +9,17 @@ import { StatePill } from "./StatePill";
 import styles from "./finance.module.css";
 
 const LIMIT = 30;
+const BILLS = [
+  ["facturas", "Facturas internas"],
+  ["cotizaciones", "Cotizaciones"],
+] as const;
 const nameOf = (value: unknown) => (value && typeof value === "object" && "name" in value ? String(value.name) : "");
 
 export function SearchForm({ value = "" }: { value?: string }) {
   return (
     <form className={styles.search} action="/admin/finanzas/buscar" role="search">
       <label className={styles.field}>
-        <span>Buscar movimientos y facturas</span>
+        <span>Buscar movimientos, cotizaciones y facturas</span>
         <input type="search" name="q" required maxLength={100} defaultValue={value} placeholder="Cliente, proveedor, concepto, número o monto" />
       </label>
       <button type="submit" className={styles.secondary}>
@@ -37,12 +41,12 @@ async function Results({ initPageResult, searchParams }: AdminViewServerProps) {
   const cents = parseAmount(text);
   const matches = (fields: string[], amount: string): Where => ({ or: [...fields.map((f) => ({ [f]: { like: text } })), ...(cents ? [{ [amount]: { equals: cents } }] : [])] });
   const find = { limit: LIMIT, depth: 1, overrideAccess: true } as const;
-  const [movements, invoices] = text
+  const [movements, ...bills] = text
     ? await Promise.all([
         payload.find({ collection: "movimientos", where: matches(["concept", "receiptNumber", "reference", "supplierDocument", "notes", "partnerName", "supplier.name", "client.name", "splits.project.name"], "amount"), sort: ["-date", "-id"], ...find }),
-        payload.find({ collection: "facturas", where: matches(["concept", "number", "clientName", "client.name", "project.name", "notes"], "total"), sort: "-createdAt", ...find }),
+        ...(["facturas", "cotizaciones"] as const).map((collection) => payload.find({ collection, where: matches(["concept", "number", "clientName", "client.name", "project.name", "notes"], "total"), sort: "-createdAt", ...find })),
       ])
-    : [null, null];
+    : [null];
 
   return (
     <>
@@ -53,8 +57,8 @@ async function Results({ initPageResult, searchParams }: AdminViewServerProps) {
         </div>
       </header>
       <SearchForm key={text} value={text} />
-      {movements && invoices ? (
-        movements.totalDocs + invoices.totalDocs === 0 ? (
+      {movements ? (
+        [movements, ...bills].every((r) => r.totalDocs === 0) ? (
           <p className={shared.empty}>No hay nada con «{text}». Prueba con menos palabras o con el monto exacto.</p>
         ) : (
           <div className={shared.columns}>
@@ -80,25 +84,32 @@ async function Results({ initPageResult, searchParams }: AdminViewServerProps) {
               </ul>
               {movements.totalDocs > LIMIT ? <p className={styles.muted}>Se muestran los {LIMIT} más recientes.</p> : null}
             </section>
-            <section className={shared.panel} aria-labelledby="facturas">
-              <h2 id="facturas" className={shared.panelTitle}>
-                Facturas internas ({invoices.totalDocs})
-              </h2>
-              <ul className={styles.movements}>
-                {invoices.docs.map((f) => (
-                  <li key={f.id}>
-                    <Link href={`/admin/collections/facturas/${f.id}`}>
-                      <span>
-                        <strong>{f.concept}</strong>
-                        <small>{[f.number ?? "Borrador", nameOf(f.client) || f.clientName, f.date ? formatDay(dbToDay(f.date)) : null, f.state === "anulada" ? "Anulada" : null].filter(Boolean).join(" · ")}</small>
-                      </span>
-                      <span className={styles.amount}>{formatMoney(f.total ?? 0, f.currency)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {invoices.totalDocs > LIMIT ? <p className={styles.muted}>Se muestran las {LIMIT} más recientes.</p> : null}
-            </section>
+            <div className={styles.stack}>
+              {BILLS.map(([slug, title], i) => {
+                const found = bills[i];
+                return (
+                  <section className={shared.panel} key={slug} aria-labelledby={slug}>
+                    <h2 id={slug} className={shared.panelTitle}>
+                      {title} ({found.totalDocs})
+                    </h2>
+                    <ul className={styles.movements}>
+                      {found.docs.map((f) => (
+                        <li key={f.id}>
+                          <Link href={`/admin/collections/${slug}/${f.id}`}>
+                            <span>
+                              <strong>{f.concept}</strong>
+                              <small>{[f.number ?? "Borrador", nameOf(f.client) || f.clientName, f.date ? formatDay(dbToDay(f.date)) : null, f.state === "anulada" ? "Anulada" : null].filter(Boolean).join(" · ")}</small>
+                            </span>
+                            <span className={styles.amount}>{formatMoney(f.total ?? 0, f.currency)}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    {found.totalDocs > LIMIT ? <p className={styles.muted}>Se muestran las {LIMIT} más recientes.</p> : null}
+                  </section>
+                );
+              })}
+            </div>
           </div>
         )
       ) : null}

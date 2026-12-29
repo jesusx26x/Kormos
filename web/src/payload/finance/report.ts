@@ -3,7 +3,7 @@ import { today } from "./days";
 import type { Currency } from "./money";
 import { bucketsOf, periodTitle, type Period } from "./period";
 import { accountActivity, byCategory, companyDebts, entries, projectTotals, receivables, series, totals, type Entry, type Receivable, type Totals } from "./queries";
-import { issuer } from "./invoices";
+import { issuer } from "./bills";
 import type { Issuer } from "./pdf/render";
 
 type Result = { income: number; expense: number; result: number; margin: number | null };

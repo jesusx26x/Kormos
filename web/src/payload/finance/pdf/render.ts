@@ -7,10 +7,10 @@ import { formatAmount, formatMoney, type Currency } from "../money";
 import { WORDMARKS } from "./wordmarks";
 
 export type Party = { name: string; legalName?: string | null; taxId?: string | null; phone?: string | null; email?: string | null; address?: string | null };
-export type Issuer = Party & { brand?: "arpad" | "kormos" | "aracena" | null; paymentInfo?: string | null };
+export type Issuer = Party & { instagram?: string | null; brand?: "arpad" | "kormos" | "aracena" | null; paymentInfo?: string | null };
 
-/** Todo lo que sale en la factura, congelado al emitirla. El PDF depende solo de esto. */
-export type InvoiceSnapshot = {
+/** Todo lo que sale en la cotización o factura, congelado al emitirla. El PDF depende solo de esto. */
+export type BillSnapshot = {
   number: string;
   company: Issuer;
   client: Party;
@@ -26,6 +26,11 @@ export type InvoiceSnapshot = {
   schedule: { label: string; amount: number }[];
   terms: string | null;
   notes: string | null;
+  /** Solo en las cotizaciones */
+  depositPercent?: number | null;
+  deliveryTime?: string | null;
+  /** Número de la cotización que se factura */
+  quote?: string | null;
 };
 export type ReceiptSnapshot = {
   number: string;
@@ -50,7 +55,7 @@ export const MARGIN = 54;
 const [WIDTH, HEIGHT] = [612, 792];
 export const RIGHT = WIDTH - MARGIN;
 export const CONTENT = RIGHT - MARGIN;
-const BOTTOM = HEIGHT - 72;
+export const BOTTOM = HEIGHT - 72;
 
 // Las mismas tipografías del sitio, en TTF: el formato web (WOFF2) sale en blanco dentro de un PDF.
 // La ruta va escrita entera para que la publicación incluya los archivos.
@@ -59,8 +64,8 @@ const loadFonts = () => (fonts ??= Promise.all([fs.readFile(path.join(process.cw
 
 export type Doc = InstanceType<typeof PDFDocument>;
 
-export async function build(title: string, issuer: Issuer, draw: (doc: Doc, color: string) => void, { watermark, footer = NOT_FISCAL }: { watermark?: string; footer?: string } = {}): Promise<Buffer> {
-  const [body, display] = await loadFonts();
+export async function build(title: string, issuer: Issuer, draw: (doc: Doc, color: string) => void, { watermark, footer = NOT_FISCAL, fonts }: { watermark?: string; footer?: string; fonts?: { body: Buffer; display: Buffer; note: Buffer } } = {}): Promise<Buffer> {
+  const [body, display] = fonts ? [fonts.body, fonts.display] : await loadFonts();
   const doc = new PDFDocument({ size: [WIDTH, HEIGHT], margins: { top: MARGIN, left: MARGIN, right: MARGIN, bottom: 0 }, bufferPages: true, lang: "es-DO", font: null as unknown as string, info: { Title: title, Author: issuer.name, Creator: issuer.name, Producer: issuer.name } });
   const chunks: Buffer[] = [];
   const done = new Promise<Buffer>((resolve, reject) => {
@@ -70,6 +75,7 @@ export async function build(title: string, issuer: Issuer, draw: (doc: Doc, colo
   });
   doc.registerFont("body", body);
   doc.registerFont("display", display);
+  if (fonts) doc.registerFont("note", fonts.note);
   const color = issuer.brand ? COLORS[issuer.brand] : INK;
   doc.font("body").fontSize(10).fillColor(INK);
   draw(doc, color);
@@ -164,18 +170,18 @@ function tableHead(doc: Doc, y: number, color: string): number {
   return y + 23;
 }
 
-const quantityText = (q: number) => {
+export const quantityText = (q: number) => {
   const [whole, decimals] = String(q).split(".");
   return whole.replace(/\B(?=(\d{3})+$)/g, ",") + (decimals ? `.${decimals}` : "");
 };
 
-export function renderInvoice(s: InvoiceSnapshot, draft = false): Promise<Buffer> {
+export function renderInvoice(s: BillSnapshot, draft = false): Promise<Buffer> {
   return build(
     `${INVOICE_TITLE} ${s.number}`,
     s.company,
     (doc, color) => {
       let y = header(doc, color, s.company, INVOICE_TITLE, s.number);
-      y = parties(doc, y, "Para", s.client, [["Fecha", formatDay(s.date)], ["Vence", s.dueDate && formatDay(s.dueDate)], ["Proyecto", s.project], ["Concepto", s.concept]]);
+      y = parties(doc, y, "Para", s.client, [["Fecha", formatDay(s.date)], ["Vence", s.dueDate && formatDay(s.dueDate)], ["Cotización", s.quote ?? null], ["Proyecto", s.project], ["Concepto", s.concept]]);
       y = tableHead(doc, y, color);
       for (const l of s.lines) {
         doc.font("body").fontSize(10);
