@@ -133,6 +133,7 @@ Tras cambiar campos en `src/payload/`, ejecuta `generate:types`. Si el cambio **
 - Una factura (`invoices.ts`, `/api/facturas/…`) solo se cambia en borrador. Al emitirse guarda una copia de todos sus datos (`snapshot`) y su PDF; un disparador de la migración `finanzas_facturas` impide alterarlos después. Lo cobrado nunca se guarda en ella: se suma de los ingresos enlazados (`receivables` en `queries.ts`).
 - Los números salen de `nextNumber`, dentro de la misma operación que los usa. Los PDF se dibujan en `pdf/render.ts`; sus fuentes son copias en TTF de las del sitio.
 - Los saldos y totales salen siempre del libro (`queries.ts`). No guardes un saldo en otra tabla: tarde o temprano dejaría de coincidir.
+- La pantalla de reportes, el PDF y el Excel (`/api/finanzas/reporte`) muestran el mismo `buildReport` (`report.ts`). El Excel se escribe en `xlsx.ts`, sin fórmulas: lo que alguien digite en el panel nunca se ejecuta.
 - `libro` es inmutable por un disparador de la base de datos, creado a mano en la migración `finanzas_movimientos`. Si se regenera esa migración, hay que volver a añadirlo.
 - El registro abre el 1 de enero de 2027 en producción; en los demás entornos, un año antes, para poder practicar.
 

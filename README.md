@@ -38,7 +38,7 @@ En [`web/README.md`](web/README.md) están los detalles: estructura, scripts, pa
 |---|---|
 | [`web/`](web/) | El sitio y el panel (código) |
 | [`ANALISIS-Y-PLAN.md`](ANALISIS-Y-PLAN.md) | Análisis, decisiones y plan por fases, con el estado de cada fase |
-| [`PLAN-FINANZAS.md`](PLAN-FINANZAS.md) | Análisis y plan del módulo de finanzas (fases 0, 1 y 2 construidas) |
+| [`PLAN-FINANZAS.md`](PLAN-FINANZAS.md) | Análisis y plan del módulo de finanzas (fases 0 a 3 construidas) |
 | [`ADN-DE-MARCA.md`](ADN-DE-MARCA.md) | Identidad de cada marca: voz, paletas, catálogo y políticas |
 | [`DISENO-PANEL.md`](DISENO-PANEL.md) | Diseño del panel de administración |
 | [`GUIA-DEL-PANEL.md`](GUIA-DEL-PANEL.md) | Guía de uso del panel para el cliente |
