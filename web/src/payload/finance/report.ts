@@ -2,7 +2,7 @@ import type { Payload } from "payload";
 import { today } from "./days";
 import type { Currency } from "./money";
 import { bucketsOf, periodTitle, type Period } from "./period";
-import { accountActivity, byCategory, companyDebts, entries, projectTotals, receivables, series, totals, type Entry, type Receivable, type Totals } from "./queries";
+import { accountActivity, byCategory, companyDebts, entries, payables, projectTotals, receivables, series, totals, type Entry, type Payable, type Receivable, type Totals } from "./queries";
 import { issuer } from "./bills";
 import type { Issuer } from "./pdf/render";
 
@@ -25,6 +25,7 @@ export type Report = {
   projects: (Named & Result & { company: string })[];
   accounts: (Named & { currency: Currency; opening: number; entered: number; left: number; closing: number })[];
   owed: (Receivable & { companyName: string; projectName: string })[];
+  owing: (Payable & { companyName: string; projectName: string })[];
   debts: { creditor: string; debtor: string; amount: number }[];
   /** Ya cuentan como gasto; falta que un propietario los apruebe */
   unapproved: { count: number; amount: number };
@@ -55,7 +56,7 @@ export async function buildReport(payload: Payload, period: Period, companyId: n
   const company = c.companies.find((x) => x.id === companyId) ?? null;
   const filter = { company: company?.id, from: period.from, to: period.to };
   const included = company ? [company] : c.companies;
-  const [sum, columns, each, expenses, incomes, projects, activity, owed, debts, results, cash] = await Promise.all([
+  const [sum, columns, each, expenses, incomes, projects, activity, owed, owing, debts, results, cash] = await Promise.all([
     totals(payload, filter),
     series(payload, { company: company?.id }, bucketsOf(period)),
     Promise.all(included.map((x) => totals(payload, { ...filter, company: x.id }))),
@@ -64,6 +65,7 @@ export async function buildReport(payload: Payload, period: Period, companyId: n
     projectTotals(payload, filter),
     accountActivity(payload, filter),
     receivables(payload, { company: company?.id, to: period.to }),
+    payables(payload, { company: company?.id, to: period.to }),
     companyDebts(payload, company?.id, period.to),
     entries(payload, "resultado", filter),
     entries(payload, "caja", filter),
@@ -93,6 +95,7 @@ export async function buildReport(payload: Payload, period: Period, companyId: n
       return x && (x.opening || x.entered || x.left) ? [{ id: a.id, name: a.name, currency: x.currency, opening: x.opening, entered: x.entered, left: x.left, closing: x.closing }] : [];
     }),
     owed: owed.filter((r) => r.left > 0).map((r) => ({ ...r, companyName: name(c.companyNames, r.company), projectName: name(c.projectNames, r.project) })),
+    owing: owing.filter((p) => p.left > 0).map((p) => ({ ...p, companyName: name(c.companyNames, p.company), projectName: name(c.projectNames, p.project) })),
     debts: debts.map((d) => ({ creditor: name(c.companyNames, d.creditor), debtor: name(c.companyNames, d.debtor), amount: d.amount })),
     unapproved: { count: new Set(waiting.map((e) => e.movement)).size, amount: waiting.reduce((t, e) => t + e.amount, 0) },
     withoutReceipt: new Set(costs.filter((e) => !e.hasDocument).map((e) => e.movement)).size,

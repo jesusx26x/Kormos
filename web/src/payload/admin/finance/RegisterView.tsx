@@ -6,7 +6,7 @@ import { financeStart, today } from "../../finance/days";
 import { isKind, type Kind } from "../../finance/ledger";
 import { toInput } from "../../finance/movements";
 import { formatMoney } from "../../finance/money";
-import { receivables } from "../../finance/queries";
+import { payables, receivables } from "../../finance/queries";
 import { canManageFinance, isDirection } from "../../roles";
 import shared from "../admin.module.css";
 import { kindTitle } from "./kindTitle";
@@ -27,7 +27,7 @@ const LEAD: Record<Kind, string> = {
 async function loadOptions(payload: Payload, kind: Kind, full: boolean, correcting: Movimiento | null): Promise<FormOptions> {
   const list = async (collection: "empresas" | "cuentas" | "categorias-finanzas" | "proyectos-clientes" | "proveedores" | "clientes") =>
     (await payload.find({ collection, where: { active: { equals: true } }, sort: "name", pagination: false, depth: 0, overrideAccess: true })).docs as unknown as Record<string, unknown>[];
-  const [companies, accounts, categories, projects, suppliers, clients, owners, open] = await Promise.all([
+  const [companies, accounts, categories, projects, suppliers, clients, owners, open, unpaid] = await Promise.all([
     list("empresas"),
     list("cuentas"),
     list("categorias-finanzas"),
@@ -36,6 +36,7 @@ async function loadOptions(payload: Payload, kind: Kind, full: boolean, correcti
     kind === "ingreso" && full ? list("clientes") : [],
     full ? payload.find({ collection: "usuarios", where: { role: { equals: "direccion" } }, pagination: false, depth: 0, overrideAccess: true }).then((r) => r.docs) : [],
     kind === "ingreso" && full ? receivables(payload) : [],
+    kind === "gasto" && full ? payables(payload) : [],
   ]);
   const option = (d: Record<string, unknown>) => ({ id: d.id as number, name: String(d.name) });
   return {
@@ -46,7 +47,13 @@ async function loadOptions(payload: Payload, kind: Kind, full: boolean, correcti
     partners: owners.map((u) => ({ id: u.id, name: u.name?.trim() || u.email })),
     suppliers: suppliers.map((s) => String(s.name)),
     clients: clients.map((c) => String(c.name)),
-    invoices: open.flatMap((r) => {
+    pending: kind === "gasto" ? unpaid.flatMap((p) => {
+      const own = correcting && idOf(correcting.payable) === p.id ? (correcting.applied ?? 0) : 0;
+      const left = p.left + own;
+      return left <= 0
+        ? []
+        : [{ id: p.id, label: `${p.supplier} · ${p.concept} (faltan ${formatMoney(left, p.currency)})`, company: p.company, currency: p.currency, left, suggested: left, concept: p.concept, category: p.category }];
+    }) : open.flatMap((r) => {
       // Al corregir un cobro, lo que él mismo abonó vuelve a estar disponible
       const own = correcting && idOf(correcting.invoice) === r.id ? (correcting.applied ?? 0) : 0;
       const left = r.left + own;
@@ -98,6 +105,7 @@ export function RegisterView(props: AdminViewServerProps) {
         const kind: Kind = editable ? editable.kind : full && isKind(query.tipo) ? query.tipo : "gasto";
         const options = await loadOptions(payload, kind, full, editable);
         const lost = Boolean(query.corregir) && !editable;
+        const pendingId = Number(kind === "gasto" ? query["por-pagar"] : query.factura) || undefined;
         const notYet = today() < financeStart();
         return (
           <div className={styles.registerPage}>
@@ -120,7 +128,7 @@ export function RegisterView(props: AdminViewServerProps) {
               </p>
             ) : (
               <MovementForm
-                key={editable?.id ?? `${kind}-${query.factura ?? ""}`}
+                key={editable?.id ?? `${kind}-${pendingId ?? ""}`}
                 kind={kind}
                 options={options}
                 today={today()}
@@ -128,7 +136,7 @@ export function RegisterView(props: AdminViewServerProps) {
                 canManage={full}
                 canApprove={full && isDirection(user)}
                 initial={editable ? initialOf(editable) : undefined}
-                invoiceId={Number(query.factura) || undefined}
+                pendingId={pendingId}
               />
             )}
           </div>

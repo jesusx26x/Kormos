@@ -8,6 +8,7 @@ import { dbToDay, formatDay, today } from "../../finance/days";
 import { formatMoney } from "../../finance/money";
 import { canManageFinance } from "../../roles";
 import shared from "../admin.module.css";
+import { ClearTrail } from "./ClearTrail";
 import { BillPanel, HistoryPanel } from "./BillPanels";
 import { DocumentActions } from "./DocumentActions";
 import { InvoiceActions } from "./InvoiceActions";
@@ -79,6 +80,7 @@ export async function InvoiceDetail({ initPageResult }: DocumentViewServerProps)
 
   return (
     <div className={shared.dashboard}>
+      <ClearTrail />
       <header className={shared.dashHead}>
         <div>
           <p className={shared.eyebrow}>{f.number ? `Factura interna · ${f.number}` : "Factura interna · sin número"}</p>

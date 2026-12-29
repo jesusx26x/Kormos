@@ -15,6 +15,7 @@ import { CodeAttempts } from "./payload/collections/CodeAttempts";
 import { Documents } from "./payload/collections/Documents";
 import { Accounts, ClientProjects, Clients, Companies, FinanceCategories, Suppliers } from "./payload/collections/finance/catalogs";
 import { Invoices, Numbering } from "./payload/collections/finance/Invoices";
+import { Payables } from "./payload/collections/finance/Payables";
 import { Quotes } from "./payload/collections/finance/Quotes";
 import { Ledger } from "./payload/collections/finance/Ledger";
 import { Movements } from "./payload/collections/finance/Movements";
@@ -80,6 +81,11 @@ export default buildConfig({
         financeInvoice: { Component: "/payload/admin/finance/BillView#InvoiceView", path: "/finanzas/factura", exact: true },
         financeQuote: { Component: "/payload/admin/finance/BillView#QuoteView", path: "/finanzas/cotizacion", exact: true },
         financeReceivables: { Component: "/payload/admin/finance/ReceivablesView#ReceivablesView", path: "/finanzas/por-cobrar", exact: true },
+        financePayables: { Component: "/payload/admin/finance/ReceivablesView#PayablesView", path: "/finanzas/por-pagar", exact: true },
+        financePayable: { Component: "/payload/admin/finance/PayableView#PayableView", path: "/finanzas/cuenta-por-pagar", exact: true },
+        financeProjects: { Component: "/payload/admin/finance/ProjectsView#ProjectsView", path: "/finanzas/proyectos", exact: true },
+        financeProject: { Component: "/payload/admin/finance/ProjectView#ProjectView", path: "/finanzas/proyecto", exact: true },
+        financeSupplier: { Component: "/payload/admin/finance/SupplierView#SupplierView", path: "/finanzas/proveedor", exact: true },
         financeReports: { Component: "/payload/admin/finance/ReportView#ReportView", path: "/finanzas/reportes", exact: true },
         financeSearch: { Component: "/payload/admin/finance/SearchView#SearchView", path: "/finanzas/buscar", exact: true },
       },
@@ -94,7 +100,7 @@ export default buildConfig({
       handler: async (req) => (canEditSite(req.user) ? Response.json(await getStorageUsage(req.payload)) : Response.json({}, { status: req.user ? 403 : 401 })),
     },
   ],
-  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Quotes, Invoices, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Documents, Users, AuditLog, Backups, CodeAttempts],
+  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Quotes, Invoices, Payables, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Documents, Users, AuditLog, Backups, CodeAttempts],
   globals: [AracenaAreaPrices, AracenaFaq, ArpadProcess, BrandInfo, Promotion],
   i18n: {
     supportedLanguages: { es },
@@ -104,8 +110,8 @@ export default buildConfig({
       es: {
         general: {
           // Sin {{label}}: "Categoría guardado" no concuerda en género
-          successfullyCreated: "Listo, se guardó. Si está marcado como visible, ya aparece en el sitio.",
-          updatedSuccessfully: "Guardado. El sitio ya muestra el cambio.",
+          successfullyCreated: "Listo, se guardó. Si es del sitio y está visible, ya aparece.",
+          updatedSuccessfully: "Guardado. Si es del sitio, el cambio ya se ve.",
           successfullyDeleted: "Se borró «{{label}}». Ya no aparece en el sitio.",
           // Payload lo muestra entre corchetes en fichas nuevas y en las que no tienen nombre
           untitled: "Sin nombre",

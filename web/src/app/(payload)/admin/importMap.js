@@ -22,7 +22,12 @@ import { QuoteDetail as QuoteDetail_d4b80400ba330ccaa0b9bc5480e7178b } from '../
 import { InvoiceStateCell as InvoiceStateCell_62f5ef8915f6227d967fccece0d616c2 } from '../../../payload/admin/finance/cells'
 import { InvoicesToolbar as InvoicesToolbar_7d653a47e00ec86f83bedbd25987b0dc } from '../../../payload/admin/finance/InvoicesToolbar'
 import { InvoiceDetail as InvoiceDetail_3e4a19f481d7f93947ebf30ce0f572ed } from '../../../payload/admin/finance/InvoiceDetail'
+import { PayablesToolbar as PayablesToolbar_6d8c04f90c41483d2b327837417425fd } from '../../../payload/admin/finance/PayablesToolbar'
+import { PayableDetail as PayableDetail_eeab74ade47ea21f8822eb4364794154 } from '../../../payload/admin/finance/PayableDetail'
+import { ProjectLink as ProjectLink_0eed67932a2c5fc4ffc7a66b029baa4e } from '../../../payload/admin/finance/ProjectLink'
+import { MoneyField as MoneyField_96898244f2e425f18b1b805b914b8f1a } from '../../../payload/admin/finance/MoneyField'
 import { ActiveCell as ActiveCell_62f5ef8915f6227d967fccece0d616c2 } from '../../../payload/admin/finance/cells'
+import { SupplierLink as SupplierLink_0eed67932a2c5fc4ffc7a66b029baa4e } from '../../../payload/admin/finance/ProjectLink'
 import { TwoStepCell as TwoStepCell_0aadab158ad40d9f738a3753fa24ab8b } from '../../../payload/admin/cells'
 import { TwoStepField as TwoStepField_6d7b092a6dca9309f6cd507d8e5e483c } from '../../../payload/admin/TwoStep'
 import { PromotionStatus as PromotionStatus_c6202a877d732d2b532b0cd02a8ed7f2 } from '../../../payload/admin/PromotionStatus'
@@ -37,6 +42,11 @@ import { RegisterView as RegisterView_ee37b86042b1d2570d2c9535fe564788 } from '.
 import { InvoiceView as InvoiceView_02d858ef7be7f13f7c68c0bfa96f6066 } from '../../../payload/admin/finance/BillView'
 import { QuoteView as QuoteView_02d858ef7be7f13f7c68c0bfa96f6066 } from '../../../payload/admin/finance/BillView'
 import { ReceivablesView as ReceivablesView_08b6f230b734d5b5944cd0fbd098d019 } from '../../../payload/admin/finance/ReceivablesView'
+import { PayablesView as PayablesView_08b6f230b734d5b5944cd0fbd098d019 } from '../../../payload/admin/finance/ReceivablesView'
+import { PayableView as PayableView_59fafa29c9434aa84bd42d08efad3024 } from '../../../payload/admin/finance/PayableView'
+import { ProjectsView as ProjectsView_bf233bc34a0302177820b58271efdb8f } from '../../../payload/admin/finance/ProjectsView'
+import { ProjectView as ProjectView_63fc99fedfc7570736e32c48be1612ce } from '../../../payload/admin/finance/ProjectView'
+import { SupplierView as SupplierView_32553ccdba021b35a29dc872549e4181 } from '../../../payload/admin/finance/SupplierView'
 import { ReportView as ReportView_a5c9e8edabb68681f0b8bc45a5fa86dd } from '../../../payload/admin/finance/ReportView'
 import { SearchView as SearchView_e9b8787a45d2c9029d0372535bbcfe9d } from '../../../payload/admin/finance/SearchView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -68,7 +78,12 @@ export const importMap = {
   "/payload/admin/finance/cells#InvoiceStateCell": InvoiceStateCell_62f5ef8915f6227d967fccece0d616c2,
   "/payload/admin/finance/InvoicesToolbar#InvoicesToolbar": InvoicesToolbar_7d653a47e00ec86f83bedbd25987b0dc,
   "/payload/admin/finance/InvoiceDetail#InvoiceDetail": InvoiceDetail_3e4a19f481d7f93947ebf30ce0f572ed,
+  "/payload/admin/finance/PayablesToolbar#PayablesToolbar": PayablesToolbar_6d8c04f90c41483d2b327837417425fd,
+  "/payload/admin/finance/PayableDetail#PayableDetail": PayableDetail_eeab74ade47ea21f8822eb4364794154,
+  "/payload/admin/finance/ProjectLink#ProjectLink": ProjectLink_0eed67932a2c5fc4ffc7a66b029baa4e,
+  "/payload/admin/finance/MoneyField#MoneyField": MoneyField_96898244f2e425f18b1b805b914b8f1a,
   "/payload/admin/finance/cells#ActiveCell": ActiveCell_62f5ef8915f6227d967fccece0d616c2,
+  "/payload/admin/finance/ProjectLink#SupplierLink": SupplierLink_0eed67932a2c5fc4ffc7a66b029baa4e,
   "/payload/admin/cells#TwoStepCell": TwoStepCell_0aadab158ad40d9f738a3753fa24ab8b,
   "/payload/admin/TwoStep#TwoStepField": TwoStepField_6d7b092a6dca9309f6cd507d8e5e483c,
   "/payload/admin/PromotionStatus#PromotionStatus": PromotionStatus_c6202a877d732d2b532b0cd02a8ed7f2,
@@ -83,6 +98,11 @@ export const importMap = {
   "/payload/admin/finance/BillView#InvoiceView": InvoiceView_02d858ef7be7f13f7c68c0bfa96f6066,
   "/payload/admin/finance/BillView#QuoteView": QuoteView_02d858ef7be7f13f7c68c0bfa96f6066,
   "/payload/admin/finance/ReceivablesView#ReceivablesView": ReceivablesView_08b6f230b734d5b5944cd0fbd098d019,
+  "/payload/admin/finance/ReceivablesView#PayablesView": PayablesView_08b6f230b734d5b5944cd0fbd098d019,
+  "/payload/admin/finance/PayableView#PayableView": PayableView_59fafa29c9434aa84bd42d08efad3024,
+  "/payload/admin/finance/ProjectsView#ProjectsView": ProjectsView_bf233bc34a0302177820b58271efdb8f,
+  "/payload/admin/finance/ProjectView#ProjectView": ProjectView_63fc99fedfc7570736e32c48be1612ce,
+  "/payload/admin/finance/SupplierView#SupplierView": SupplierView_32553ccdba021b35a29dc872549e4181,
   "/payload/admin/finance/ReportView#ReportView": ReportView_a5c9e8edabb68681f0b8bc45a5fa86dd,
   "/payload/admin/finance/SearchView#SearchView": SearchView_e9b8787a45d2c9029d0372535bbcfe9d,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,

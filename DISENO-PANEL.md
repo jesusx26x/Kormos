@@ -47,7 +47,7 @@ Fecha: 19 de octubre de 2026. Decisiones de Jesús: se personaliza Payload (no s
 - El inicio del panel funciona como mapa: cada marca con sus accesos.
 
 ### Mensajes
-- Confirmaciones en español claro: "Guardado. El sitio ya muestra el cambio."
+- Confirmaciones en español claro: "Guardado. Si es del sitio, el cambio ya se ve."
 
 ## Fuera de esta fase
 - **Vista previa en vivo dentro del panel.** Exige guardar borradores. Hoy "Ver en el sitio" muestra el cambio al guardar. Se puede añadir después si el cliente lo pide.
