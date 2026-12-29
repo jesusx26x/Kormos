@@ -213,6 +213,8 @@ export type Entry = {
   /** Centavos en la moneda de la cuenta; solo en caja */
   native: number | null;
   currency: Currency | null;
+  /** Resta un movimiento de un mes que ya estaba cerrado: por eso lleva otra fecha */
+  reversal: boolean;
   /** Lo que dice el movimiento completo, en su moneda */
   original: { amount: number; currency: Currency; rate: number };
   who: string;
@@ -224,11 +226,12 @@ export type Entry = {
   approvedBy: string;
 };
 /** Las líneas del periodo, una a una. Suman lo mismo que los totales: vienen del mismo libro. */
-export async function entries(payload: Payload, book: "caja" | "resultado", { company, from, to }: { company?: number | null; from: string; to: string }): Promise<Entry[]> {
+export async function entries(payload: Payload, book: "caja" | "resultado", { company, account, from, to }: { company?: number | null; account?: number; from: string; to: string }): Promise<Entry[]> {
   const db = payload.db as unknown as { drizzle: { execute: (q: SQL) => Promise<{ rows: Record<string, unknown>[] }> } };
-  // Lo anulado y su anulación llevan la misma fecha y se cancelan: se dejan fuera los dos
+  // Lo anulado y su anulación se cancelan si llevan la misma fecha: se dejan fuera los dos.
+  // Con fechas distintas (se anuló después de cerrar el mes) cada uno cuenta en el suyo.
   const { rows } = await db.drizzle.execute(sql`
-    SELECT l."id", l."movement_id", l."date", l."kind", l."company_id", l."project_id", l."category_id", l."account_id", l."amount", l."native", l."currency",
+    SELECT l."id", l."movement_id", l."date", l."kind", l."company_id", l."project_id", l."category_id", l."account_id", l."amount", l."native", l."currency", l."reversal",
       m."concept", m."amount" AS "m_amount", m."currency" AS "m_currency", m."rate", m."has_document", m."state", m."reference", m."registered_by_name", m."approved_by_name",
       coalesce(s."name", c."name", m."partner_name") AS "who", coalesce(m."supplier_document", m."receipt_number", f."number") AS "document"
     FROM "libro" l
@@ -236,7 +239,7 @@ export async function entries(payload: Payload, book: "caja" | "resultado", { co
     LEFT JOIN "proveedores" s ON s."id" = m."supplier_id"
     LEFT JOIN "clientes" c ON c."id" = m."client_id"
     LEFT JOIN "facturas" f ON f."id" = m."invoice_id"
-    WHERE l."book" = ${book} AND m."state" <> 'anulado' AND l."date" >= ${dayToDb(from)} AND l."date" <= ${dayToDb(to)} ${company ? sql`AND l."company_id" = ${company}` : sql``}
+    WHERE l."book" = ${book} AND NOT EXISTS (SELECT 1 FROM "libro" x WHERE x."movement_id" = l."movement_id" AND x."date" = l."date" AND coalesce(x."reversal", false) <> coalesce(l."reversal", false)) AND l."date" >= ${dayToDb(from)} AND l."date" <= ${dayToDb(to)} ${company ? sql`AND l."company_id" = ${company}` : sql``} ${account ? sql`AND l."account_id" = ${account}` : sql``}
     ORDER BY l."date", l."movement_id", l."id"`);
   const text = (value: unknown) => (value == null ? "" : String(value));
   const id = (value: unknown) => (value == null ? null : Number(value));
@@ -245,7 +248,7 @@ export async function entries(payload: Payload, book: "caja" | "resultado", { co
     movement: Number(r.movement_id),
     day: dbToDay(r.date as string),
     kind: r.kind as Kind,
-    concept: text(r.concept),
+    concept: r.reversal === true ? `Anulación de: ${text(r.concept)}` : text(r.concept),
     company: Number(r.company_id),
     project: id(r.project_id),
     category: id(r.category_id),
@@ -253,6 +256,7 @@ export async function entries(payload: Payload, book: "caja" | "resultado", { co
     amount: Number(r.amount),
     native: id(r.native),
     currency: (r.currency as Currency) ?? null,
+    reversal: r.reversal === true,
     original: { amount: Number(r.m_amount), currency: r.m_currency as Currency, rate: Number(r.rate) },
     who: text(r.who),
     document: text(r.document),

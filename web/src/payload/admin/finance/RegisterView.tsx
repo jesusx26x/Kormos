@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { AdminViewServerProps, Payload } from "payload";
 import type { Documento, Movimiento } from "@/payload-types";
 import { percentOf } from "../../finance/billing";
-import { financeStart, today } from "../../finance/days";
+import { isClosed } from "../../finance/closing";
+import { dbToDay, financeStart, today } from "../../finance/days";
 import { isKind, type Kind } from "../../finance/ledger";
 import { toInput } from "../../finance/movements";
 import { formatMoney } from "../../finance/money";
@@ -79,9 +80,11 @@ async function loadOptions(payload: Payload, kind: Kind, full: boolean, correcti
 const idOf = (value: unknown) => (value && typeof value === "object" && "id" in value ? value.id : value);
 const nameOf = (value: unknown) => (value && typeof value === "object" && "name" in value ? String(value.name) : "");
 
-function initialOf(m: Movimiento): Initial {
+function initialOf(m: Movimiento, closed: boolean): Initial {
   return {
     ...toInput(m),
+    // Su mes ya no admite cambios: el nuevo va en el mes abierto
+    ...(closed ? { date: today() } : {}),
     id: m.id,
     supplier: nameOf(m.supplier),
     client: nameOf(m.client),
@@ -106,6 +109,7 @@ export function RegisterView(props: AdminViewServerProps) {
         const options = await loadOptions(payload, kind, full, editable);
         const lost = Boolean(query.corregir) && !editable;
         const pendingId = Number(kind === "gasto" ? query["por-pagar"] : query.factura) || undefined;
+        const closed = Boolean(editable) && (await isClosed(payload, [editable!.company, editable!.toCompany, ...(editable!.splits ?? []).map((s) => s.company)].map(idOf).filter((id): id is number => typeof id === "number"), dbToDay(editable!.date)));
         const notYet = today() < financeStart();
         return (
           <div className={styles.registerPage}>
@@ -113,7 +117,7 @@ export function RegisterView(props: AdminViewServerProps) {
               <p className={shared.eyebrow}>Finanzas</p>
               <h1 className={shared.dashTitle}>{lost ? "No se puede corregir" : kindTitle(kind, Boolean(editable))}</h1>
               <p className={shared.dashLead}>
-                {lost ? "Ese movimiento ya está anulado o no existe." : editable ? "Se anula el original y se guarda este en su lugar. Los dos quedan en el historial." : LEAD[kind]}
+                {lost ? "Ese movimiento ya está anulado o no existe." : closed ? "Su mes ya está cerrado: el original se resta hoy y este se guarda con fecha de hoy. Los dos quedan en el historial." : editable ? "Se anula el original y se guarda este en su lugar. Los dos quedan en el historial." : LEAD[kind]}
               </p>
             </header>
             {lost ? (
@@ -135,7 +139,7 @@ export function RegisterView(props: AdminViewServerProps) {
                 start={financeStart()}
                 canManage={full}
                 canApprove={full && isDirection(user)}
-                initial={editable ? initialOf(editable) : undefined}
+                initial={editable ? initialOf(editable, closed) : undefined}
                 pendingId={pendingId}
               />
             )}

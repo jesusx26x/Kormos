@@ -5,6 +5,7 @@ import { canManageFinance, canRecordExpenses, isDirection } from "../roles";
 import { dayToDb, dbToDay, financeStart, formatDay, isDay, today } from "./days";
 import { assertBalanced, isKind, KINDS, linesFor, reverse, type Kind, type Line, type Operation, type Split } from "./ledger";
 import { account, active, atomic, byName, financeError, idOf, isCents, lockRow, once, personName, reasonOf, requireFinance, textOf, type Input } from "./input";
+import { requireOpen, reversalDate } from "./closing";
 import { applyTo } from "./invoices";
 import { applyToPayable } from "./payables";
 import { documentsOf, joinDocuments, warnRepeated } from "./attachments";
@@ -139,6 +140,8 @@ async function prepare(req: PayloadRequest, input: Input): Promise<Prepared> {
   };
 }
 
+const companiesOf = (lines: Line[]) => [...new Set(lines.map((l) => l.company))];
+
 async function writeLines(req: PayloadRequest, movement: { id: number; kind: Kind; date: string }, lines: Line[], reversal: boolean) {
   assertBalanced(lines);
   for (const [i, line] of lines.entries()) {
@@ -187,6 +190,8 @@ async function create(req: PayloadRequest, input: Input, clientKey: string, repl
   // Al corregir, los recibos que ya traía el original se aceptaron en su momento
   const fresh = (data.documents as number[]).filter((d) => !accepted.includes(d));
   if (input.allowRepeated !== true) await warnRepeated(req, fresh, { movement: replaces, payable: idOf(data.payable) });
+  const lines = linesFor(operation);
+  await requireOpen(req, companiesOf(lines), dbToDay(data.date));
   const isExpense = data.kind === "gasto";
   const approved = isExpense && input.approve === true;
   if (approved && !(isDirection(req.user) && canManageFinance(req.user))) throw financeError("Solo un propietario puede aprobar.", 403);
@@ -206,14 +211,17 @@ async function create(req: PayloadRequest, input: Input, clientKey: string, repl
     overrideAccess: true,
     req,
   });
-  await writeLines(req, doc, linesFor(operation), false);
+  await writeLines(req, doc, lines, false);
   await recordAudit(req, { action: "crear", collection: "movimientos", docId: doc.id, title: doc.concept, summary: `${describe(doc)}.${replaces ? ` Corrige el movimiento ${replaces}.` : ""}${approved ? " Aprobado al registrar." : ""}` });
   return doc;
 }
 
 async function voidIt(req: PayloadRequest, doc: Movimiento, reason: string) {
   if (doc.state === "anulado") throw financeError("Este movimiento ya estaba anulado.", 409);
-  await writeLines(req, doc, reverse(await writtenLines(req, doc.id)), true);
+  const lines = await writtenLines(req, doc.id);
+  // Si ese mes ya cerró, se resta hoy: el mes cerrado queda como estaba
+  const date = await reversalDate(req, companiesOf(lines), dbToDay(doc.date));
+  await writeLines(req, { ...doc, date }, reverse(lines), true);
   await change(req, doc.id, { state: "anulado", voidedByName: personName(req), voidedAt: new Date().toISOString(), voidReason: reason });
   await recordAudit(req, { action: "anular", collection: "movimientos", docId: doc.id, title: doc.concept, summary: `${describe(doc)}. Motivo: ${reason}` });
 }

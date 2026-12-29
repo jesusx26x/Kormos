@@ -98,7 +98,7 @@ export async function buildReport(payload: Payload, period: Period, companyId: n
     owing: owing.filter((p) => p.left > 0).map((p) => ({ ...p, companyName: name(c.companyNames, p.company), projectName: name(c.projectNames, p.project) })),
     debts: debts.map((d) => ({ creditor: name(c.companyNames, d.creditor), debtor: name(c.companyNames, d.debtor), amount: d.amount })),
     unapproved: { count: new Set(waiting.map((e) => e.movement)).size, amount: waiting.reduce((t, e) => t + e.amount, 0) },
-    withoutReceipt: new Set(costs.filter((e) => !e.hasDocument).map((e) => e.movement)).size,
+    withoutReceipt: new Set(costs.filter((e) => !e.hasDocument && !e.reversal).map((e) => e.movement)).size,
     inDollars: [...results, ...cash].some((e) => e.original.currency === "USD"),
     lines: { results: results.map(named), cash: cash.map(named) },
   };

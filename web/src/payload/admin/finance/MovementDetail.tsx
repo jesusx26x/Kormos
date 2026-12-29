@@ -4,7 +4,9 @@ import type { DocumentViewServerProps } from "payload";
 import type { ReactNode } from "react";
 import type { Cliente, CuentasPorPagar, Documento, Factura } from "@/payload-types";
 import { METHOD_LABELS } from "../../finance/billing";
-import { formatDay } from "../../finance/days";
+import { isClosed } from "../../finance/closing";
+import { dbToDay, formatDay } from "../../finance/days";
+import { idOf } from "../../finance/input";
 import { KINDS } from "../../finance/ledger";
 import { formatMoney } from "../../finance/money";
 import { canManageFinance, isDirection } from "../../roles";
@@ -60,6 +62,8 @@ export async function MovementDetail({ initPageResult }: DocumentViewServerProps
     ["ITBIS incluido", money(m.tax)],
     ["Notas", m.notes],
   ];
+  const companies = [m.company, m.toCompany, ...splits.map((s) => s.company)].map(idOf).filter((id): id is number => id !== null);
+  const closed = m.state !== "anulado" && (await isClosed(payload, companies, dbToDay(m.date)));
   const documents = (m.documents ?? []).filter((d): d is Documento => typeof d === "object");
   const history: [string, string | null | undefined, string | null | undefined, string | null | undefined][] = [
     ["Registró", m.registeredByName, m.createdAt, null],
@@ -89,6 +93,8 @@ export async function MovementDetail({ initPageResult }: DocumentViewServerProps
 
       {m.replacedBy ? <p className={styles.notice}>Se corrigió. {link(m.replacedBy, "Ver el movimiento vigente")}</p> : null}
       {m.replaces ? <p className={styles.notice}>Corrige a un movimiento anterior. {link(m.replaces, "Ver el original")}</p> : null}
+
+      {closed ? <p className={styles.notice}>Su mes ya está cerrado. Si lo corriges o lo anulas, el cambio cuenta con fecha de hoy y el mes cerrado queda igual.</p> : null}
 
       <MovementActions id={m.id} state={m.state} expense={m.kind === "gasto"} canApprove={isDirection(user)} />
 

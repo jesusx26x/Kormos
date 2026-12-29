@@ -1,7 +1,7 @@
 # Módulo de finanzas · Análisis y plan de trabajo
 
 Kormos Furniture Design · Arpad Studio · Aracena Studio
-Fecha: 29 de diciembre de 2026 · Estado: **fases 0 y 1 construidas y probadas; falta conectar el almacén privado y el respaldo externo** (paso 12 de `GUIA-DE-PUBLICACION.md`)
+Fecha: 29 de diciembre de 2026 · Estado: **fases 0 a 6 construidas y probadas; falta conectar el almacén privado y el respaldo externo** (paso 12 de `GUIA-DE-PUBLICACION.md`)
 Fuente: especificación funcional enviada por el equipo de Kormos.
 
 **Decidido:** se construye dentro de este proyecto y se usa desde `grupoarpad.com/admin`, con lo que ya existe: Next.js, Payload, Neon (base de datos), Vercel Blob (archivos) y Resend (correo).
@@ -179,6 +179,8 @@ Cada fase termina en algo que se puede usar y no empieza hasta que la anterior s
 **Fase 4, qué quedó hecho:** cotizaciones con borrador, vista previa, emisión con numeración propia de cada empresa, PDF con la plantilla que ya usaba cada empresa; copia, versiones nuevas y anulación; aprobada, rechazada o vencida; y conversión a una o varias facturas, sin pasar de lo aprobado ni emitiendo dos a la vez. La cotización y la factura comparten formulario, cálculos y PDF. **Queda para más adelante:** los impuestos (fase 7).
 
 **Fase 5, qué quedó hecho:** cuentas por pagar con sus pagos parciales, la factura del proveedor, vencimientos y aviso de facturas repetidas; historial de cada proveedor; precio, presupuesto, costo, resultado y ganancia esperada de cada proyecto; avisos en Caja, y lo pendiente de pago en el reporte, el PDF y el Excel. Una cuenta por pagar cuenta en el costo del proyecto desde que se anota y en la caja al pagarla: las pruebas comprueban que nunca se suma dos veces. **Cambió respecto al plan:** el reembolso a quien pagó de su bolsillo es una cuenta por pagar a su nombre. **Falta** verificar a mano un proyecto real.
+
+**Fase 6, qué quedó hecho:** conciliación de cada cuenta con el banco, cierre de mes por empresa y en orden, y un ZIP para el contador con los datos y los recibos. En un mes cerrado la base de datos no acepta ni una línea más: lo que se corrige o se anula después cuenta en el mes abierto. Se puede reabrir el último, con motivo. **Falta** que el contador revise los archivos de un mes real; el formato 606 y los demás de la DGII dependen de que las empresas tengan RNC (fase 7).
 
 **Una decisión de este orden:**
 - El proyecto, el NCF y el ITBIS se registran **desde la fase 1**, aunque sus reportes lleguen después. Así no hay que volver a digitar meses de gastos.
