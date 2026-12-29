@@ -355,6 +355,8 @@ Si nadie de Dirección puede entrar, quien tenga las llaves puede darle el rol a
 
 ### Antes de cada cambio en la base
 
+Antes de cambiar las tablas, la publicación guarda una copia de los datos en la misma base, en un espacio llamado `copia_` más la fecha, y conserva las dos últimas. Sirve para deshacer un cambio que salga mal, pero **no sustituye al respaldo diario**: se perdería junto con la base.
+
 Si el respaldo está activo, una publicación que cambia las tablas se detiene cuando la última copia tiene más de 26 horas. Ejecute el respaldo a mano y vuelva a publicar. Solo en una emergencia, agregue `MIGRAR_SIN_RESPALDO=1` en Vercel y quítelo después.
 
 ---

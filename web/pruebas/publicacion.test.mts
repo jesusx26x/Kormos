@@ -24,6 +24,8 @@ const check = (env: Record<string, string>) => {
   return { ok: result.status === 0, text: result.stdout + result.stderr };
 };
 
+const copyNames = async () => (await db.query("SELECT nspname AS name FROM pg_namespace WHERE nspname LIKE 'copia%' ORDER BY 1")).rows.map((r) => r.name as string);
+
 describe("migración de los roles", () => {
   test("los usuarios que ya existían conservan su acceso como Dirección", async () => {
     const index = app.migrations.findIndex((m) => m.name.endsWith("roles_bitacora_y_documentos"));
@@ -33,6 +35,11 @@ describe("migración de los roles", () => {
     const first = check({ VERCEL_ENV: "production" });
     assert.ok(first.ok, first.text);
     assert.match(first.text, /todavía no hay respaldos/);
+
+    // La copia guarda los datos de antes, sin las columnas nuevas
+    const copies = await copyNames();
+    assert.equal(copies.length, 1);
+    assert.deepEqual((await db.query(`SELECT name, email FROM ${copies[0]}.usuarios`)).rows, [{ name: "Antes", email: "antes@prueba.test" }]);
 
     await app.payload.db.migrate({ migrations: app.migrations });
     assert.equal((await db.query("SELECT role FROM usuarios")).rows[0].role, "direccion");
@@ -61,6 +68,13 @@ describe("comprobación antes de publicar", () => {
     assert.ok(check({ VERCEL_ENV: "production", MIGRAR_SIN_RESPALDO: "1" }).ok);
     await db.query("INSERT INTO respaldos (name) VALUES ('de hoy')");
     assert.ok(check({ VERCEL_ENV: "production" }).ok);
+  });
+
+  test("se conservan solo las dos últimas copias y nada ajeno se borra", async () => {
+    const { copyBeforeMigrating } = await import("../scripts/respaldos/copia.mjs");
+    await db.query("CREATE SCHEMA copia_del_cliente");
+    for (const day of [1, 2, 3]) await copyBeforeMigrating(db, new Date(Date.UTC(2030, 0, day)));
+    assert.deepEqual(await copyNames(), ["copia_20300102000000", "copia_20300103000000", "copia_del_cliente"]);
   });
 });
 

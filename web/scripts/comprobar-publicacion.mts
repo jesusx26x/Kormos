@@ -2,9 +2,11 @@
 //
 // 1. Una vista previa (otra rama) solo se publica si tiene su propia base: con
 //    la real, sus migraciones cambiarían el sitio publicado.
-// 2. En el sitio real, no se cambian las tablas sin un respaldo reciente.
+// 2. En el sitio real, no se cambian las tablas sin un respaldo reciente y sin
+//    guardar antes una copia de los datos en la misma base.
 import pg from "pg";
 import { migrations } from "../src/migrations";
+import { copyBeforeMigrating } from "./respaldos/copia.mjs";
 
 const MAX_BACKUP_AGE_HOURS = 26;
 const { VERCEL_ENV } = process.env;
@@ -38,6 +40,9 @@ if (VERCEL_ENV === "production" && url?.startsWith("postgres")) {
         `hay cambios para la base de datos y el último respaldo tiene ${Math.round(hours)} horas. Ejecuta el respaldo (GitHub → Actions → Respaldo diario → Run workflow) y publica de nuevo.`,
       );
     }
+    const copy = await copyBeforeMigrating(db);
+    if (copy) console.log(`Copia previa guardada en «${copy.schema}» (${copy.tables} tablas).`);
+    else if (hours === null) stop("la base es demasiado grande para copiarla antes del cambio y no hay respaldos. Activa el respaldo diario.");
   }
   await db.end();
 }
