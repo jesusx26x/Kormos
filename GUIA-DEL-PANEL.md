@@ -114,7 +114,28 @@ En el menú, **Reportes**. Escoge la empresa (o todas) y el periodo: día, seman
 - Muestra ingresos, gastos, resultado y margen, el gráfico, las categorías, los proyectos, las cuentas, lo pendiente de cobro y de pago, y lo que se deben las empresas.
 - **Abrir en PDF** sirve para leer, imprimir o enviar. **Descargar en Excel** trae además cada movimiento en su fila, para filtrar y sumar.
 - Pasa el cursor o toca una columna del gráfico para ver sus montos.
-- Un reporte cambia si después se corrige o anula algo de ese periodo. Si necesitas conservar uno, guarda el PDF.
+- Un reporte cambia si después se corrige o anula algo de ese periodo. Para que no cambie más, cierra el mes.
+
+### Conciliar con el banco
+
+En el menú, **Conciliar**. Escoge la cuenta y el mes, abre el estado de cuenta y marca cada movimiento que encuentres en él. No cambia ningún monto.
+
+- Lo que quede sin marcar no apareció en el banco: revisa la fecha, la cuenta y el monto.
+- Si algo está en el banco y no en el panel, regístralo. Los movimientos personales no se registran.
+- Una transferencia entre dos cuentas se marca en cada una.
+
+### Cerrar un mes
+
+En el menú, **Cierre de mes**. Cada empresa cierra los suyos, en orden y cuando el mes terminó. Lo hace un propietario.
+
+1. Revisa los avisos: los gastos por aprobar hay que resolverlos; los recibos que faltan y lo que no se ha conciliado no impiden cerrar.
+2. Pulsa **Cerrar**. El reporte queda guardado en PDF y en ese mes ya no entra nada.
+
+Si después hay que corregir o anular algo de un mes cerrado, se hace igual, y la diferencia cuenta con la fecha de hoy. Si de verdad hay que cambiar el mes, un propietario puede **reabrirlo** con un motivo; el PDF anterior se conserva.
+
+### Entregar los archivos al contador
+
+En **Cierre de mes** (o en **Reportes**, con una empresa y un mes escogidos), pulsa **Para el contador**. Descarga un ZIP con un Excel de compras y gastos, cobros y aportes o retiros; el reporte; las facturas internas, y cada recibo con el número de su movimiento en el nombre. No calcula impuestos ni llena formularios de la DGII.
 
 ### Encontrar un movimiento o una factura
 

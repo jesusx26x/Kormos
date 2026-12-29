@@ -25,6 +25,12 @@ export function NavLinks({ user }: ServerProps) {
           <li>
             <NavLink href="/admin/finanzas/reportes">Reportes</NavLink>
           </li>
+          <li>
+            <NavLink href="/admin/finanzas/conciliar">Conciliar</NavLink>
+          </li>
+          <li>
+            <NavLink href="/admin/finanzas/cierre">Cierre de mes</NavLink>
+          </li>
         </>
       ) : null}
       <li>

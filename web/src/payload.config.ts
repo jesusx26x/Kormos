@@ -15,6 +15,7 @@ import { CodeAttempts } from "./payload/collections/CodeAttempts";
 import { Documents } from "./payload/collections/Documents";
 import { Accounts, ClientProjects, Clients, Companies, FinanceCategories, Suppliers } from "./payload/collections/finance/catalogs";
 import { Invoices, Numbering } from "./payload/collections/finance/Invoices";
+import { Closings, Reconciliations } from "./payload/collections/finance/Closings";
 import { Payables } from "./payload/collections/finance/Payables";
 import { Quotes } from "./payload/collections/finance/Quotes";
 import { Ledger } from "./payload/collections/finance/Ledger";
@@ -35,6 +36,7 @@ import { AracenaFaq } from "./payload/globals/AracenaFaq";
 import { ArpadProcess } from "./payload/globals/ArpadProcess";
 import { BrandInfo } from "./payload/globals/BrandInfo";
 import { Promotion } from "./payload/globals/Promotion";
+import { accountantEndpoint, reconcileEndpoint } from "./payload/finance/closeEndpoints";
 import { reportEndpoint } from "./payload/finance/reportEndpoint";
 import { emailConfigured } from "./payload/emails";
 import { keepPublicMessage } from "./payload/errors";
@@ -87,12 +89,16 @@ export default buildConfig({
         financeProject: { Component: "/payload/admin/finance/ProjectView#ProjectView", path: "/finanzas/proyecto", exact: true },
         financeSupplier: { Component: "/payload/admin/finance/SupplierView#SupplierView", path: "/finanzas/proveedor", exact: true },
         financeReports: { Component: "/payload/admin/finance/ReportView#ReportView", path: "/finanzas/reportes", exact: true },
+        financeClose: { Component: "/payload/admin/finance/CloseView#CloseView", path: "/finanzas/cierre", exact: true },
+        financeReconcile: { Component: "/payload/admin/finance/ReconcileView#ReconcileView", path: "/finanzas/conciliar", exact: true },
         financeSearch: { Component: "/payload/admin/finance/SearchView#SearchView", path: "/finanzas/buscar", exact: true },
       },
     },
   },
   endpoints: [
     reportEndpoint,
+    reconcileEndpoint,
+    accountantEndpoint,
     {
       // /api/espacio: el panel consulta el espacio antes de empezar una subida
       path: "/espacio",
@@ -100,7 +106,7 @@ export default buildConfig({
       handler: async (req) => (canEditSite(req.user) ? Response.json(await getStorageUsage(req.payload)) : Response.json({}, { status: req.user ? 403 : 401 })),
     },
   ],
-  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Quotes, Invoices, Payables, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Documents, Users, AuditLog, Backups, CodeAttempts],
+  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Quotes, Invoices, Payables, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Closings, Reconciliations, Documents, Users, AuditLog, Backups, CodeAttempts],
   globals: [AracenaAreaPrices, AracenaFaq, ArpadProcess, BrandInfo, Promotion],
   i18n: {
     supportedLanguages: { es },

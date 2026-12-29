@@ -771,6 +771,10 @@
 }
 
 /* ==================== Facturas ==================== */
+.links + .actionsBox,
+.ledger + .actionsBox {
+  margin-top: 24px;
+}
 h2 + .actionsBox,
 h2 + .actionPanel {
   margin-top: 16px;
@@ -1103,4 +1107,63 @@ h2 + .actionPanel {
     content: attr(data-label);
     color: var(--theme-elevation-600);
   }
+}
+
+/* ==================== Cierre y conciliación ==================== */
+.checks {
+  display: grid;
+  gap: 4px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.checks li::before {
+  content: "!";
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--theme-warning-500);
+  border-radius: 50%;
+  font-size: 0.8rem;
+}
+.checks li[data-ok]::before {
+  content: "✓";
+  border-color: var(--theme-success-500);
+}
+.capital {
+  display: inline-block;
+}
+.capital::first-letter {
+  text-transform: uppercase;
+}
+.files {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 16px;
+}
+.files a {
+  color: inherit;
+}
+.found {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -10px;
+  cursor: pointer;
+}
+.found input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--theme-elevation-900);
 }

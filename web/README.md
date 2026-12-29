@@ -136,6 +136,7 @@ Tras cambiar campos en `src/payload/`, ejecuta `generate:types`. Si el cambio **
 - Los números salen de `nextNumber`, dentro de la misma operación que los usa. Los PDF se dibujan en `pdf/render.ts`; sus fuentes son copias en TTF de las del sitio. La cotización tiene su propio dibujo (`pdf/quote.ts`), que reproduce la plantilla de Excel de las tres empresas.
 - Los saldos y totales salen siempre del libro (`queries.ts`). No guardes un saldo en otra tabla: tarde o temprano dejaría de coincidir.
 - La pantalla de reportes, el PDF y el Excel (`/api/finanzas/reporte`) muestran el mismo `buildReport` (`report.ts`). El Excel se escribe en `xlsx.ts`, sin fórmulas: lo que alguien digite en el panel nunca se ejecuta.
+- Cerrar un mes (`closing.ts`) es por empresa y en orden: basta conocer el último mes cerrado. Registrar toma un turno compartido y cerrar uno exclusivo (`pg_advisory_xact_lock`), y un disparador en `libro` lo vuelve a comprobar. Anular algo de un mes cerrado escribe la reversa con fecha de hoy; por eso `entries` solo oculta lo anulado cuando la reversa lleva la misma fecha.
 - `libro` es inmutable por un disparador de la base de datos, creado a mano en la migración `finanzas_movimientos`. Si se regenera esa migración, hay que volver a añadirlo.
 - El registro abre el 1 de enero de 2027 en producción; en los demás entornos, un año antes, para poder practicar.
 

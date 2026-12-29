@@ -51,6 +51,11 @@ async function ReportPage({ initPageResult, searchParams }: AdminViewServerProps
           <a className={styles.secondary} href={file("excel")} download={reportFileName(r, "xlsx")}>
             Descargar en Excel
           </a>
+          {company && period.kind === "mes" ? (
+            <a className={styles.secondary} href={`/api/finanzas/contador?empresa=${company.id}&mes=${period.from.slice(0, 7)}`} download>
+              Para el contador
+            </a>
+          ) : null}
         </nav>
       </header>
 

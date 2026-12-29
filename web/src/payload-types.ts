@@ -90,6 +90,8 @@ export interface Config {
     empresas: Empresa;
     libro: Libro;
     numeraciones: Numeracione;
+    cierres: Cierre;
+    conciliaciones: Conciliacione;
     documentos: Documento;
     usuarios: Usuario;
     bitacora: Bitacora;
@@ -125,6 +127,8 @@ export interface Config {
     empresas: EmpresasSelect<false> | EmpresasSelect<true>;
     libro: LibroSelect<false> | LibroSelect<true>;
     numeraciones: NumeracionesSelect<false> | NumeracionesSelect<true>;
+    cierres: CierresSelect<false> | CierresSelect<true>;
+    conciliaciones: ConciliacionesSelect<false> | ConciliacionesSelect<true>;
     documentos: DocumentosSelect<false> | DocumentosSelect<true>;
     usuarios: UsuariosSelect<false> | UsuariosSelect<true>;
     bitacora: BitacoraSelect<false> | BitacoraSelect<true>;
@@ -1120,6 +1124,42 @@ export interface Numeracione {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cierres".
+ */
+export interface Cierre {
+  id: number;
+  company: number | Empresa;
+  month: string;
+  state: 'cerrado' | 'reabierto';
+  income: number;
+  expense: number;
+  result: number;
+  contributed: number;
+  withdrawn: number;
+  pdf: number | Documento;
+  closedByName: string;
+  closedAt: string;
+  reopenedByName?: string | null;
+  reopenedAt?: string | null;
+  reopenReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "conciliaciones".
+ */
+export interface Conciliacione {
+  id: number;
+  key: string;
+  account: number | Cuenta;
+  movement: number | Movimiento;
+  checkedByName: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Registro de entradas y cambios. No se puede editar ni borrar.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1286,6 +1326,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'numeraciones';
         value: number | Numeracione;
+      } | null)
+    | ({
+        relationTo: 'cierres';
+        value: number | Cierre;
+      } | null)
+    | ({
+        relationTo: 'conciliaciones';
+        value: number | Conciliacione;
       } | null)
     | ({
         relationTo: 'documentos';
@@ -1891,6 +1939,40 @@ export interface NumeracionesSelect<T extends boolean = true> {
   company?: T;
   type?: T;
   last?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cierres_select".
+ */
+export interface CierresSelect<T extends boolean = true> {
+  company?: T;
+  month?: T;
+  state?: T;
+  income?: T;
+  expense?: T;
+  result?: T;
+  contributed?: T;
+  withdrawn?: T;
+  pdf?: T;
+  closedByName?: T;
+  closedAt?: T;
+  reopenedByName?: T;
+  reopenedAt?: T;
+  reopenReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "conciliaciones_select".
+ */
+export interface ConciliacionesSelect<T extends boolean = true> {
+  key?: T;
+  account?: T;
+  movement?: T;
+  checkedByName?: T;
   updatedAt?: T;
   createdAt?: T;
 }

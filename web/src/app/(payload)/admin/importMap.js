@@ -48,6 +48,8 @@ import { ProjectsView as ProjectsView_bf233bc34a0302177820b58271efdb8f } from '.
 import { ProjectView as ProjectView_63fc99fedfc7570736e32c48be1612ce } from '../../../payload/admin/finance/ProjectView'
 import { SupplierView as SupplierView_32553ccdba021b35a29dc872549e4181 } from '../../../payload/admin/finance/SupplierView'
 import { ReportView as ReportView_a5c9e8edabb68681f0b8bc45a5fa86dd } from '../../../payload/admin/finance/ReportView'
+import { CloseView as CloseView_e6028aab6d768933af1a073d60ccd0a7 } from '../../../payload/admin/finance/CloseView'
+import { ReconcileView as ReconcileView_0df88bcb1c6bf3965e97f20e6c8dfcb7 } from '../../../payload/admin/finance/ReconcileView'
 import { SearchView as SearchView_e9b8787a45d2c9029d0372535bbcfe9d } from '../../../payload/admin/finance/SearchView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
@@ -104,6 +106,8 @@ export const importMap = {
   "/payload/admin/finance/ProjectView#ProjectView": ProjectView_63fc99fedfc7570736e32c48be1612ce,
   "/payload/admin/finance/SupplierView#SupplierView": SupplierView_32553ccdba021b35a29dc872549e4181,
   "/payload/admin/finance/ReportView#ReportView": ReportView_a5c9e8edabb68681f0b8bc45a5fa86dd,
+  "/payload/admin/finance/CloseView#CloseView": CloseView_e6028aab6d768933af1a073d60ccd0a7,
+  "/payload/admin/finance/ReconcileView#ReconcileView": ReconcileView_0df88bcb1c6bf3965e97f20e6c8dfcb7,
   "/payload/admin/finance/SearchView#SearchView": SearchView_e9b8787a45d2c9029d0372535bbcfe9d,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
