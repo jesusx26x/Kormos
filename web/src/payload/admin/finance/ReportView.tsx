@@ -204,7 +204,7 @@ function Table({ title, columns, rows }: { title: string; columns: string[]; row
   return (
     <section className={shared.panel}>
       <h2 className={shared.panelTitle}>{title}</h2>
-      <table className={styles.table}>
+      <table className={styles.ledger}>
         <thead>
           <tr>
             {columns.map((c) => (

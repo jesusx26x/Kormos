@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { computeBill, schedule, validPercent, type DiscountType } from "../../finance/billing";
 import { CURRENCIES, formatAmount, formatMoney, parseAmount, type Currency } from "../../finance/money";
-import { messageOf, postInvoice } from "./client";
+import { messageOf, postBill } from "./client";
 import styles from "./finance.module.css";
 
-export type InvoiceInitial = {
+export type BillKind = "cotizaciones" | "facturas";
+export type BillInitial = {
   id: number;
   company: number | null;
   project: number | null;
@@ -22,13 +23,19 @@ export type InvoiceInitial = {
   dueDate: string;
   terms: string;
   notes: string;
+  deliveryTime: string;
 };
 type Props = {
+  kind: BillKind;
+  /** La cotización aprobada que se factura */
+  quote?: { id: number; number: string; left: string };
   mode: "nueva" | "editar" | "copiar" | "corregir";
-  initial?: InvoiceInitial;
+  initial?: BillInitial;
   today: string;
   companies: { id: number; name: string; depositPercent: number | null }[];
-  clients: { id: number; name: string }[];
+  /** Hasta cuándo vale una cotización si nadie escribe otra fecha */
+  validUntil: string;
+  clients: { id: number; name: string; phone: string; address: string }[];
   projects: { id: number; name: string; company: number; client: number | null; depositPercent: number | null }[];
 };
 type Row = { key: number; description: string; quantity: string; price: string };
@@ -38,8 +45,9 @@ const emptyRow = (key: number): Row => ({ key, description: "", quantity: "1", p
 /** "2.5" → 2.5. Se escribe con punto, igual que los montos. */
 const parseNumber = (text: string) => (/^\d+(\.\d+)?$/.test(text.trim().replaceAll(",", "")) ? Number(text.trim().replaceAll(",", "")) : NaN);
 
-export function InvoiceForm({ mode, initial, today, companies, clients, projects }: Props) {
+export function BillForm({ kind, quote, mode, initial, today, validUntil, companies, clients, projects }: Props) {
   const router = useRouter();
+  const isQuote = kind === "cotizaciones";
   const [key] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : ""));
   const nextKey = useRef((initial?.lines.length ?? 1) + 1);
   const [company, setCompany] = useState(initial ? str(initial.company) : companies.length === 1 ? str(companies[0].id) : "");
@@ -53,13 +61,18 @@ export function InvoiceForm({ mode, initial, today, companies, clients, projects
   // Vacío hasta que alguien lo escriba: mientras tanto vale el del proyecto o la empresa
   const [ownDeposit, setOwnDeposit] = useState<string | null>(initial ? str(initial.depositPercent) : null);
   const [date, setDate] = useState(initial?.date ?? "");
-  const [dueDate, setDueDate] = useState(initial?.dueDate ?? "");
+  const [dueDate, setDueDate] = useState(initial?.dueDate || (isQuote && mode !== "editar" ? validUntil : ""));
   const [terms, setTerms] = useState(initial?.terms ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [deliveryTime, setDeliveryTime] = useState(initial?.deliveryTime ?? "");
+  // Vacíos hasta que alguien los escriba: mientras tanto se ven los de la ficha del cliente
+  const [phone, setPhone] = useState<string | null>(null);
+  const [address, setAddress] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const known = clients.find((c) => c.name.trim().toLocaleLowerCase("es") === client.trim().toLocaleLowerCase("es"));
   const ofCompany = projects.filter((p) => String(p.company) === company);
   const chosen = ofCompany.find((p) => String(p.id) === project);
   const deposit = ownDeposit ?? str(chosen?.depositPercent ?? companies.find((c) => String(c.id) === company)?.depositPercent);
@@ -92,7 +105,7 @@ export function InvoiceForm({ mode, initial, today, companies, clients, projects
     if (!concept.trim()) return "Escribe el concepto.";
     if (typeof bill === "string") return bill;
     if (percent !== null && percent !== 0 && !validPercent(percent)) return "El anticipo va de 0 a 100 %, con hasta 2 decimales.";
-    if (dueDate && dueDate < (date || today)) return "El vencimiento no puede ser antes de la fecha.";
+    if (dueDate && dueDate < (date || today)) return isQuote ? "La validez no puede terminar antes de la fecha." : "El vencimiento no puede ser antes de la fecha.";
     if (mode === "corregir" && reason.trim().length < 4) return "Escribe el motivo de la corrección: queda en el historial.";
     return null;
   }
@@ -104,7 +117,7 @@ export function InvoiceForm({ mode, initial, today, companies, clients, projects
     setBusy(true);
     try {
       const path = mode === "editar" ? `${initial!.id}/guardar` : mode === "corregir" ? `${initial!.id}/corregir` : "guardar";
-      const { id } = await postInvoice<{ id: number }>(path, {
+      const { id } = await postBill<{ id: number }>(kind, path, {
         company: Number(company),
         project: project ? Number(project) : null,
         client,
@@ -118,10 +131,14 @@ export function InvoiceForm({ mode, initial, today, companies, clients, projects
         dueDate,
         terms,
         notes,
+        deliveryTime,
+        clientPhone: phone,
+        clientAddress: address,
+        quote: quote?.id ?? null,
         reason,
         clientKey: key,
       });
-      router.push(`/admin/collections/facturas/${id}`);
+      router.push(`/admin/collections/${kind}/${id}`);
       router.refresh();
     } catch (e) {
       setError(messageOf(e));
@@ -140,8 +157,13 @@ export function InvoiceForm({ mode, initial, today, companies, clients, projects
         void save();
       }}
     >
+      {quote ? (
+        <p className={styles.notice}>
+          De la cotización {quote.number}. Quedan {quote.left} por facturar.
+        </p>
+      ) : null}
       <fieldset className={styles.pills}>
-        <legend>Empresa que cobra</legend>
+        <legend>{isQuote ? "Empresa que cotiza" : "Empresa que cobra"}</legend>
         <div>
           {companies.map((c) => (
             <label key={c.id}>
@@ -149,6 +171,7 @@ export function InvoiceForm({ mode, initial, today, companies, clients, projects
                 type="radio"
                 name={`empresa-${key}`}
                 checked={company === String(c.id)}
+                disabled={Boolean(quote) && company !== String(c.id)}
                 onChange={() => {
                   setCompany(String(c.id));
                   if (!projects.some((p) => String(p.id) === project && p.company === c.id)) setProject("");
@@ -182,6 +205,18 @@ export function InvoiceForm({ mode, initial, today, companies, clients, projects
           ))}
         </datalist>
       </div>
+      {isQuote ? (
+        <div className={styles.pair}>
+          <label className={styles.field}>
+            <span>Teléfono del cliente (opcional)</span>
+            <input type="tel" maxLength={60} autoComplete="off" value={phone ?? known?.phone ?? ""} onChange={(e) => setPhone(e.currentTarget.value)} />
+          </label>
+          <label className={styles.field}>
+            <span>Dirección del cliente (opcional)</span>
+            <input type="text" maxLength={300} autoComplete="off" value={address ?? known?.address ?? ""} onChange={(e) => setAddress(e.currentTarget.value)} />
+          </label>
+        </div>
+      ) : null}
       <label className={styles.field}>
         <span>Concepto</span>
         <input type="text" maxLength={120} placeholder="Cocina residencial" value={concept} onChange={(e) => setConcept(e.currentTarget.value)} />
@@ -264,12 +299,12 @@ export function InvoiceForm({ mode, initial, today, companies, clients, projects
           <small>Vacía, la del día en que se emita.</small>
         </label>
         <label className={styles.field}>
-          <span>Vence (opcional)</span>
+          <span>{isQuote ? "Válida hasta (opcional)" : "Vence (opcional)"}</span>
           <input type="date" min={date || today} value={dueDate} onChange={(e) => setDueDate(e.currentTarget.value)} />
         </label>
         <label className={styles.field}>
           <span>Moneda</span>
-          <select value={currency} onChange={(e) => setCurrency(e.currentTarget.value as Currency)}>
+          <select value={currency} disabled={Boolean(quote)} onChange={(e) => setCurrency(e.currentTarget.value as Currency)}>
             {Object.entries(CURRENCIES).map(([value, { label }]) => (
               <option key={value} value={value}>
                 {label}
@@ -278,13 +313,20 @@ export function InvoiceForm({ mode, initial, today, companies, clients, projects
           </select>
         </label>
       </div>
+      {isQuote ? (
+        <label className={styles.field}>
+          <span>Tiempo de entrega (opcional)</span>
+          <input type="text" maxLength={120} placeholder="6 semanas después del anticipo" value={deliveryTime} onChange={(e) => setDeliveryTime(e.currentTarget.value)} />
+        </label>
+      ) : null}
       <label className={styles.field}>
         <span>Condiciones de pago (opcional)</span>
         <textarea rows={2} maxLength={2000} value={terms} onChange={(e) => setTerms(e.currentTarget.value)} />
       </label>
       <label className={styles.field}>
-        <span>Observaciones (opcional)</span>
-        <textarea rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.currentTarget.value)} />
+        <span>{isQuote ? "Nota (opcional)" : "Observaciones (opcional)"}</span>
+        <textarea rows={isQuote ? 4 : 2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.currentTarget.value)} />
+        {isQuote ? <small>La vigencia, el anticipo y el tiempo de entrega se escriben solos en la nota.</small> : null}
       </label>
       {mode === "corregir" ? (
         <label className={styles.field}>

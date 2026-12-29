@@ -30,7 +30,8 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
 
 const post = <T extends object>(path: string, body: object) => send<T>(`/api/${path}`, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 export const postMovement = <T extends object>(path: string, body: object) => post<T>(`movimientos/${path}`, body);
-export const postInvoice = <T extends object>(path: string, body: object) => post<T>(`facturas/${path}`, body);
+/** Cotización o factura: las dos responden a los mismos pasos. */
+export const postBill = <T extends object>(slug: "cotizaciones" | "facturas", path: string, body: object) => post<T>(`${slug}/${path}`, body);
 
 const MAX_SIDE = 2000;
 

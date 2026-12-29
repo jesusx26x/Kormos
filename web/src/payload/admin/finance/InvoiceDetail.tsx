@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { DocumentViewServerProps } from "payload";
-import type { ReactNode } from "react";
-import type { Cliente, Documento } from "@/payload-types";
-import { INVOICE_TITLE, schedule, statusOf } from "../../finance/billing";
+import type { ComponentProps, ReactNode } from "react";
+import type { Cliente, Cotizacione, Documento } from "@/payload-types";
+import { INVOICE_TITLE, statusOf } from "../../finance/billing";
 import { dbToDay, formatDay, today } from "../../finance/days";
-import { formatAmount, formatMoney } from "../../finance/money";
+import { formatMoney } from "../../finance/money";
 import { canManageFinance } from "../../roles";
 import shared from "../admin.module.css";
-import { formatDateTime } from "../dates";
+import { BillPanel, HistoryPanel } from "./BillPanels";
 import { DocumentActions } from "./DocumentActions";
 import { InvoiceActions } from "./InvoiceActions";
 import { InvoicePill } from "./StatePill";
@@ -24,6 +24,7 @@ export async function InvoiceDetail({ initPageResult }: DocumentViewServerProps)
   const f = await payload.findByID({ collection: "facturas", id: Number(docID), depth: 1, disableErrors: true, overrideAccess: false, user });
   if (!f) notFound();
   const [company, project, client, pdf] = [populated<{ id: number; name: string }>(f.company), populated<{ id: number; name: string }>(f.project), populated<Cliente>(f.client), populated<Documento>(f.pdf)];
+  const quote = populated<Cotizacione>(f.quote);
   const payments = (await payload.find({ collection: "movimientos", where: { invoice: { equals: f.id }, state: { not_equals: "anulado" } }, sort: ["date", "id"], pagination: false, depth: 0, overrideAccess: true })).docs;
   const paid = payments.reduce((sum, m) => sum + (m.applied ?? 0), 0);
   const left = f.total - paid;
@@ -62,17 +63,18 @@ export async function InvoiceDetail({ initPageResult }: DocumentViewServerProps)
   const rows: [string, ReactNode][] = [
     ["Empresa", company?.name],
     ["Cliente", client ? <Link href={`/admin/collections/clientes/${client.id}`}>{f.clientName}</Link> : f.clientName],
+    ["Cotización", quote ? <Link href={`/admin/collections/cotizaciones/${quote.id}`}>{quote.number}</Link> : null],
     ["Proyecto", project?.name],
     ["Fecha", f.date ? formatDay(f.date) : f.state === "borrador" ? "La del día en que se emita" : null],
     ["Vence", f.dueDate ? formatDay(f.dueDate) : null],
     ["Condiciones", f.terms],
     ["Observaciones", f.notes],
   ];
-  const history: [string, string | null | undefined, string | null | undefined, string | null | undefined][] = [
+  const history: ComponentProps<typeof HistoryPanel>["steps"] = [
     ["Creó", f.createdByName, f.createdAt, null],
     ["Emitió", f.issuedByName, f.issuedAt, null],
     ["Último envío", f.lastSentTo, f.lastSentAt, null],
-    ["Anuló", f.voidedByName, f.voidedAt, f.voidReason],
+    ["Anuló", f.voidedByName, f.voidedAt, f.voidReason && `Motivo: ${f.voidReason}`],
   ];
 
   return (
@@ -115,65 +117,7 @@ export async function InvoiceDetail({ initPageResult }: DocumentViewServerProps)
       ) : null}
 
       <div className={shared.columns}>
-        <section className={shared.panel} aria-labelledby="detalle">
-          <h2 id="detalle" className={shared.panelTitle}>
-            Detalle
-          </h2>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Descripción</th>
-                <th scope="col">Cantidad y precio</th>
-                <th scope="col">Importe</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(f.lines ?? []).map((l) => (
-                <tr key={l.id}>
-                  <td className={styles.multiline}>{l.description}</td>
-                  <td>
-                    {l.quantity} × {formatAmount(l.unitPrice)}
-                  </td>
-                  <td>{formatAmount(l.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <dl className={styles.sums}>
-            {f.discount > 0 ? (
-              <>
-                <div>
-                  <dt>Subtotal</dt>
-                  <dd>{money(f.subtotal)}</dd>
-                </div>
-                <div>
-                  <dt>Descuento</dt>
-                  <dd>{money(-f.discount)}</dd>
-                </div>
-              </>
-            ) : null}
-            <div data-total>
-              <dt>Total</dt>
-              <dd>{money(f.total)}</dd>
-            </div>
-            {schedule(f.total, f.depositPercent).map((s) => (
-              <div key={s.label}>
-                <dt>{s.label}</dt>
-                <dd>{money(s.amount)}</dd>
-              </div>
-            ))}
-          </dl>
-          <dl className={styles.data}>
-            {rows.map(([label, value]) =>
-              value ? (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ) : null,
-            )}
-          </dl>
-        </section>
+        <BillPanel doc={f} rows={rows} />
 
         <div className={styles.stack}>
           {pdf?.url ? (
@@ -181,7 +125,7 @@ export async function InvoiceDetail({ initPageResult }: DocumentViewServerProps)
               <h2 id="pdf" className={shared.panelTitle}>
                 PDF
               </h2>
-              <DocumentActions url={pdf.url} name={`${INVOICE_TITLE} ${f.number}.pdf`} email={client?.email ?? ""} send={{ invoice: f.id }} />
+              <DocumentActions url={pdf.url} name={`${INVOICE_TITLE} ${f.number}.pdf`} email={client?.email ?? ""} send={{ bill: "facturas", id: f.id }} />
             </section>
           ) : null}
           {f.state === "emitida" ? (
@@ -208,24 +152,7 @@ export async function InvoiceDetail({ initPageResult }: DocumentViewServerProps)
               )}
             </section>
           ) : null}
-          <section className={shared.panel} aria-labelledby="historial">
-            <h2 id="historial" className={shared.panelTitle}>
-              Historial
-            </h2>
-            <ul className={styles.history}>
-              {history.map(([label, who, when, why]) =>
-                who && when ? (
-                  <li key={label}>
-                    <strong>
-                      {label}: {who}
-                    </strong>
-                    <span>{formatDateTime(when)}</span>
-                    {why ? <span>Motivo: {why}</span> : null}
-                  </li>
-                ) : null,
-              )}
-            </ul>
-          </section>
+          <HistoryPanel steps={history} />
         </div>
       </div>
     </div>

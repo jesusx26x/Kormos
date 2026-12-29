@@ -1037,61 +1037,61 @@ h2 + .actionPanel {
   display: grid;
 }
 
-.table {
+.ledger {
   width: 100%;
   margin-top: 10px;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
-.table th,
-.table td {
+.ledger th,
+.ledger td {
   padding: 10px 0 10px 16px;
   border-bottom: 1px solid var(--theme-elevation-100);
   font-weight: 400;
   text-align: end;
 }
-.table th:first-child {
+.ledger th:first-child {
   padding-inline-start: 0;
   text-align: start;
 }
-.table thead th {
+.ledger thead th {
   color: var(--theme-elevation-600);
   font-size: 0.9rem;
 }
-.table tbody th,
-.table tbody th a {
+.ledger tbody th,
+.ledger tbody th a {
   color: var(--theme-text);
 }
-.table small {
+.ledger small {
   display: block;
   color: var(--theme-elevation-600);
 }
-.table [data-negative] {
+.ledger [data-negative] {
   color: var(--theme-error-600);
 }
 /* En el celular cada fila es una ficha: cinco columnas de cifras no caben */
 @media (max-width: 700px) {
-  .table thead {
+  .ledger thead {
     display: none;
   }
-  .table tr {
+  .ledger tr {
     display: grid;
     padding: 12px 0;
     border-bottom: 1px solid var(--theme-elevation-100);
   }
-  .table th,
-  .table td {
+  .ledger th,
+  .ledger td {
     display: flex;
     justify-content: space-between;
     gap: 16px;
     padding: 3px 0;
     border: 0;
   }
-  .table tbody th {
+  .ledger tbody th {
     flex-wrap: wrap;
     font-weight: 500;
   }
-  .table td::before {
+  .ledger td::before {
     content: attr(data-label);
     color: var(--theme-elevation-600);
   }

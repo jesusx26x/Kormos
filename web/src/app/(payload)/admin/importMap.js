@@ -16,6 +16,9 @@ import { AmountCell as AmountCell_62f5ef8915f6227d967fccece0d616c2 } from '../..
 import { StateCell as StateCell_62f5ef8915f6227d967fccece0d616c2 } from '../../../payload/admin/finance/cells'
 import { MovementsToolbar as MovementsToolbar_61540c02bd798199b64df8292d0e36d9 } from '../../../payload/admin/finance/MovementsToolbar'
 import { MovementDetail as MovementDetail_a02bf81f4040f86b461d3b37d9314af1 } from '../../../payload/admin/finance/MovementDetail'
+import { QuoteStateCell as QuoteStateCell_62f5ef8915f6227d967fccece0d616c2 } from '../../../payload/admin/finance/cells'
+import { QuotesToolbar as QuotesToolbar_47913efe215fb63940bfc3a2c46ed878 } from '../../../payload/admin/finance/QuotesToolbar'
+import { QuoteDetail as QuoteDetail_d4b80400ba330ccaa0b9bc5480e7178b } from '../../../payload/admin/finance/QuoteDetail'
 import { InvoiceStateCell as InvoiceStateCell_62f5ef8915f6227d967fccece0d616c2 } from '../../../payload/admin/finance/cells'
 import { InvoicesToolbar as InvoicesToolbar_7d653a47e00ec86f83bedbd25987b0dc } from '../../../payload/admin/finance/InvoicesToolbar'
 import { InvoiceDetail as InvoiceDetail_3e4a19f481d7f93947ebf30ce0f572ed } from '../../../payload/admin/finance/InvoiceDetail'
@@ -31,7 +34,8 @@ import { Dashboard as Dashboard_fc7b3c28f7af7a7ce2ddde1f00b6dd10 } from '../../.
 import { Login as Login_9d4d8a4e3852d338b4427a232ef4acfe } from '../../../payload/admin/Login'
 import { FinanceHome as FinanceHome_356cccd9090fb7769d6f3f111ffcdfe0 } from '../../../payload/admin/finance/FinanceHome'
 import { RegisterView as RegisterView_ee37b86042b1d2570d2c9535fe564788 } from '../../../payload/admin/finance/RegisterView'
-import { InvoiceView as InvoiceView_22a90dbf29a149988a26fe9029aacb6d } from '../../../payload/admin/finance/InvoiceView'
+import { InvoiceView as InvoiceView_02d858ef7be7f13f7c68c0bfa96f6066 } from '../../../payload/admin/finance/BillView'
+import { QuoteView as QuoteView_02d858ef7be7f13f7c68c0bfa96f6066 } from '../../../payload/admin/finance/BillView'
 import { ReceivablesView as ReceivablesView_08b6f230b734d5b5944cd0fbd098d019 } from '../../../payload/admin/finance/ReceivablesView'
 import { ReportView as ReportView_a5c9e8edabb68681f0b8bc45a5fa86dd } from '../../../payload/admin/finance/ReportView'
 import { SearchView as SearchView_e9b8787a45d2c9029d0372535bbcfe9d } from '../../../payload/admin/finance/SearchView'
@@ -58,6 +62,9 @@ export const importMap = {
   "/payload/admin/finance/cells#StateCell": StateCell_62f5ef8915f6227d967fccece0d616c2,
   "/payload/admin/finance/MovementsToolbar#MovementsToolbar": MovementsToolbar_61540c02bd798199b64df8292d0e36d9,
   "/payload/admin/finance/MovementDetail#MovementDetail": MovementDetail_a02bf81f4040f86b461d3b37d9314af1,
+  "/payload/admin/finance/cells#QuoteStateCell": QuoteStateCell_62f5ef8915f6227d967fccece0d616c2,
+  "/payload/admin/finance/QuotesToolbar#QuotesToolbar": QuotesToolbar_47913efe215fb63940bfc3a2c46ed878,
+  "/payload/admin/finance/QuoteDetail#QuoteDetail": QuoteDetail_d4b80400ba330ccaa0b9bc5480e7178b,
   "/payload/admin/finance/cells#InvoiceStateCell": InvoiceStateCell_62f5ef8915f6227d967fccece0d616c2,
   "/payload/admin/finance/InvoicesToolbar#InvoicesToolbar": InvoicesToolbar_7d653a47e00ec86f83bedbd25987b0dc,
   "/payload/admin/finance/InvoiceDetail#InvoiceDetail": InvoiceDetail_3e4a19f481d7f93947ebf30ce0f572ed,
@@ -73,7 +80,8 @@ export const importMap = {
   "/payload/admin/Login#Login": Login_9d4d8a4e3852d338b4427a232ef4acfe,
   "/payload/admin/finance/FinanceHome#FinanceHome": FinanceHome_356cccd9090fb7769d6f3f111ffcdfe0,
   "/payload/admin/finance/RegisterView#RegisterView": RegisterView_ee37b86042b1d2570d2c9535fe564788,
-  "/payload/admin/finance/InvoiceView#InvoiceView": InvoiceView_22a90dbf29a149988a26fe9029aacb6d,
+  "/payload/admin/finance/BillView#InvoiceView": InvoiceView_02d858ef7be7f13f7c68c0bfa96f6066,
+  "/payload/admin/finance/BillView#QuoteView": QuoteView_02d858ef7be7f13f7c68c0bfa96f6066,
   "/payload/admin/finance/ReceivablesView#ReceivablesView": ReceivablesView_08b6f230b734d5b5944cd0fbd098d019,
   "/payload/admin/finance/ReportView#ReportView": ReportView_a5c9e8edabb68681f0b8bc45a5fa86dd,
   "/payload/admin/finance/SearchView#SearchView": SearchView_e9b8787a45d2c9029d0372535bbcfe9d,

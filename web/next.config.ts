@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
   },
   // Genera los PDF de facturas y recibos: lee sus propios datos del disco, no se puede empaquetar
   serverExternalPackages: ["pdfkit"],
-  outputFileTracingIncludes: { "/api/**": ["./src/payload/finance/pdf/fuentes/*.ttf"] },
+  outputFileTracingIncludes: { "/api/**": ["./src/payload/finance/pdf/fuentes/*.ttf", "./src/payload/finance/pdf/logos/*.png"] },
   experimental: {
     // Sitio y panel tienen layouts raíz distintos: la 404 general va aparte
     globalNotFound: true,

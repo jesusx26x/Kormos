@@ -3,13 +3,13 @@
 import { toast } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { messageOf, postInvoice, postMovement } from "./client";
+import { messageOf, postBill, postMovement } from "./client";
 import styles from "./finance.module.css";
 
 const noSubscribe = () => () => {};
 const canShareFiles = () => typeof navigator !== "undefined" && Boolean(navigator.canShare?.({ files: [new File([""], "a.pdf", { type: "application/pdf" })] }));
 
-type Props = { url: string; name: string; email: string; send: { invoice: number } | { movement: number } };
+type Props = { url: string; name: string; email: string; send: { bill: "cotizaciones" | "facturas"; id: number } | { movement: number } };
 
 /** Abrir, descargar, compartir o enviar un PDF ya guardado: siempre el mismo archivo. */
 export function DocumentActions({ url, name, email, send }: Props) {
@@ -41,7 +41,7 @@ export function DocumentActions({ url, name, email, send }: Props) {
     });
   const mail = () =>
     run(async () => {
-      const { message } = "invoice" in send ? await postInvoice<{ message: string }>(`${send.invoice}/enviar`, { to }) : await postMovement<{ message: string }>(`${send.movement}/enviar-recibo`, { to });
+      const { message } = "bill" in send ? await postBill<{ message: string }>(send.bill, `${send.id}/enviar`, { to }) : await postMovement<{ message: string }>(`${send.movement}/enviar-recibo`, { to });
       toast.success(message);
       setMailing(false);
       router.refresh();

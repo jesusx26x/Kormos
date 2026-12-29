@@ -50,6 +50,18 @@ Se abren desde **Caja**, arriba en el menú. El registro empieza el **1 de enero
 - **Una empresa pagó algo de otra:** marca **Lo pagó otra empresa**. El gasto va a la empresa correcta y Caja muestra cuánto le debe a la otra. Cuando se lo devuelva, usa **Otro movimiento → Pago entre empresas**.
 - **El dinero de los propietarios** se registra como aporte o retiro. No cuenta como ingreso ni como gasto.
 
+### Enviar una cotización
+
+1. En el menú, **Cotizaciones** y **Nueva cotización**. Llena la empresa, el cliente y cada línea. Propone 7 días hábiles de vigencia; puedes cambiarla.
+2. Pulsa **Guardar y revisar**. Es un borrador: puedes ver cómo queda, editarlo o borrarlo.
+3. Pulsa **Emitir**. Recibe su número (COT-KOR-0001) y su PDF, para enviarlo por correo, compartirlo o imprimirlo.
+4. Cuando el cliente responda, márcala como **aprobada** o **rechazada**. Si pide cambios, pulsa **Cambiar**: sale otra versión y la anterior queda en el historial.
+5. Ya aprobada, pulsa **Facturar completa** o **Facturar una parte**. Los datos pasan solos a la factura, y el panel no deja facturar más de lo aprobado.
+
+El PDF usa la plantilla de cotización de cada empresa. El teléfono, el correo, el Instagram y la dirección salen de **Finanzas → Empresas**. En la nota, la vigencia, el anticipo y la entrega se escriben solos.
+
+Una cotización no cuenta como ingreso ni sale en los reportes de dinero.
+
 ### Cobrarle a un cliente
 
 **Antes de la primera factura**, en **Finanzas → Empresas**, completa los datos de cada empresa: teléfono, dirección, **Anticipo (%)** y **Cómo pagar**. Salen en sus documentos. Si un proyecto acordó otro anticipo, escríbelo en ese proyecto.
@@ -88,7 +100,7 @@ En el menú, **Reportes**. Escoge la empresa (o todas) y el periodo: día, seman
 
 ### Encontrar un movimiento o una factura
 
-En **Caja**, escribe en **Buscar movimientos y facturas** un cliente, un proveedor, un concepto, un número de recibo o el monto exacto.
+En **Caja**, escribe en **Buscar movimientos, cotizaciones y facturas** un cliente, un proveedor, un concepto, un número de recibo o el monto exacto.
 
 ## El inicio
 

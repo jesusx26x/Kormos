@@ -67,20 +67,21 @@ export async function session(req: PayloadRequest): Promise<Session> {
 }
 
 /** Aparta una ficha hasta terminar: la segunda persona espera y ve lo que hizo la primera. */
-export async function lockRow(req: PayloadRequest, table: "movimientos" | "facturas", id: number) {
+export async function lockRow(req: PayloadRequest, table: "movimientos" | "facturas" | "cotizaciones", id: number) {
   await (await session(req)).execute(sql`SELECT id FROM ${sql.identifier(table)} WHERE id = ${id} FOR UPDATE`);
 }
 
+const SERIES = { cotizacion: "COT", factura: "FAC", recibo: "REC" } as const;
 /**
  * El siguiente número de una empresa: KOR-0001, KOR-0002… Se toma dentro de la
  * misma operación: si algo falla, el número no se gasta y no quedan huecos.
  */
-export async function nextNumber(req: PayloadRequest, company: { id: number; prefix: string }, type: "factura" | "recibo"): Promise<string> {
+export async function nextNumber(req: PayloadRequest, company: { id: number; prefix: string }, type: keyof typeof SERIES): Promise<string> {
   const { rows } = await (await session(req)).execute(sql`
     INSERT INTO "numeraciones" ("company_id", "type", "last") VALUES (${company.id}, ${type}, 1)
     ON CONFLICT ("company_id", "type") DO UPDATE SET "last" = "numeraciones"."last" + 1, "updated_at" = now()
     RETURNING "last"`);
-  return `${type === "factura" ? "FAC" : "REC"}-${company.prefix}-${String(Number(rows[0].last)).padStart(4, "0")}`;
+  return `${SERIES[type]}-${company.prefix}-${String(Number(rows[0].last)).padStart(4, "0")}`;
 }
 
 export const requireFinance = (req: PayloadRequest) => {
@@ -94,7 +95,7 @@ export const reasonOf = (input: Input) => {
 };
 
 /** Registra una vez aunque la petición llegue dos (doble toque, o reintento tras quedarse sin señal). */
-export async function once<S extends "movimientos" | "facturas">(req: PayloadRequest, collection: S, input: Input, work: (key: string) => Promise<DataFromCollectionSlug<S>>): Promise<DataFromCollectionSlug<S>> {
+export async function once<S extends "movimientos" | "facturas" | "cotizaciones">(req: PayloadRequest, collection: S, input: Input, work: (key: string) => Promise<DataFromCollectionSlug<S>>): Promise<DataFromCollectionSlug<S>> {
   if (typeof input.clientKey !== "string" || !/^[\w-]{16,64}$/.test(input.clientKey)) throw financeError("Recarga la página e inténtalo de nuevo.");
   const key = `${req.user!.id}:${input.clientKey}`;
   const existing = async () => (await req.payload.find({ collection, where: { clientKey: { equals: key } }, limit: 1, depth: 0, overrideAccess: true })).docs[0] as DataFromCollectionSlug<S> | undefined;

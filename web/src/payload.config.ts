@@ -15,6 +15,7 @@ import { CodeAttempts } from "./payload/collections/CodeAttempts";
 import { Documents } from "./payload/collections/Documents";
 import { Accounts, ClientProjects, Clients, Companies, FinanceCategories, Suppliers } from "./payload/collections/finance/catalogs";
 import { Invoices, Numbering } from "./payload/collections/finance/Invoices";
+import { Quotes } from "./payload/collections/finance/Quotes";
 import { Ledger } from "./payload/collections/finance/Ledger";
 import { Movements } from "./payload/collections/finance/Movements";
 import { Files } from "./payload/collections/Files";
@@ -76,7 +77,8 @@ export default buildConfig({
         // Sin plantilla ni permiso por defecto: cada una comprueba quién entra (finance/Screen.tsx)
         finance: { Component: "/payload/admin/finance/FinanceHome#FinanceHome", path: "/finanzas", exact: true },
         financeRegister: { Component: "/payload/admin/finance/RegisterView#RegisterView", path: "/finanzas/registrar", exact: true },
-        financeInvoice: { Component: "/payload/admin/finance/InvoiceView#InvoiceView", path: "/finanzas/factura", exact: true },
+        financeInvoice: { Component: "/payload/admin/finance/BillView#InvoiceView", path: "/finanzas/factura", exact: true },
+        financeQuote: { Component: "/payload/admin/finance/BillView#QuoteView", path: "/finanzas/cotizacion", exact: true },
         financeReceivables: { Component: "/payload/admin/finance/ReceivablesView#ReceivablesView", path: "/finanzas/por-cobrar", exact: true },
         financeReports: { Component: "/payload/admin/finance/ReportView#ReportView", path: "/finanzas/reportes", exact: true },
         financeSearch: { Component: "/payload/admin/finance/SearchView#SearchView", path: "/finanzas/buscar", exact: true },
@@ -92,7 +94,7 @@ export default buildConfig({
       handler: async (req) => (canEditSite(req.user) ? Response.json(await getStorageUsage(req.payload)) : Response.json({}, { status: req.user ? 403 : 401 })),
     },
   ],
-  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Invoices, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Documents, Users, AuditLog, Backups, CodeAttempts],
+  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Quotes, Invoices, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Documents, Users, AuditLog, Backups, CodeAttempts],
   globals: [AracenaAreaPrices, AracenaFaq, ArpadProcess, BrandInfo, Promotion],
   i18n: {
     supportedLanguages: { es },

@@ -77,6 +77,7 @@ export const Companies = catalog({
         { name: "email", label: "Correo", type: "email", admin: { width: "50%" } },
       ],
     },
+    { name: "instagram", label: "Usuario de Instagram", type: "text", admin: { description: "Sin @. Sale en las cotizaciones, igual que el teléfono, el correo y la dirección." } },
     { name: "address", label: "Dirección", type: "textarea", admin: { rows: 2 } },
     {
       type: "row",

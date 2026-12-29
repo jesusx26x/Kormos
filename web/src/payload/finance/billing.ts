@@ -9,6 +9,7 @@ export type Bill = { lines: (LineInput & { amount: number })[]; subtotal: number
 
 /** Título del PDF. En el panel se llama «factura interna»; el documento no debe parecer un comprobante fiscal. */
 export const INVOICE_TITLE = "Nota de cobro";
+export const QUOTE_TITLE = "Cotización";
 /** Texto que lleva todo documento mientras el panel no emita comprobantes fiscales. */
 export const NOT_FISCAL = "Documento interno. No válido como comprobante fiscal.";
 
@@ -68,6 +69,25 @@ export function statusOf(invoice: { state: "borrador" | "emitida" | "anulada"; t
   if (invoice.paid >= invoice.total) return "pagada";
   if (invoice.dueDay && invoice.dueDay < today) return "vencida";
   return invoice.paid > 0 ? "parcial" : "pendiente";
+}
+
+export const QUOTE_STATUSES = {
+  borrador: { label: "Borrador", tone: "soon" },
+  pendiente: { label: "Esperando respuesta", tone: "order" },
+  vencida: { label: "Vencida", tone: "out" },
+  aprobada: { label: "Aprobada", tone: "ok" },
+  "en-parte": { label: "Facturada en parte", tone: "order" },
+  facturada: { label: "Facturada", tone: "ok" },
+  rechazada: { label: "Rechazada", tone: "out" },
+  anulada: { label: "Anulada", tone: "out" },
+} as const;
+export type QuoteState = "borrador" | "emitida" | "aprobada" | "rechazada" | "anulada";
+
+/** Igual que en las facturas: vencer y facturarse no se guardan, salen de la fecha y de sus facturas. */
+export function quoteStatusOf(quote: { state: QuoteState; total: number; billed: number; dueDay: string | null }, today: string): keyof typeof QUOTE_STATUSES {
+  if (quote.state === "emitida") return quote.dueDay && quote.dueDay < today ? "vencida" : "pendiente";
+  if (quote.state !== "aprobada" || quote.billed <= 0) return quote.state;
+  return quote.billed >= quote.total ? "facturada" : "en-parte";
 }
 
 /** Días entre dos días del calendario. */

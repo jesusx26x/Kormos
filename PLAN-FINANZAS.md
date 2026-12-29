@@ -176,6 +176,8 @@ Cada fase termina en algo que se puede usar y no empieza hasta que la anterior s
 
 **Fase 3, qué quedó hecho:** reportes por día, semana, mes, año o fechas libres, de una empresa o de todas, con gráfico, margen, categorías, proyectos, cuentas, por cobrar y deudas entre empresas; el mismo reporte en PDF y en Excel con cada movimiento; buscador de movimientos y facturas. La pantalla, el PDF y el Excel salen de un solo cálculo sobre el libro, y las pruebas comprueban que coinciden con los saldos. **Queda para más adelante:** la línea de cuentas por pagar (fase 5) y congelar los meses cerrados (fase 6); hasta entonces, corregir algo de un mes pasado cambia su reporte.
 
+**Fase 4, qué quedó hecho:** cotizaciones con borrador, vista previa, emisión con numeración propia de cada empresa, PDF con la plantilla que ya usaba cada empresa; copia, versiones nuevas y anulación; aprobada, rechazada o vencida; y conversión a una o varias facturas, sin pasar de lo aprobado ni emitiendo dos a la vez. La cotización y la factura comparten formulario, cálculos y PDF. **Queda para más adelante:** los impuestos (fase 7).
+
 **Dos decisiones de este orden:**
 - El proyecto, el NCF y el ITBIS se registran **desde la fase 1**, aunque sus reportes lleguen después. Así no hay que volver a digitar meses de gastos.
 - Hasta la fase 5, los reportes semanal y mensual saldrán sin la línea de cuentas por pagar.
