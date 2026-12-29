@@ -19,7 +19,7 @@ export function SearchForm({ value = "" }: { value?: string }) {
   return (
     <form className={styles.search} action="/admin/finanzas/buscar" role="search">
       <label className={styles.field}>
-        <span>Buscar movimientos, cotizaciones, facturas y cuentas por pagar</span>
+        <span className={shared.srOnly}>Buscar movimientos, cotizaciones, facturas y cuentas por pagar</span>
         <input type="search" name="q" required maxLength={100} defaultValue={value} placeholder="Cliente, proveedor, concepto, número o monto" />
       </label>
       <button type="submit" className={styles.secondary}>

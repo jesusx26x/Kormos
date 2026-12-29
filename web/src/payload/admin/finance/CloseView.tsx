@@ -9,6 +9,7 @@ import { accountLines } from "../../finance/reconcile";
 import { buildReport } from "../../finance/report";
 import { isDirection } from "../../roles";
 import shared from "../admin.module.css";
+import { CompanyTabs, financeEyebrow } from "./CompanyTabs";
 import { formatDateTime } from "../dates";
 import { CloseButton, ReopenButton } from "./CloseActions";
 import { Screen } from "./Screen";
@@ -41,20 +42,12 @@ async function ClosePage({ initPageResult, searchParams }: AdminViewServerProps)
     <>
       <header className={shared.dashHead}>
         <div>
-          <p className={shared.eyebrow}>Finanzas</p>
+          <p className={shared.eyebrow}>{financeEyebrow(company)}</p>
           <h1 className={shared.dashTitle}>Cierre de mes</h1>
           <p className={shared.dashLead}>Al cerrar un mes, sus movimientos ya no cambian y su reporte queda guardado en PDF.</p>
         </div>
       </header>
-      <nav className={styles.tabs} aria-label="Empresa">
-        {companies
-          .filter((c) => c.active || c.id === company.id)
-          .map((c) => (
-            <Link key={c.id} href={`/admin/finanzas/cierre?empresa=${c.id}`} aria-current={c.id === company.id ? "true" : undefined}>
-              {c.name}
-            </Link>
-          ))}
-      </nav>
+      <CompanyTabs companies={companies} current={company.id} href={(id) => `/admin/finanzas/cierre?empresa=${id}`} all={false} />
 
       <section className={shared.panel} aria-labelledby="siguiente">
         <h2 id="siguiente" className={shared.panelTitle}>

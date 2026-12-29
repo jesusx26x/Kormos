@@ -31,12 +31,13 @@ import { SupplierLink as SupplierLink_0eed67932a2c5fc4ffc7a66b029baa4e } from '.
 import { TwoStepCell as TwoStepCell_0aadab158ad40d9f738a3753fa24ab8b } from '../../../payload/admin/cells'
 import { TwoStepField as TwoStepField_6d7b092a6dca9309f6cd507d8e5e483c } from '../../../payload/admin/TwoStep'
 import { PromotionStatus as PromotionStatus_c6202a877d732d2b532b0cd02a8ed7f2 } from '../../../payload/admin/PromotionStatus'
+import { Nav as Nav_4c4f62c4eb1bb48171f8902617447ecd } from '../../../payload/admin/nav/Nav'
 import { TestBanner as TestBanner_fe32eb75d2e86cd142684d3b5ba68760 } from '../../../payload/admin/Brand'
 import { Icon as Icon_fe32eb75d2e86cd142684d3b5ba68760 } from '../../../payload/admin/Brand'
 import { Logo as Logo_fe32eb75d2e86cd142684d3b5ba68760 } from '../../../payload/admin/Brand'
-import { NavLinks as NavLinks_ef8ca872f2c67316a6cb015ed66864a6 } from '../../../payload/admin/finance/NavLinks'
 import { Dashboard as Dashboard_fc7b3c28f7af7a7ce2ddde1f00b6dd10 } from '../../../payload/admin/Dashboard'
 import { Login as Login_9d4d8a4e3852d338b4427a232ef4acfe } from '../../../payload/admin/Login'
+import { BrandHome as BrandHome_b882b2f282ecc889b2479c0ed71a7574 } from '../../../payload/admin/BrandHome'
 import { FinanceHome as FinanceHome_356cccd9090fb7769d6f3f111ffcdfe0 } from '../../../payload/admin/finance/FinanceHome'
 import { RegisterView as RegisterView_ee37b86042b1d2570d2c9535fe564788 } from '../../../payload/admin/finance/RegisterView'
 import { InvoiceView as InvoiceView_02d858ef7be7f13f7c68c0bfa96f6066 } from '../../../payload/admin/finance/BillView'
@@ -89,12 +90,13 @@ export const importMap = {
   "/payload/admin/cells#TwoStepCell": TwoStepCell_0aadab158ad40d9f738a3753fa24ab8b,
   "/payload/admin/TwoStep#TwoStepField": TwoStepField_6d7b092a6dca9309f6cd507d8e5e483c,
   "/payload/admin/PromotionStatus#PromotionStatus": PromotionStatus_c6202a877d732d2b532b0cd02a8ed7f2,
+  "/payload/admin/nav/Nav#Nav": Nav_4c4f62c4eb1bb48171f8902617447ecd,
   "/payload/admin/Brand#TestBanner": TestBanner_fe32eb75d2e86cd142684d3b5ba68760,
   "/payload/admin/Brand#Icon": Icon_fe32eb75d2e86cd142684d3b5ba68760,
   "/payload/admin/Brand#Logo": Logo_fe32eb75d2e86cd142684d3b5ba68760,
-  "/payload/admin/finance/NavLinks#NavLinks": NavLinks_ef8ca872f2c67316a6cb015ed66864a6,
   "/payload/admin/Dashboard#Dashboard": Dashboard_fc7b3c28f7af7a7ce2ddde1f00b6dd10,
   "/payload/admin/Login#Login": Login_9d4d8a4e3852d338b4427a232ef4acfe,
+  "/payload/admin/BrandHome#BrandHome": BrandHome_b882b2f282ecc889b2479c0ed71a7574,
   "/payload/admin/finance/FinanceHome#FinanceHome": FinanceHome_356cccd9090fb7769d6f3f111ffcdfe0,
   "/payload/admin/finance/RegisterView#RegisterView": RegisterView_ee37b86042b1d2570d2c9535fe564788,
   "/payload/admin/finance/BillView#InvoiceView": InvoiceView_02d858ef7be7f13f7c68c0bfa96f6066,

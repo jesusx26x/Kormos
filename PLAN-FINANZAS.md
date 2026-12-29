@@ -182,6 +182,8 @@ Cada fase termina en algo que se puede usar y no empieza hasta que la anterior s
 
 **Fase 6, qué quedó hecho:** conciliación de cada cuenta con el banco, cierre de mes por empresa y en orden, y un ZIP para el contador con los datos y los recibos. En un mes cerrado la base de datos no acepta ni una línea más: lo que se corrige o se anula después cuenta en el mes abierto. Se puede reabrir el último, con motivo. **Falta** que el contador revise los archivos de un mes real; el formato 606 y los demás de la DGII dependen de que las empresas tengan RNC (fase 7).
 
+**Rediseño del panel, qué quedó hecho:** el inicio reúne las cifras de las tres empresas y abre cada una por **Página web** o **Finanzas**; un menú propio a la izquierda separa las dos partes y pliega las funciones; la empresa escogida se conserva en listas y formularios. La auditoría y las decisiones están en `DISENO-PANEL.md`.
+
 **Una decisión de este orden:**
 - El proyecto, el NCF y el ITBIS se registran **desde la fase 1**, aunque sus reportes lleguen después. Así no hay que volver a digitar meses de gastos.
 

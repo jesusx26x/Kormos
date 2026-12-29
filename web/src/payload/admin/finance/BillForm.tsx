@@ -32,6 +32,8 @@ type Props = {
   mode: "nueva" | "editar" | "copiar" | "corregir";
   initial?: BillInitial;
   today: string;
+  /** La empresa en la que se estaba trabajando */
+  company: number | null;
   companies: { id: number; name: string; depositPercent: number | null }[];
   /** Hasta cuándo vale una cotización si nadie escribe otra fecha */
   validUntil: string;
@@ -45,12 +47,12 @@ const emptyRow = (key: number): Row => ({ key, description: "", quantity: "1", p
 /** "2.5" → 2.5. Se escribe con punto, igual que los montos. */
 const parseNumber = (text: string) => (/^\d+(\.\d+)?$/.test(text.trim().replaceAll(",", "")) ? Number(text.trim().replaceAll(",", "")) : NaN);
 
-export function BillForm({ kind, quote, mode, initial, today, validUntil, companies, clients, projects }: Props) {
+export function BillForm({ kind, quote, mode, initial, today, validUntil, company: inUse, companies, clients, projects }: Props) {
   const router = useRouter();
   const isQuote = kind === "cotizaciones";
   const [key] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : ""));
   const nextKey = useRef((initial?.lines.length ?? 1) + 1);
-  const [company, setCompany] = useState(initial ? str(initial.company) : companies.length === 1 ? str(companies[0].id) : "");
+  const [company, setCompany] = useState(initial ? str(initial.company) : companies.length === 1 ? str(companies[0].id) : str(inUse));
   const [project, setProject] = useState(str(initial?.project));
   const [client, setClient] = useState(initial?.client ?? "");
   const [concept, setConcept] = useState(initial?.concept ?? "");

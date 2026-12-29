@@ -36,9 +36,9 @@ En **Ajustes → Bitácora**, Dirección ve quién entró y qué usuario o permi
 
 ## Finanzas
 
-Se abren desde **Caja**, arriba en el menú. El registro empieza el **1 de enero de 2027**, desde cero; antes de esa fecha solo se preparan las listas.
+Están en el menú de la izquierda: escoge la empresa y pulsa **Finanzas**. El registro empieza el **1 de enero de 2027**, desde cero; antes de esa fecha solo se preparan las listas.
 
-**Antes de empezar**, en el menú **Finanzas**: agrega las **cuentas** desde donde entra y sale el dinero (también la caja chica, cuando la haya) y los **proyectos** de cada empresa. Los clientes y proveedores nuevos se pueden escribir al registrar: su ficha se crea sola.
+**Antes de empezar**, en **Finanzas**: agrega las **cuentas** desde donde entra y sale el dinero (también la caja chica, cuando la haya) y los **proyectos** de cada empresa. Los clientes y proveedores nuevos se pueden escribir al registrar: su ficha se crea sola.
 
 ### Registrar un gasto
 
@@ -47,12 +47,12 @@ Se abren desde **Caja**, arriba en el menú. El registro empieza el **1 de enero
 3. **Guardar y aprobar**, o **Guardar por aprobar** si prefieres que otra persona lo revise.
 
 - **Un gasto para varias empresas o proyectos:** pulsa **Repartir** y pon los montos, los porcentajes o **Partes iguales**. Se cuenta una sola vez.
-- **Una empresa pagó algo de otra:** marca **Lo pagó otra empresa**. El gasto va a la empresa correcta y Caja muestra cuánto le debe a la otra. Cuando se lo devuelva, usa **Otro movimiento → Pago entre empresas**.
+- **Una empresa pagó algo de otra:** marca **Lo pagó otra empresa**. El gasto va a la empresa correcta y el **Resumen** muestra cuánto le debe a la otra. Cuando se lo devuelva, usa **Otro movimiento → Pago entre empresas**.
 - **El dinero de los propietarios** se registra como aporte o retiro. No cuenta como ingreso ni como gasto.
 
 ### Enviar una cotización
 
-1. En el menú, **Cotizaciones** y **Nueva cotización**. Llena la empresa, el cliente y cada línea. Propone 7 días hábiles de vigencia; puedes cambiarla.
+1. En **Finanzas → Ventas y cobros → Cotizaciones**, pulsa **Nueva cotización**. Llena la empresa, el cliente y cada línea. Propone 7 días hábiles de vigencia; puedes cambiarla.
 2. Pulsa **Guardar y revisar**. Es un borrador: puedes ver cómo queda, editarlo o borrarlo.
 3. Pulsa **Emitir**. Recibe su número (COT-KOR-0001) y su PDF, para enviarlo por correo, compartirlo o imprimirlo.
 4. Cuando el cliente responda, márcala como **aprobada** o **rechazada**. Si pide cambios, pulsa **Cambiar**: sale otra versión y la anterior queda en el historial.
@@ -93,23 +93,24 @@ Abre **Proyectos**: muestra lo cobrado, el costo y el resultado de cada uno. Al 
 
 Escribe en su ficha el **precio acordado** y el **presupuesto de gastos**, en pesos. Con eso el panel calcula la ganancia esperada y te avisa.
 
-**Avisos**, en Caja, aparece solo cuando hay algo que atender: cuentas o facturas vencidas, pagos que vencen en 7 días o menos y proyectos que ya usaron el 90 % de su presupuesto, se pasaron o cuestan más que su precio.
+**Por atender**, en el Resumen, aparece solo cuando hay algo que atender: cuentas o facturas vencidas, pagos que vencen en 7 días o menos y proyectos que ya usaron el 90 % de su presupuesto, se pasaron o cuestan más que su precio.
 
 ### Si hay un error
 
 Nada se borra. Abre el movimiento y pulsa **Corregir** (se anula el anterior y se guarda el nuevo en su lugar) o **Anular**. Los dos piden el motivo y guardan quién lo hizo y cuándo.
 
-### Qué muestra Caja
+### Qué muestra el Resumen
 
 - **Balance:** lo que ha entrado menos lo que ha salido según lo registrado aquí. No es el saldo del banco.
 - **Resultado del mes:** lo cobrado menos lo gastado, sin aportes ni retiros.
-- Los gastos por aprobar, lo que se deben las empresas y los gastos por categoría. Arriba escoges una empresa o todas.
+- **Por atender, por cobrar y por pagar**, y los movimientos del mes.
+- Al final, plegados: en qué se gastó y lo que una empresa le debe a otra.
 
 Los gastos por aprobar ya cuentan en el balance, porque el dinero ya salió.
 
 ### Ver y descargar reportes
 
-En el menú, **Reportes**. Escoge la empresa (o todas) y el periodo: día, semana, mes, año u otras fechas. La semana va de lunes a domingo.
+En **Finanzas → Reportes**. Escoge la empresa (o todas) y el periodo: día, semana, mes, año u otras fechas. La semana va de lunes a domingo.
 
 - Muestra ingresos, gastos, resultado y margen, el gráfico, las categorías, los proyectos, las cuentas, lo pendiente de cobro y de pago, y lo que se deben las empresas.
 - **Abrir en PDF** sirve para leer, imprimir o enviar. **Descargar en Excel** trae además cada movimiento en su fila, para filtrar y sumar.
@@ -118,7 +119,7 @@ En el menú, **Reportes**. Escoge la empresa (o todas) y el periodo: día, seman
 
 ### Conciliar con el banco
 
-En el menú, **Conciliar**. Escoge la cuenta y el mes, abre el estado de cuenta y marca cada movimiento que encuentres en él. No cambia ningún monto.
+En **Finanzas → Banco y cierre → Conciliar**. Escoge la cuenta y el mes, abre el estado de cuenta y marca cada movimiento que encuentres en él. No cambia ningún monto.
 
 - Lo que quede sin marcar no apareció en el banco: revisa la fecha, la cuenta y el monto.
 - Si algo está en el banco y no en el panel, regístralo. Los movimientos personales no se registran.
@@ -126,7 +127,7 @@ En el menú, **Conciliar**. Escoge la cuenta y el mes, abre el estado de cuenta 
 
 ### Cerrar un mes
 
-En el menú, **Cierre de mes**. Cada empresa cierra los suyos, en orden y cuando el mes terminó. Lo hace un propietario.
+En **Finanzas → Banco y cierre → Cierre de mes**. Cada empresa cierra los suyos, en orden y cuando el mes terminó. Lo hace un propietario.
 
 1. Revisa los avisos: los gastos por aprobar hay que resolverlos; los recibos que faltan y lo que no se ha conciliado no impiden cerrar.
 2. Pulsa **Cerrar**. El reporte queda guardado en PDF y en ese mes ya no entra nada.
@@ -139,23 +140,31 @@ En **Cierre de mes** (o en **Reportes**, con una empresa y un mes escogidos), pu
 
 ### Encontrar un movimiento o una factura
 
-En **Caja**, escribe en **Buscar movimientos, cotizaciones, facturas y cuentas por pagar** un cliente, un proveedor, un concepto, un número de recibo o el monto exacto.
+En el **Resumen**, pulsa **Buscar** (debajo de los movimientos) y escribe un cliente, un proveedor, un concepto, un número de recibo o el monto exacto.
 
 ## El inicio
 
 Es lo primero que ves al entrar:
 
-- **Accesos rápidos:** Agregar pieza, Agregar proyecto, Agregar paquete y Subir fotos.
-- **Una tarjeta por marca** con sus cifras. Pulsa cualquier cifra para ver esa lista (por ejemplo, "Agotadas").
-- **Qué falta en las piezas:** cada pieza a la que le falta algo (medidas, materiales, archivos de descarga…). Púlsala para completarla.
-- **Últimos cambios:** lo último que se guardó.
-- **Ver el sitio:** abre el sitio público en otra pestaña.
+- **Arriba, las tres empresas juntas:** el balance, el resultado del mes, los ingresos, los gastos, lo que está por cobrar y lo que está por pagar. Debajo de cada cifra está la del mes anterior. Púlsala para ver el detalle. Solo lo ve quien maneja las finanzas; quien edita el sitio ve lo que hay publicado.
+- **Una puerta por empresa,** con dos caminos: **Página web** (lo que se ve en el sitio) y **Finanzas** (su dinero).
+- **Necesita tu atención:** aparece solo si hay algo que hacer, como un gasto por aprobar, una cuenta vencida o un respaldo atrasado.
 
-El menú completo está en el botón de las tres rayas, arriba a la izquierda.
+## El menú de la izquierda
+
+En una computadora está siempre a la vista. En el teléfono o la tableta se abre con el botón de las tres rayas, arriba a la izquierda.
+
+1. **Escoge la empresa** en los tres monogramas. El menú toma su color: así siempre sabes en cuál estás.
+2. **Escoge la parte:** Página web o Finanzas.
+3. **Escoge la función.** Las que se parecen están agrupadas (por ejemplo, **Ventas y cobros**): pulsa el grupo para abrirlo.
+
+La empresa se conserva al pasar de una pantalla a otra, y los formularios nuevos se abren con ella ya escogida. Revísala antes de guardar. **Finanzas de las tres** suma todas las empresas.
+
+En **Página web** hay una pantalla con todas las funciones de la marca y, en Kormós, **Qué falta en las piezas**. Los usuarios, el historial y los respaldos están abajo, en **Ajustes**.
 
 ## Agregar una pieza de Kormós
 
-1. En el inicio, pulsa **Agregar pieza**.
+1. En el inicio entra a Kormós, **Página web**, y pulsa **Agregar pieza**.
 2. Llena las pestañas de arriba, de izquierda a derecha:
    - **Pieza:** nombre, código (por ejemplo, KR-MN-05), categoría, una frase de resumen y la descripción.
    - **Fotos y acabados:** sube las fotos arrastrándolas al recuadro. La primera es la principal. Si la pieza se ofrece en varias maderas o telas, agrégalas en "Acabados disponibles" y, si tienes, sube las fotos de cada acabado.
@@ -184,9 +193,9 @@ En las listas, mantén pulsados los seis puntitos de la izquierda y arrastra la 
 
 ## Proyectos, servicios, equipo y testimonios
 
-Todo está en el menú, en "Arpad y Aracena":
+Están en la **Página web** de cada marca:
 
-- **Proyectos:** escoge si es de Arpad o de Aracena, ponle título, foto de portada y galería. Si tienes fotos del antes y el después, agrégalas: el visitante desliza para compararlas.
+- **Proyectos:** se abre con la marca en la que estás; ponle título, foto de portada y galería. Si tienes fotos del antes y el después, agrégalas: el visitante desliza para compararlas.
 - **Servicios:** el resumen sale en el inicio de Arpad y el detalle en la página de servicios.
 - **Equipo:** nombre, cargo y foto. Publica nombres y fotos solo con permiso de la persona.
 - **Testimonios:** solo testimonios reales y con permiso del cliente. Si no hay ninguno, la sección no aparece.
@@ -203,26 +212,26 @@ En **Ajustes → Promoción de lanzamiento** se activa o se apaga la promoción,
 
 - Mientras está activa y quedan cupos, la portada de Kormós muestra el aviso con los cupos que quedan, y el pie de las páginas de Kormós invita a suscribirse.
 - Las primeras personas que **confirman** su suscripción reciben por correo un cupón con su número (por ejemplo, "Cupón 3 de 10") y un código de verificación.
-- Para usarlo, el cliente envía la captura del cupón por WhatsApp junto con su pedido. Compruébalo en **Contactos → Suscriptores**: busca su correo y mira que el número y el código coincidan con la captura.
+- Para usarlo, el cliente envía la captura del cupón por WhatsApp junto con su pedido. Compruébalo en **Página web → Para las tres marcas → Suscriptores**: busca su correo y mira que el número y el código coincidan con la captura.
 - Al entregarse el último cupón, el aviso desaparece solo del sitio.
 
 ## Datos de cada marca
 
-En **Ajustes → Datos de las marcas** están la frase, la presentación, el Instagram y el correo de cada marca.
+En **Página web → Para las tres marcas → Datos y portada** están la frase, la presentación, el Instagram y el correo de cada marca.
 
 ## Cambiar las fotos de la portada
 
-Las fotos que pasan en la portada del sitio, y arriba en el inicio de cada marca, se cambian en **Ajustes → Datos de las marcas**, en la pestaña de cada marca, campo **Fotos de portada**:
+Las fotos que pasan en la portada del sitio, y arriba en el inicio de cada marca, se cambian en **Página web → Para las tres marcas → Datos y portada**, en la pestaña de cada marca, campo **Fotos de portada**:
 
 1. Pulsa **Elegir de los existentes** para usar fotos que ya están en la biblioteca, o **Agregar** para subir una nueva.
 2. Usa de 2 a 6 fotos horizontales y grandes (mínimo 2400 px de ancho). Arrástralas para cambiar el orden.
 3. Pulsa **Guardar**. La portada cambia en la siguiente visita.
 
-La animación (zoom lento y paso de una foto a otra) se aplica sola a cualquier foto. Para que no se corte lo importante, sobre todo en el celular, abre la foto en **Biblioteca → Fotos** y pulsa sobre la imagen en el punto que debe verse siempre (el punto de enfoque); guarda la foto. Si dejas el campo vacío, se usan las fotos de partida. El WhatsApp es el mismo para las tres (849-472-2473).
+La animación (zoom lento y paso de una foto a otra) se aplica sola a cualquier foto. Para que no se corte lo importante, sobre todo en el celular, abre la foto en **Página web → Para las tres marcas → Fotos** y pulsa sobre la imagen en el punto que debe verse siempre (el punto de enfoque); guarda la foto. Si dejas el campo vacío, se usan las fotos de partida. El WhatsApp es el mismo para las tres (849-472-2473).
 
 ## Suscriptores y avisos por correo
 
-- En el pie de cada página del sitio, la gente deja su correo para recibir novedades. Esos correos aparecen en **Contactos → Suscriptores**. En el inicio del panel ves cuántos están activos.
+- En el pie de cada página del sitio, la gente deja su correo para recibir novedades. Esos correos aparecen en **Página web → Para las tres marcas → Suscriptores**.
 - **Doble confirmación:** al suscribirse, la persona recibe un correo con el botón "Confirmar mi suscripción". Mientras no lo pulse aparece **Por confirmar** y no recibe avisos. Así nadie recibe correos porque otra persona escribió su dirección.
 - **Descargar la lista (Excel):** botón encima de la tabla.
 - **Avisar de una pieza o un proyecto nuevo:** en la ficha, columna derecha, pulsa **Avisar ahora**. Se manda un correo con la foto y el enlace a cada suscriptor activo. Se envía una sola vez por ficha, y la ficha tiene que estar visible y guardada.

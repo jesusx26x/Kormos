@@ -91,30 +91,6 @@
   color: var(--theme-elevation-600);
 }
 
-/* ==================== Menú ==================== */
-.nav {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  margin: 0 0 16px;
-  padding: 0 0 16px;
-  border-bottom: 1px solid var(--theme-elevation-100);
-  list-style: none;
-}
-.nav a {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  color: var(--theme-text);
-  font-weight: 500;
-  text-decoration: none;
-}
-.nav a:hover,
-.nav a[aria-current] {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
 /* ==================== Registrar ==================== */
 .register {
   display: flex;
@@ -488,6 +464,57 @@
   border-color: var(--theme-elevation-900);
   background: var(--theme-elevation-900);
   color: var(--theme-elevation-0);
+}
+
+/* En una computadora la empresa se cambia en el menú de la izquierda */
+@media (min-width: 1200px) {
+  .tabs[data-in-menu] {
+    display: none;
+  }
+}
+/* En el teléfono, una sola fila que se desliza, con la empresa actual primero */
+@media (max-width: 768px) {
+  .tabs[data-in-menu] {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--gutter-h) * -1);
+    padding-inline: var(--gutter-h);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs[data-in-menu] a {
+    flex: none;
+  }
+  .tabs[data-in-menu] a[aria-current] {
+    order: -1;
+  }
+}
+
+.duo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+.duo a {
+  display: grid;
+  gap: 4px;
+  padding: 20px 24px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 14px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  text-decoration: none;
+}
+.duo a:hover {
+  border-color: var(--theme-elevation-500);
+}
+.duo strong {
+  font-size: 1.5rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.duo small {
+  color: var(--theme-elevation-600);
+  font-size: 0.9rem;
 }
 
 .balance {

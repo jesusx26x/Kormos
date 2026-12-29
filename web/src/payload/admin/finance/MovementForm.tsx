@@ -11,6 +11,8 @@ import styles from "./finance.module.css";
 type Option = { id: number; name: string };
 export type FormOptions = {
   companies: Option[];
+  /** La empresa en la que se estaba trabajando */
+  company: number | null;
   accounts: (Option & { currency: Currency })[];
   categories: Option[];
   projects: (Option & { company: number })[];
@@ -96,7 +98,7 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, pen
   const [amount, setAmount] = useState(initial ? formatAmount(initial.amount) : requested ? formatAmount(requested.suggested) : "");
   const [concept, setConcept] = useState(initial?.concept ?? requested?.concept ?? "");
   const [date, setDate] = useState(initial?.date ?? today);
-  const [company, setCompany] = useState(initial ? str(initial.splits.length === 1 ? initial.splits[0].company : initial.company) : requested ? String(requested.company) : known(options.companies, last.company));
+  const [company, setCompany] = useState(initial ? str(initial.splits.length === 1 ? initial.splits[0].company : initial.company) : requested ? String(requested.company) : str(options.company) || known(options.companies, last.company));
   const [project, setProject] = useState(initial?.splits.length === 1 ? str(initial.splits[0].project) : "");
   const [category, setCategory] = useState(str(initial ? initial.category : requested?.category));
   const [account, setAccount] = useState(initial ? str(initial.account) : known(options.accounts, last.account));

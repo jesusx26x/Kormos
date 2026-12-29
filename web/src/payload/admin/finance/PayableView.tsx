@@ -4,6 +4,7 @@ import { dbToDay, financeStart, today } from "../../finance/days";
 import { idOf } from "../../finance/input";
 import { payables } from "../../finance/queries";
 import shared from "../admin.module.css";
+import { companyInUse } from "../nav/menu";
 import { PayableForm, type PayableInitial } from "./PayableForm";
 import { Screen } from "./Screen";
 import styles from "./finance.module.css";
@@ -71,7 +72,7 @@ async function Payable({ initPageResult, searchParams }: AdminViewServerProps) {
           projects={projects.map((p) => ({ id: p.id, name: p.name, company: idOf(p.company)! }))}
           categories={categories.map((c) => ({ id: c.id, name: c.name }))}
           suppliers={suppliers.map((s) => s.name)}
-          requested={{ company: idOf(project?.company), project: project?.id ?? null, supplier: suppliers.find((s) => String(s.id) === query.proveedor)?.name ?? "" }}
+          requested={{ company: idOf(project?.company) ?? companyInUse(companies, initPageResult.req.headers), project: project?.id ?? null, supplier: suppliers.find((s) => String(s.id) === query.proveedor)?.name ?? "" }}
           initial={initial}
         />
       )}

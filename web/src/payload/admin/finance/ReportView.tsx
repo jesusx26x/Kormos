@@ -6,6 +6,7 @@ import { lastDay, neighbor, PERIODS, periodFrom, periodQuery, periodTitle, type 
 import { pendingByCurrency } from "../../finance/queries";
 import { buildReport, reportFileName } from "../../finance/report";
 import shared from "../admin.module.css";
+import { CompanyTabs, financeEyebrow } from "./CompanyTabs";
 import { ColumnChart } from "./ColumnChart";
 import { Screen } from "./Screen";
 import styles from "./finance.module.css";
@@ -41,7 +42,7 @@ async function ReportPage({ initPageResult, searchParams }: AdminViewServerProps
     <>
       <header className={shared.dashHead}>
         <div>
-          <p className={shared.eyebrow}>Finanzas</p>
+          <p className={shared.eyebrow}>{financeEyebrow(company)}</p>
           <h1 className={shared.dashTitle}>Reportes</h1>
         </div>
         <nav className={styles.register} aria-label="Descargar">
@@ -60,13 +61,7 @@ async function ReportPage({ initPageResult, searchParams }: AdminViewServerProps
       </header>
 
       <div className={styles.filters}>
-        <nav className={styles.tabs} aria-label="Empresa">
-          {[{ id: null, name: "Todas" }, ...companies.filter((c) => c.active || c.id === company?.id)].map((c) => (
-            <Link key={c.id ?? "todas"} href={link(period, c.id)} aria-current={(company?.id ?? null) === c.id ? "true" : undefined}>
-              {c.name}
-            </Link>
-          ))}
-        </nav>
+        <CompanyTabs companies={companies} current={company?.id ?? null} href={(id) => link(period, id)} />
         <nav className={styles.monthNav} aria-label="Periodo">
           {(Object.keys(PERIODS) as PeriodKind[]).map((k) => (
             <Link key={k} href={as(k)} aria-current={k === period.kind ? "true" : undefined}>

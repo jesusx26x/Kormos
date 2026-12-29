@@ -6,6 +6,7 @@ import { dayToDb, formatDay, today } from "../../finance/days";
 import { formatMoney } from "../../finance/money";
 import { payables, pendingByCurrency, receivables, type Payable, type Receivable } from "../../finance/queries";
 import shared from "../admin.module.css";
+import { CompanyTabs, financeEyebrow } from "./CompanyTabs";
 import { InvoiceLinks } from "./InvoicesToolbar";
 import { PayableLinks } from "./PayablesToolbar";
 import { Screen } from "./Screen";
@@ -71,18 +72,12 @@ async function PendingPage({ initPageResult, searchParams }: AdminViewServerProp
     <>
       <header className={shared.dashHead}>
         <div>
-          <p className={shared.eyebrow}>Finanzas</p>
+          <p className={shared.eyebrow}>{financeEyebrow(company)}</p>
           <h1 className={shared.dashTitle}>{side.title}</h1>
         </div>
         {side.links}
       </header>
-      <nav className={styles.tabs} aria-label="Empresa">
-        {[{ id: null, name: "Todas" }, ...companies.filter((c) => c.active || c.id === company?.id)].map((c) => (
-          <Link key={c.id ?? "todas"} href={link({ empresa: c.id })} aria-current={(company?.id ?? null) === c.id ? "true" : undefined}>
-            {c.name}
-          </Link>
-        ))}
-      </nav>
+      <CompanyTabs companies={companies} current={company?.id ?? null} href={(id) => link({ empresa: id })} />
       <dl className={styles.figures}>
         <div>
           <dt>{side.pending}</dt>
