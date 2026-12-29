@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getBrand } from "@/data/studio";
-import { heroPics, otherBrands, type BrandSlug } from "@/lib/brands";
+import { heroPics, otherBrands, type Brand, type BrandSlug } from "@/lib/brands";
 import { whatsappUrl } from "@/lib/whatsapp";
+import { BrandCta } from "../BrandCta";
 import { IconArrow, IconWhatsApp } from "../Icons";
 import { Logo } from "../Logo";
 import { Reveal } from "../Reveal";
@@ -47,32 +48,41 @@ export async function GroupBand({ slug }: { slug: BrandSlug }) {
   );
 }
 
-/** Cierre con llamada a la acción por WhatsApp. */
+/**
+ * Cierre de página. En la portada de cada marca repite su botón principal (`cta`);
+ * en las demás lleva a WhatsApp con un mensaje sobre lo que se estaba viendo.
+ */
 export function ContactBand({
   slug,
   title,
   text,
+  cta,
   label,
   message,
 }: {
   slug: BrandSlug;
   title: string;
   text: string;
-  label: string;
+  cta?: Brand;
+  label?: string;
   /** Mensaje de WhatsApp ya escrito (p. ej. el proyecto que se estaba viendo), por párrafos */
   message?: string | string[];
 }) {
   return (
-    <section id="contacto" className={`section ${styles.contact}`} aria-labelledby="contacto-titulo">
+    <section id="contacto" data-wa-hide={cta?.cta.href ? undefined : ""} className={`section ${styles.contact}`} aria-labelledby="contacto-titulo">
       <Reveal className={`container ${styles.contactInner}`}>
         <p className="eyebrow">Contacto</p>
         <h2 id="contacto-titulo" className={`display ${styles.contactTitle}`}>
           {title}
         </h2>
         <p className={`lead ${styles.contactText}`}>{text}</p>
-        <a className="btn" href={whatsappUrl(slug, ...(Array.isArray(message) ? message : [message]))} target="_blank" rel="noopener noreferrer">
-          <IconWhatsApp size={16} /> {label}
-        </a>
+        {cta ? (
+          <BrandCta brand={cta} />
+        ) : (
+          <a className="btn" href={whatsappUrl(slug, ...(Array.isArray(message) ? message : [message]))} target="_blank" rel="noopener noreferrer">
+            <IconWhatsApp size={16} /> {label}
+          </a>
+        )}
       </Reveal>
     </section>
   );

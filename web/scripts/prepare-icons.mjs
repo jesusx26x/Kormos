@@ -1,6 +1,7 @@
 // Iconos de pestaña y de pantalla de inicio (Next: icon.png / apple-icon.png por segmento)
 // - app/: las tres marcas juntas sobre fondo neutro (portada, sin jerarquía)
-// - app/<marca>/: monograma en blanco sobre el color de la marca
+// - app/(site)/<marca>/: monograma en blanco sobre el color de la marca
+// - favicon.ico, para quien pide esa dirección a ciegas, y los iconos del manifiesto
 //
 // Uso: node scripts/prepare-icons.mjs
 import fs from "node:fs/promises";
@@ -38,9 +39,9 @@ async function icon(out, size, bg, marks, radius) {
 
 const SETS = [
   ["", "#17130f", ["aracenaMonogram", "arpadMonogram", "kormosMonogram"]],
-  ["arpad", "#062045", ["arpadMonogram"]],
-  ["kormos", "#463d34", ["kormosMonogram"]],
-  ["aracena", "#3a4a3d", ["aracenaMonogram"]],
+  ["(site)/arpad", "#062045", ["arpadMonogram"]],
+  ["(site)/kormos", "#463d34", ["kormosMonogram"]],
+  ["(site)/aracena", "#3a4a3d", ["aracenaMonogram"]],
 ];
 
 for (const [dir, bg, marks] of SETS) {
@@ -49,4 +50,26 @@ for (const [dir, bg, marks] of SETS) {
   await icon(path.join(base, "apple-icon.png"), 180, bg, marks, 0);
   console.log(`${dir || "(raíz)"}: icon.png + apple-icon.png`);
 }
-await fs.rm(path.join(APP, "favicon.ico"), { force: true });
+
+const [, groupBg, groupMarks] = SETS[0];
+for (const size of [192, 512]) await icon(path.join(ROOT, "public", "brand", `icono-${size}.png`), size, groupBg, groupMarks, 0);
+
+// Un .ico es una lista de tamaños con cada PNG detrás
+const sizes = [16, 32, 48];
+const pngs = await Promise.all(sizes.map((s) => sharp(path.join(APP, "icon.png")).resize(s, s).png().toBuffer()));
+const header = Buffer.alloc(6 + 16 * sizes.length);
+header.writeUInt16LE(1, 2);
+header.writeUInt16LE(sizes.length, 4);
+let offset = header.length;
+sizes.forEach((size, i) => {
+  const at = 6 + 16 * i;
+  header.writeUInt8(size, at);
+  header.writeUInt8(size, at + 1);
+  header.writeUInt16LE(1, at + 4);
+  header.writeUInt16LE(32, at + 6);
+  header.writeUInt32LE(pngs[i].length, at + 8);
+  header.writeUInt32LE(offset, at + 12);
+  offset += pngs[i].length;
+});
+await fs.writeFile(path.join(APP, "favicon.ico"), Buffer.concat([header, ...pngs]));
+console.log("favicon.ico + iconos del manifiesto");

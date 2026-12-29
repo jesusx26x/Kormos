@@ -1,7 +1,7 @@
 import { BackFloat } from "@/components/BackFloat";
 import { JsonLd } from "@/components/JsonLd";
 import { waBlock } from "@/lib/whatsapp";
-import { breadcrumbJsonLd, pageMeta, SITE_URL } from "@/lib/seo";
+import { breadcrumbJsonLd, describe, NOT_FOUND_META, pageMeta, SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,8 +26,15 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/kormos/catalogo/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const p = await getProduct(slug);
-  if (!p) return {};
-  return pageMeta({ title: `${p.name} · ${p.category.name} · Kormós`, description: p.summary, path: `/kormos/catalogo/${p.slug}`, brand: "kormos", image: p.images[0].og ?? undefined });
+  if (!p) return NOT_FOUND_META;
+  const dims = dimensionsLabel(p);
+  return pageMeta({
+    title: `${p.name} · ${p.category.name} · Kormós`,
+    description: describe(p.summary, "Mobiliario de madera a medida de Kormós, en República Dominicana", dims && `Medidas: ${dims}`, p.materials[0] && `${p.materials[0].label}: ${p.materials[0].value}`),
+    path: `/kormos/catalogo/${p.slug}`,
+    brand: "kormos",
+    image: p.images[0].og ?? undefined,
+  });
 }
 
 export default function KormosProducto({ params }: PageProps<"/kormos/catalogo/[slug]">) {
@@ -56,7 +63,7 @@ async function Producto({ params }: { params: Promise<{ slug: string }> }) {
           name: p.name,
           sku: p.code,
           description: p.description.join(" "),
-          image: p.images.map((m) => `${SITE_URL}${m.src}`),
+          image: p.images.map((m) => new URL(m.src, SITE_URL).href),
           brand: { "@type": "Brand", name: "Kormós" },
           category: p.category.name,
           material: p.materials.map((m) => `${m.label}: ${m.value}`).join("; "),

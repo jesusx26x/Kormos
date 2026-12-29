@@ -31,7 +31,7 @@ export async function PromoBand() {
               Quedan <strong>{promo.remaining}</strong> de {promo.slots} cupos
             </p>
           </div>
-          <SubscribeForm brand="kormos" label="Reserva tu cupón" hint="Escribe tu correo y confirma desde el mensaje que te enviamos." />
+          <SubscribeForm coupon brand="kormos" label="Reserva tu cupón" hint="Escribe tu correo y confirma desde el mensaje que te enviamos." />
           {promo.terms ? <p className={styles.promoTerms}>{promo.terms}</p> : null}
         </Reveal>
       </div>

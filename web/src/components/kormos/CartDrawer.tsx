@@ -4,7 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cart, cartDrawer, useCart, useCartDrawer } from "@/lib/cart";
-import { waBlock, WHATSAPP_MAX_LENGTH, whatsappText, whatsappUrl } from "@/lib/whatsapp";
+import { openWhatsApp } from "@/lib/analytics";
+import { ORDER_TERMS_PATH } from "@/lib/legal";
+import { NOTE_MAX_LENGTH, quoteMessage } from "@/lib/quote";
+import { SITE_URL } from "@/lib/seo";
+import { whatsappUrl } from "@/lib/whatsapp";
+import { Consent, CONSENT_MESSAGES } from "../forms/Consent";
+import { SentNotice } from "../forms/SentNotice";
+import { useFormCheck } from "../forms/useFormCheck";
 import { IconClose, IconMinus, IconPlus, IconWhatsApp } from "../Icons";
 import type { CartProductInfo } from "./catalogData";
 import styles from "./Kormos.module.css";
@@ -19,7 +26,10 @@ export function CartDrawer({ products }: { products: CartProductInfo[] }) {
   const items = useCart();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const [closing, setClosing] = useState(false);
+  const [sent, setSent] = useState<{ url: string; items: typeof items } | null>(null);
+  const form = useFormCheck(CONSENT_MESSAGES);
   const id = useId();
   const bySlug = useMemo(() => new Map(products.map((p) => [p.slug, p])), [products]);
 
@@ -76,38 +86,30 @@ export function CartDrawer({ products }: { products: CartProductInfo[] }) {
     };
   }, []);
 
-  function quoteUrl(form: HTMLFormElement | null) {
-    const data = form ? new FormData(form) : null;
-    const nombre = String(data?.get("nombre") ?? "").trim();
-    const nota = String(data?.get("nota") ?? "").trim();
-    const total = lines.reduce((n, l) => n + l.qty, 0);
-    // Cada pieza en su bloque, separado por una línea en blanco, y su enlace en
-    // su propia línea (WhatsApp muestra la foto del primero)
-    const blocks = (withLinks: number) =>
-      lines.map((l, i) => {
-        const block = waBlock(`${i + 1}. ${l.p.name}`, [
-          ["Código", l.p.code],
-          [l.p.variantLabel, l.variant?.name],
-          ["Medidas", l.p.dims],
-          ["Cantidad", l.qty],
-        ]);
-        return i < withLinks ? `${block}\n${window.location.origin}/kormos/catalogo/${l.p.slug}` : block;
-      });
-    const paragraphs = (withLinks: number) => [
-      `Me gustaría cotizar ${total === 1 ? "esta pieza" : `estas ${total} piezas`}:`,
-      ...blocks(withLinks),
-      waBlock("Mis datos", [
-        ["Nombre", nombre],
-        ["Nota", nota],
-      ]),
-    ];
-    // wa.me corta el texto largo: si no cabe, las últimas piezas van sin enlace
-    let withLinks = lines.length;
-    while (withLinks > 0 && whatsappText("kormos", ...paragraphs(withLinks)).length > WHATSAPP_MAX_LENGTH) withLinks--;
-    return whatsappUrl("kormos", ...paragraphs(withLinks));
+  const quoteOf = (data?: FormData) => {
+    const get = (k: string) => String(data?.get(k) ?? "").trim();
+    return quoteMessage(
+      lines.map((l) => ({ slug: l.slug, code: l.p.code, name: l.p.name, dims: l.p.dims, variantLabel: l.p.variantLabel, variant: l.variant?.name, qty: l.qty })),
+      { name: get("nombre"), note: get("nota") },
+      SITE_URL,
+    );
+  };
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!form.check(e.currentTarget)) return;
+    const url = whatsappUrl("kormos", ...quoteOf(new FormData(e.currentTarget)).paragraphs);
+    openWhatsApp(url, "mi_seleccion");
+    setSent({ url, items });
   }
 
-  const formRef = useRef<HTMLFormElement>(null);
+  function remove(slug: string, variantId?: string) {
+    cart.remove(slug, variantId);
+    // La fila desaparece con su botón: sin esto, el foco se pierde
+    title.current?.focus();
+  }
+
+  const { missing } = quoteOf();
 
   return (
     <dialog
@@ -121,7 +123,7 @@ export function CartDrawer({ products }: { products: CartProductInfo[] }) {
     >
       <div className={styles.drawerPanel}>
         <header className={styles.drawerHead}>
-          <h2 id={`${id}-title`} className={styles.drawerTitle}>
+          <h2 ref={title} tabIndex={-1} id={`${id}-title`} className={styles.drawerTitle}>
             Mi selección {count ? <span>({count})</span> : null}
           </h2>
           <button type="button" className={styles.iconButton} onClick={() => cartDrawer.set(false)} aria-label="Cerrar mi selección">
@@ -156,7 +158,7 @@ export function CartDrawer({ products }: { products: CartProductInfo[] }) {
                     <p className={styles.linePrice}>{l.p.price}</p>
                     <div className={styles.lineActions}>
                       <div className={styles.stepper} role="group" aria-label={`Cantidad de ${l.p.name}`}>
-                        <button type="button" onClick={() => cart.setQty(l.slug, l.variantId, l.qty - 1)} aria-label="Quitar una">
+                        <button type="button" onClick={() => (l.qty > 1 ? cart.setQty(l.slug, l.variantId, l.qty - 1) : remove(l.slug, l.variantId))} aria-label="Quitar una">
                           <IconMinus size={16} />
                         </button>
                         <output aria-live="polite">{l.qty}</output>
@@ -164,7 +166,7 @@ export function CartDrawer({ products }: { products: CartProductInfo[] }) {
                           <IconPlus size={16} />
                         </button>
                       </div>
-                      <button type="button" className={styles.remove} onClick={() => cart.remove(l.slug, l.variantId)}>
+                      <button type="button" className={styles.remove} onClick={() => remove(l.slug, l.variantId)} aria-label={`Quitar ${l.p.name}`}>
                         Quitar
                       </button>
                     </div>
@@ -173,33 +175,40 @@ export function CartDrawer({ products }: { products: CartProductInfo[] }) {
               ))}
             </ul>
 
-            <form ref={formRef} className={styles.drawerFoot} onSubmit={(e) => e.preventDefault()}>
+            <form
+              className={styles.drawerFoot}
+              onSubmit={onSubmit}
+              onChange={(e) => {
+                form.clear(e);
+                setSent(null);
+              }}
+              noValidate
+            >
               {/* Plegado: en pantallas bajas deja espacio a la lista */}
               <details className={styles.extras}>
                 <summary>Agregar nombre o nota (opcional)</summary>
                 <div className={styles.drawerFields}>
                   <label>
                     <span>Tu nombre</span>
-                    <input name="nombre" type="text" autoComplete="name" />
+                    <input name="nombre" type="text" maxLength={80} autoComplete="name" />
                   </label>
                   <label>
                     <span>Nota</span>
-                    <textarea name="nota" rows={2} placeholder="Medidas, acabados, fecha deseada…" />
+                    <textarea name="nota" rows={2} maxLength={NOTE_MAX_LENGTH} placeholder="Medidas, acabados, fecha deseada…" />
                   </label>
                 </div>
               </details>
-              <a
-                className="btn"
-                href={quoteUrl(null)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  // Toma el nombre y la nota escritos en este momento
-                  e.currentTarget.href = quoteUrl(formRef.current);
-                }}
-              >
+              {missing ? (
+                <p className={styles.muted} role="status">
+                  Son muchas piezas para un solo mensaje: {missing === 1 ? "la última no cabe" : `las últimas ${missing} no caben`}. Envíanoslas después en el mismo chat.
+                </p>
+              ) : null}
+              <Consent form={form} terms={{ label: "condiciones de las cotizaciones", href: ORDER_TERMS_PATH }} />
+              <button type="submit" className="btn">
                 <IconWhatsApp size={16} /> Solicitar cotización
-              </a>
+              </button>
+              {/* Si la selección cambió, ese mensaje ya no vale */}
+              <SentNotice url={sent?.items === items ? sent.url : null} />
               <p className={styles.muted}>Se abrirá WhatsApp con tu selección ya escrita. Sin pagos en línea: te respondemos con la cotización.</p>
             </form>
           </>

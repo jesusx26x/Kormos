@@ -8,6 +8,9 @@ updates:
     groups:
       menores: { update-types: [minor, patch] }
     ignore:
+      # Un cambio de versión mayor rompe cosas: se hace a mano, con tiempo y leyendo sus notas
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
       # Payload fija la versión de Next y la de sus propios paquetes: se suben juntos y a mano
       - dependency-name: "next"
       - dependency-name: "eslint-config-next"

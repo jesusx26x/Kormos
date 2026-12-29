@@ -31,6 +31,9 @@ Para volver a ver la animación de entrada, borra el `sessionStorage` del sitio 
 | `src/app/compartir/[id]` | Imagen 1200×630 para compartir de cada foto del panel (se genera al pedirla) |
 | `src/payload.config.ts` · `src/payload/` | Configuración del panel: colecciones, campos, permisos y avisos de caché |
 | `src/data/` | Lectura del contenido del panel para el sitio (en caché hasta que se edita) |
+| `src/lib/legal.ts` · `src/data/legal.ts` | Direcciones y versión de los textos legales; datos del responsable y de GA4 (panel → Legal y medición) |
+| `src/lib/analytics.ts` · `src/components/Analytics.tsx` | Permiso de cookies y GA4: nada de Google carga antes de aceptar |
+| `src/components/forms/` | Lo común de los formularios: validación, errores y casillas de consentimiento |
 | `src/components/projects/` | Rejilla con filtros, ficha, antes/después, galería con visor |
 | `src/components/kormos/` | Catálogo de Kormós, ficha de producto, "Mi selección" (carrito) y Atelier |
 | `scripts/seed.mts` · `scripts/contenido-inicial/` | Carga inicial del panel con el contenido de muestra |
@@ -146,7 +149,7 @@ Tras cambiar campos en `src/payload/`, ejecuta `generate:types`. Si el cambio **
 npm test
 ```
 
-Necesitan un PostgreSQL local y sus herramientas (`pg_dump`). Por defecto usan `postgres://postgres:postgres@127.0.0.1:5432/postgres`; se cambia con `PRUEBAS_DATABASE_URL`, y `PG_BIN` indica la carpeta de las herramientas. Cada archivo crea su propia base y la borra al terminar. GitHub las ejecuta en cada subida, junto con el estilo, los tipos y la compilación.
+Necesitan un PostgreSQL local y sus herramientas (`pg_dump`). Por defecto usan `postgres://postgres:postgres@127.0.0.1:5432/postgres`; se cambia con `PRUEBAS_DATABASE_URL`, y `PG_BIN` indica la carpeta de las herramientas. Cada archivo crea su propia base y la borra al terminar. GitHub las ejecuta en cada subida, junto con el estilo, los tipos y la compilación, y aparte abre el sitio con contenido de muestra y lo recorre.
 
 SQLite sirve para trabajar en el sitio, pero no agrupa operaciones ("todo o nada"): **las finanzas se desarrollan y prueban con PostgreSQL**.
 
@@ -166,6 +169,10 @@ OneDrive también sincroniza `data/sitio.db`. Eso sirve de copia de seguridad, p
 
 ## Decisiones técnicas a recordar
 
+- **Un solo botón principal por marca** (`cta` en `src/lib/brands.ts`, `<BrandCta>`): el mismo texto y destino en la cabecera, la portada y el cierre. Lo demás es secundario.
+- **Al cambiar un texto legal**, sube `LEGAL_VERSION`: cada suscriptor guarda la versión que aceptó.
+- **Los mensajes de WhatsApp no van en un enlace `href`** cuando llevan datos de la persona: Google Analytics anota la dirección de los enlaces que se pulsan (`openWhatsApp`).
+- **Las fichas que no existen responden 200 con `noindex`** en su primera visita: con Cache Components la página ya empezó a enviarse. Un 404 exigiría un proxy en cada visita.
 - **Keyframes dentro de cada CSS Module**: CSS Modules les da ámbito local, así que no ven los de `globals.css`.
 - **Logos**: los estáticos se pintan por máscara CSS (`<Logo>`, ligero, hereda el color). Solo la precarga usa SVG en línea (`<LogoAnimated>`, servidor) para animar el trazo.
 - **Enlaces entre marcas con `scroll={false}`** + `<ScrollToTop>`: con Cache Components, el scroll automático de Next caía una pantalla más abajo.

@@ -2,8 +2,8 @@ import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import type { Payload } from "payload";
 import type { Suscriptore } from "@/payload-types";
-import { brandSender, couponEmail, emailConfigured } from "@/payload/emails";
-import { assignCoupon, couponCode } from "@/payload/subscriptions";
+import { brandSender, couponEmail, emailConfigured, legalSender } from "@/payload/emails";
+import { assignCoupon, couponCode, wantsCoupon } from "@/payload/subscriptions";
 import { cms } from "./payload";
 
 export type Promotion = { percent: number; slots: number; given: number; remaining: number; terms: string | null };
@@ -28,7 +28,7 @@ export type Coupon = { number: number; slots: number; percent: number };
 /** Entrega el siguiente cupón a quien acaba de confirmar su suscripción y se lo manda por correo. */
 export async function grantCoupon(payload: Payload, sub: Suscriptore): Promise<Coupon | null> {
   const promo = await payload.findGlobal({ slug: "promocion", depth: 0 });
-  if (!promo.active || !sub.token) return null;
+  if (!promo.active || !sub.token || !wantsCoupon(sub)) return null;
   const owner = await assignCoupon(payload, sub, promo.slots);
   if (!owner?.couponNumber) return null;
   try {
@@ -43,7 +43,7 @@ export async function grantCoupon(payload: Payload, sub: Suscriptore): Promise<C
       await payload.sendEmail({
         to: owner.email,
         ...(await brandSender(payload, "kormos")),
-        ...couponEmail({ ...coupon, code: owner.couponCode ?? couponCode(owner.token ?? ""), email: owner.email, terms: promo.terms }),
+        ...couponEmail({ ...coupon, code: owner.couponCode ?? couponCode(sub.token), email: owner.email, token: sub.token, terms: promo.terms }, await legalSender(payload)),
       });
       await payload.update({ collection: "suscriptores", id: sub.id, data: { couponSentAt: new Date().toISOString() }, overrideAccess: true });
     } catch (err) {

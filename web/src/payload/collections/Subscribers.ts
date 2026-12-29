@@ -15,16 +15,16 @@ const exportList: PayloadHandler = async (req) => {
   if (!canEditSite(req.user)) return Response.json({ message: "Tu usuario no puede descargar la lista." }, { status: req.user ? 403 : 401 });
   const { docs } = await req.payload.find({ collection: "suscriptores", limit: 0, pagination: false, sort: "createdAt", req });
   const date = (iso?: string | null) => (iso ? { day: day(iso) } : null);
-  const heads = ["Correo", "Desde", "Estado", "Fecha de suscripción", "Fecha de baja", "Cupón", "Código del cupón"];
+  const heads = ["Correo", "Desde", "Estado", "Fecha de suscripción", "Fecha de baja", "Aceptó la privacidad", "Cupón", "Código del cupón"];
   // Un .xlsx y no un CSV: ahí un correo escrito como «=fórmula» se ejecutaría al abrirlo
   const file = workbook([
     {
       name: "Suscriptores",
-      widths: [36, 18, 16, 20, 16, 10, 18],
+      widths: [36, 18, 16, 20, 16, 20, 10, 18],
       frozen: 1,
       rows: [
         heads.map((head) => ({ head })),
-        ...docs.map((d) => [d.email, d.brand ? BRAND_NAMES[d.brand] : null, STATUS_NAMES[d.status], date(d.createdAt), date(d.unsubscribedAt), d.couponNumber ? { count: d.couponNumber } : null, d.couponCode]),
+        ...docs.map((d) => [d.email, d.brand ? BRAND_NAMES[d.brand] : null, STATUS_NAMES[d.status], date(d.createdAt), date(d.unsubscribedAt), date(d.acceptedAt), d.couponNumber ? { count: d.couponNumber } : null, d.couponCode]),
       ],
     },
   ]);
@@ -36,6 +36,14 @@ const exportList: PayloadHandler = async (req) => {
       "X-Content-Type-Options": "nosniff",
     },
   });
+};
+
+/** Baja con un clic desde Gmail u Outlook: el programa de correo la pide solo, sin abrir la página. */
+const unsubscribeFromMail: PayloadHandler = async (req) => {
+  const token = req.searchParams.get("t") ?? "";
+  if (token) await req.payload.update({ collection: "suscriptores", where: { token: { equals: token }, status: { not_equals: "baja" } }, data: { status: "baja" }, overrideAccess: true });
+  // Igual exista o no: no confirma a nadie si una clave es buena
+  return Response.json({ message: "Listo." });
 };
 
 /**
@@ -73,7 +81,7 @@ export const Subscribers: CollectionConfig = {
   // Sin "Agregar" en el panel: un alta a mano se saltaría la confirmación por
   // correo. El formulario del sitio crea con overrideAccess y no le afecta.
   access: { read: siteEditor, create: () => false, update: siteEditor, delete: siteEditor },
-  endpoints: [{ path: "/exportar", method: "get", handler: exportList }],
+  endpoints: [{ path: "/exportar", method: "get", handler: exportList }, { path: "/baja", method: "post", handler: unsubscribeFromMail }],
   hooks: {
     beforeValidate: [
       ({ data }) => {
@@ -120,6 +128,9 @@ export const Subscribers: CollectionConfig = {
       ],
       admin: { position: "sidebar", description: "Por confirmar: todavía no pulsó el botón del correo de confirmación." },
     },
+    { name: "acceptedAt", label: "Aceptó la política de privacidad", type: "date", admin: { position: "sidebar", readOnly: true, description: "Cuándo marcó la casilla del formulario. Vacío en quienes se suscribieron antes de que existiera." } },
+    { name: "acceptedVersion", label: "Versión que aceptó", type: "text", admin: { position: "sidebar", readOnly: true, description: "Fecha del texto publicado ese día." } },
+    { name: "acceptedPromoTerms", label: "Aceptó las condiciones del cupón", type: "checkbox", defaultValue: false, admin: { position: "sidebar", readOnly: true } },
     { name: "unsubscribedAt", label: "Fecha de baja", type: "date", admin: { position: "sidebar", readOnly: true } },
     {
       name: "couponNumber",

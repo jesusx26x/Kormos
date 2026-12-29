@@ -12,7 +12,7 @@ import { getBrand, getServices } from "@/data/studio";
 import { img } from "@/lib/media";
 
 export const metadata: Metadata = pageMeta({
-  title: "Arpad Studio · Arquitectura, diseño y construcción en República Dominicana",
+  title: "Arpad Studio · Arquitectura en República Dominicana",
   description: "Estudio de arquitectura en República Dominicana: diseño arquitectónico, interiores, E-Design, remodelación, modelado 3D y construcción.",
   path: "/arpad",
   brand: "arpad",
@@ -28,7 +28,7 @@ export default async function ArpadInicio() {
         eyebrow="Arquitectura · Diseño · Construcción — Desde 2020"
         title="Espacios con intención, estética y funcionalidad."
         lead="Diseñamos y ejecutamos proyectos que se sienten como hogar: materiales bien elegidos, luz como elemento arquitectónico y una ejecución cuidada de principio a fin."
-        primary={{ label: "Ver proyectos", href: "#proyectos" }}
+        more={{ label: "Ver proyectos", href: "#proyectos" }}
       />
 
       <Section id="estudio">
@@ -110,7 +110,7 @@ export default async function ArpadInicio() {
         slug="arpad"
         title="¿Tienes un proyecto en mente?"
         text="Cuéntanos qué quieres construir o transformar. Te respondemos por WhatsApp para agendar una primera conversación."
-        label="Contactar a Arpad Studio"
+        cta={brand}
       />
     </>
   );

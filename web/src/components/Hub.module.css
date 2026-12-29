@@ -10,7 +10,7 @@
 
 /* Primera visita: el contenido entra cuando el velo de la precarga se levanta */
 :global(html:not([data-intro="visto"])) .hub {
-  --intro-delay: 1.7s;
+  --intro-delay: 1.3s;
 }
 
 .tagline {
@@ -24,7 +24,6 @@
   line-height: 1.8;
   text-align: center;
   text-transform: uppercase;
-  color: rgba(247, 244, 239, 0.82);
   pointer-events: none;
   animation: fundido-sube 0.9s var(--ease-out) var(--intro-delay) both;
 }
@@ -72,7 +71,7 @@
   inset: 0;
   z-index: 1;
   background:
-    linear-gradient(to top, rgba(12, 10, 8, 0.82) 0%, rgba(12, 10, 8, 0.3) 48%, rgba(12, 10, 8, 0.42) 100%);
+    linear-gradient(to top, rgba(12, 10, 8, 0.82) 0%, rgba(12, 10, 8, 0.6) 50%, rgba(12, 10, 8, 0.36) 72%, rgba(12, 10, 8, 0.6) 100%);
 }
 
 .shade::after {
@@ -101,7 +100,6 @@
   font-size: var(--fs-micro);
   letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: rgba(247, 244, 239, 0.8);
 }
 
 .mark {
@@ -128,7 +126,6 @@
   letter-spacing: 0.22em;
   text-wrap: balance;
   text-transform: uppercase;
-  color: rgba(247, 244, 239, 0.8);
 }
 
 .enter {
@@ -155,7 +152,6 @@
   padding: 0 var(--gutter) max(10px, env(safe-area-inset-bottom));
   font-size: var(--fs-micro);
   letter-spacing: 0.12em;
-  color: rgba(247, 244, 239, 0.66);
   animation: fundido-sube 0.9s var(--ease-out) calc(var(--intro-delay) + 0.4s) both;
 }
 
@@ -168,7 +164,6 @@
   font-size: var(--fs-micro);
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: rgba(247, 244, 239, 0.86);
   transition: transform var(--dur-press) var(--ease-out);
 }
 
@@ -176,10 +171,31 @@
   transform: scale(0.96);
 }
 
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 18px;
+}
+
+.legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* ---- Móvil: el lema y el pie tienen su propia franja, sin tapar los paneles ---- */
 @media (max-width: 767px) {
+  /* El aviso de cookies queda fijo abajo: se añade su alto para que, al
+     deslizar, la última marca se vea entera. Los paneles no cambian de tamaño */
+  :global(body:has([data-cookie-notice])) .hub {
+    height: calc(100dvh + 90px);
+  }
   .panels {
-    padding-block: calc(max(22px, env(safe-area-inset-top)) + 44px) calc(max(10px, env(safe-area-inset-bottom)) + 44px);
+    padding-block: calc(max(22px, env(safe-area-inset-top)) + 50px) calc(max(10px, env(safe-area-inset-bottom)) + 44px);
+  }
+  :global(body:has([data-cookie-notice])) .panels {
+    padding-bottom: calc(max(10px, env(safe-area-inset-bottom)) + 134px);
   }
   .tagline {
     padding-inline: 32px;
@@ -192,6 +208,16 @@
   }
   .enter {
     margin-top: 6px;
+  }
+  /* En una sola línea: con más texto, el pie tapaba la última marca */
+  .copyright {
+    display: none;
+  }
+  .footer {
+    letter-spacing: 0.04em;
+  }
+  .legal {
+    gap: 0 14px;
   }
 }
 

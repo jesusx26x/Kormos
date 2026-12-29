@@ -19,9 +19,10 @@
   --line: rgba(30, 27, 24, 0.14);
   --brand: #1e1b18;
   --on-brand: #f6f3ee;
-  --accent: #8a6a4a;
+  --accent: #7d5f41;
   --accent-2: #4a5a45;
   --on-image: #f7f4ef;
+  --danger: #b3261e;
 
   --font-display: var(--font-sans);
   --display-weight: 300;
@@ -70,7 +71,7 @@
   --line: rgba(6, 32, 69, 0.14);
   --brand: #062045;
   --on-brand: #f6f3ee;
-  --accent: #8a6a4a;
+  --accent: #7d5f41;
   --accent-2: #4a5a45;
   --font-display: var(--font-serif);
   --display-weight: 400;
@@ -108,6 +109,9 @@
   --on-brand: #efeae3;
   --accent: #c9b79c;
   --accent-2: #6e7f6a;
+  --danger: #f2b8b5;
+  /* Se repite aquí para que tome la fuente precargada de aracena/layout.tsx */
+  --font-classic: var(--font-marcellus), Georgia, serif;
   --font-display: var(--font-classic);
   --display-weight: 400;
   --display-case: uppercase;
@@ -191,6 +195,11 @@ p {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+/* Recibe el foco para seguir desde ahí, no es un control: no se le dibuja marco */
+#contenido:focus-visible {
+  outline: none;
 }
 
 ::selection {

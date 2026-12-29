@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ViewTransition, type CSSProperties } from "react";
 import { COPYRIGHT_YEAR, GROUP_TAGLINE, heroPics, type Brand } from "@/lib/brands";
 import { IconArrow } from "./Icons";
+import { LEGAL } from "@/lib/legal";
 import { Logo } from "./Logo";
 import { LogoAnimated } from "./LogoAnimated";
 import { PauseButton, PauseProvider } from "./PauseContext";
@@ -67,7 +68,12 @@ export function Hub({ brands }: { brands: Brand[] }) {
         </ul>
 
         <div className={styles.footer}>
-          <span>© {COPYRIGHT_YEAR} · Todos los derechos reservados</span>
+          <span className={styles.copyright}>© {COPYRIGHT_YEAR} Grupo Arpad</span>
+          <nav aria-label="Páginas legales" className={styles.legal}>
+            <Link href={LEGAL.privacidad.path}>Privacidad</Link>
+            <Link href={LEGAL.terminos.path}>Términos</Link>
+            <Link href={LEGAL.cookies.path}>Cookies</Link>
+          </nav>
           <PauseButton className={styles.pause} />
         </div>
       </main>

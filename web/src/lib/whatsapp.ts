@@ -42,13 +42,19 @@ export function whatsappText(brand: BrandSlug | null, ...paragraphs: Paragraph[]
     .join("\n\n");
 }
 
-/** Recorta entre dos bloques (o, si no hay, entre dos líneas): nunca a mitad de una pieza. */
-function fit(text: string): string {
-  if (text.length <= MAX_LENGTH) return text;
-  const limit = MAX_LENGTH - 3;
-  const block = text.lastIndexOf("\n\n", limit);
-  const cut = block > 0 ? block : text.lastIndexOf("\n", limit);
-  return `${text.slice(0, cut > 0 ? cut : limit).trimEnd()}\n\n…`;
+/**
+ * Ajusta un mensaje demasiado largo acortando su línea más larga, que es lo que
+ * la persona escribió con libertad. Todo lo demás llega entero: el nombre va al
+ * final y cortar por ahí dejaba solicitudes sin saber de quién eran.
+ */
+export function fit(text: string): string {
+  const lines = text.split("\n");
+  for (let extra = text.length - MAX_LENGTH; extra > 0; extra = lines.join("\n").length - MAX_LENGTH) {
+    const longest = lines.reduce((best, line, i) => (line.length > lines[best].length ? i : best), 0);
+    if (lines[longest].length < 40) return `${lines.join("\n").slice(0, MAX_LENGTH - 1)}…`;
+    lines[longest] = `${lines[longest].slice(0, Math.max(38, lines[longest].length - extra - 1)).trimEnd()}…`;
+  }
+  return lines.join("\n");
 }
 
 /** Enlace a WhatsApp con el mensaje ya escrito y ordenado. */

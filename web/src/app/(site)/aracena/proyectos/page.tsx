@@ -1,5 +1,6 @@
 import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
+import { getBrand } from "@/data/studio";
 import { projectCards } from "@/components/projects/cards";
 import { ProjectGrid } from "@/components/projects/ProjectGrid";
 import { ContactBand } from "@/components/sections/GroupBand";
@@ -32,7 +33,7 @@ export default async function AracenaProyectos() {
         slug="aracena"
         title="¿Tu proyecto necesita brillar?"
         text="Envíanos el tipo de proyecto, la escala y el plazo y te respondemos con una propuesta."
-        label="Solicitar un render"
+        cta={await getBrand("aracena")}
       />
     </>
   );

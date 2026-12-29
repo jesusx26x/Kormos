@@ -3,6 +3,7 @@ import { BrandShell } from "@/components/BrandShell";
 import { JsonLd } from "@/components/JsonLd";
 import { getBrand } from "@/data/studio";
 import { brandJsonLd } from "@/lib/seo";
+import { marcellus } from "./font";
 
 export const metadata: Metadata = {
   title: "Aracena Studio · Rendering Projects",
@@ -11,9 +12,11 @@ export const metadata: Metadata = {
 
 export default async function AracenaLayout({ children }: LayoutProps<"/aracena">) {
   return (
-    <BrandShell slug="aracena">
-      <JsonLd data={brandJsonLd(await getBrand("aracena"))} />
-      {children}
-    </BrandShell>
+    <div className={marcellus.variable}>
+      <BrandShell slug="aracena">
+        <JsonLd data={brandJsonLd(await getBrand("aracena"))} />
+        {children}
+      </BrandShell>
+    </div>
   );
 }

@@ -14,6 +14,7 @@
 
 .intro {
   display: grid;
+  align-content: start;
   justify-items: start;
   gap: 24px;
   max-width: 420px;
@@ -79,94 +80,29 @@
   color: var(--muted);
 }
 
-/* ---- Suscripción ---- */
-.subscribe {
-  display: grid;
-  gap: 12px;
-}
-
-.subscribeLabel {
-  font-size: var(--fs-micro);
-  font-weight: 500;
-  letter-spacing: var(--eyebrow-tracking);
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.subscribeRow {
-  display: flex;
-  border-bottom: 1px solid var(--text);
-}
-
-.subscribeInput {
-  flex: 1;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 1rem;
-}
-
-.subscribeInput::placeholder {
-  color: var(--muted);
-}
-
-.subscribeInput:focus-visible {
-  outline: none;
-}
-
-.subscribeRow:focus-within {
-  box-shadow: 0 1px 0 var(--text);
-}
-
-.subscribeInput[aria-invalid] {
-  color: #b3261e;
-}
-
-[data-brand="aracena"] .subscribeInput[aria-invalid] {
-  color: #f2b8b5;
-}
-
-.subscribeButton {
-  min-height: 48px;
-  padding-inline: 4px 0;
-  font-size: var(--fs-micro);
-  font-weight: 500;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  transition: transform var(--dur-press) var(--ease-out);
-}
-
-.subscribeButton:active {
-  transform: scale(0.97);
-}
-
-.subscribeStatus {
-  min-height: 1.6em;
-  font-size: var(--fs-small);
-  color: var(--muted);
-}
-
-.subscribeStatus[data-status="error"] {
-  color: #b3261e;
-}
-
-[data-brand="aracena"] .subscribeStatus[data-status="error"] {
-  color: #f2b8b5;
-}
-
-.trap {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
 /* ---- Barra inferior ---- */
+.legal ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legal :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  transition: color var(--dur-ui) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .legal :is(a, button):hover {
+    color: var(--text);
+  }
+}
+
 .bottom {
   display: flex;
   flex-wrap: wrap;

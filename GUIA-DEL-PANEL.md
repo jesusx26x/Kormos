@@ -234,13 +234,24 @@ Las fotos que pasan en la portada del sitio, y arriba en el inicio de cada marca
 
 La animación (zoom lento y paso de una foto a otra) se aplica sola a cualquier foto. Para que no se corte lo importante, sobre todo en el celular, abre la foto en **Página web → Para las tres marcas → Fotos** y pulsa sobre la imagen en el punto que debe verse siempre (el punto de enfoque); guarda la foto. Si dejas el campo vacío, se usan las fotos de partida. El WhatsApp es el mismo para las tres (849-472-2473).
 
+## Legal y medición
+
+En **Ajustes → Legal y medición** están los datos que usan las páginas legales (privacidad, términos, cookies y créditos de las imágenes) y Google Analytics:
+
+- **Responsable, dirección y correo:** aparecen en las páginas legales y al pie de los correos con novedades. Si los dejas vacíos, dice «Grupo Arpad» y el WhatsApp.
+- **ID de medición (GA4):** empieza por `G-`. Sin él, el sitio no mide nada ni pregunta por las cookies. Con él, cada visitante ve un aviso con **Rechazar** y **Aceptar**, y Google solo recibe datos de quien acepta. Se puede cambiar de opinión en **Preferencias de cookies**, al pie.
+
+Los textos legales los redactó quien hizo el sitio a partir de lo que el sitio hace de verdad. **Un abogado debe revisarlos** antes de darlos por definitivos.
+
 ## Suscriptores y avisos por correo
 
 - En el pie de cada página del sitio, la gente deja su correo para recibir novedades. Esos correos aparecen en **Página web → Para las tres marcas → Suscriptores**.
 - **Doble confirmación:** al suscribirse, la persona recibe un correo con el botón "Confirmar mi suscripción". Mientras no lo pulse aparece **Por confirmar** y no recibe avisos. Así nadie recibe correos porque otra persona escribió su dirección.
 - **Descargar la lista (Excel):** botón encima de la tabla.
 - **Avisar de una pieza o un proyecto nuevo:** en la ficha, columna derecha, pulsa **Avisar ahora**. Se manda un correo con la foto y el enlace a cada suscriptor activo. Se envía una sola vez por ficha, y la ficha tiene que estar visible y guardada.
-- Cada correo trae un enlace para darse de baja. Quien se da de baja queda marcado "De baja" y no recibe más avisos.
+- La lista guarda cuándo aceptó cada persona la política de privacidad y qué versión: es la prueba de que dio permiso.
+- Los avisos llevan «(publicidad)» en el asunto y los datos del responsable al pie.
+- Cada correo trae un enlace para darse de baja, y Gmail muestra además su propio botón. Quien se da de baja queda marcado "De baja" y no recibe más avisos.
 - Los avisos funcionan cuando el sitio ya está publicado y tiene correo propio (ver `GUIA-DE-PUBLICACION.md`). Antes de eso, el botón avisa que falta configurarlo.
 
 ## Fotos
@@ -248,6 +259,7 @@ La animación (zoom lento y paso de una foto a otra) se aplica sola a cualquier 
 - Usa fotos grandes y nítidas (mínimo 2400 px de ancho para las de portada). Puedes subirlas tal como salen de la cámara o del render: el panel las reduce solo a 2560 px, sin que se note en el sitio, para que ocupen menos espacio.
 - Para piezas recortadas (sin fondo), usa PNG o WebP con fondo transparente: el panel lo detecta solo.
 - Cada foto pide una **descripción**: una frase de lo que se ve. La leen Google y las personas que usan lectores de pantalla.
+- Si la foto no es de ustedes, escribe su **autor o dueño**: sale en la página **Créditos de las imágenes**. No subas fotos de otros sin su permiso; nombrar al autor no lo sustituye.
 
 ## Espacio para fotos y archivos
 

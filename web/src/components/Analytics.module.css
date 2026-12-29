@@ -1,0 +1,65 @@
+.banner {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--z-popover);
+  display: grid;
+  gap: 10px;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(247, 244, 239, 0.16);
+  background: #1e1b18;
+  color: #f7f4ef;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* Una sola línea abajo: no tapa el botón principal ni el de WhatsApp */
+@media (min-width: 768px) {
+  .banner {
+    inset: auto 88px max(16px, env(safe-area-inset-bottom)) 16px;
+    border: 1px solid rgba(247, 244, 239, 0.16);
+    border-radius: var(--radius);
+    font-size: 0.9375rem;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 24px;
+    max-width: 860px;
+    padding: 6px 6px 6px 20px;
+  }
+  .actions button {
+    min-width: 120px;
+  }
+}
+
+.banner a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.banner :focus-visible {
+  outline-color: #f7f4ef;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.actions button {
+  min-height: 44px;
+  border: 1px solid #f7f4ef;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition:
+    background-color var(--dur-ui) var(--ease-out),
+    color var(--dur-ui) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .actions button:hover {
+    background: #f7f4ef;
+    color: #1e1b18;
+  }
+}

@@ -37,7 +37,8 @@
   /* deja libre la esquina del botón flotante de WhatsApp (56px + margen) */
   right: calc(var(--gutter) + 72px);
   bottom: clamp(20px, 4vh, 40px);
-  z-index: 2;
+  /* Encima del texto de la portada: si no, sus botones no reciben el clic */
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 14px;

@@ -24,7 +24,7 @@ async function ogImage(id: number): Promise<Uint8Array | null> {
   const file =
     foto.url && /^https?:\/\//.test(foto.url)
       ? Buffer.from(await (await fetch(foto.url)).arrayBuffer())
-      : path.join(process.cwd(), "uploads", "fotos", foto.filename);
+      : path.join(/* turbopackIgnore: true */ process.cwd(), "uploads", "fotos", foto.filename);
 
   let image: Sharp;
   if (foto.cutout) {

@@ -6,19 +6,22 @@ const blobStore = process.env.BLOB_READ_WRITE_TOKEN?.match(/^vercel_blob_rw_([a-
 const BLOB = blobStore ? `https://${blobStore}.public.blob.vercel-storage.com` : null;
 const isPublic = process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://");
 
+// Solo se usan si la persona acepta las estadísticas (ver components/Analytics.tsx)
+const GOOGLE = "https://*.google-analytics.com https://*.googletagmanager.com";
+
 /**
  * De dónde puede cargar cosas una página. Los guiones van con 'unsafe-inline'
  * porque las páginas se guardan ya hechas y una clave por visita lo impediría;
  * lo que sí se corta es cargar o enviar algo a un sitio ajeno.
  */
-const contentPolicy = [
+const contentPolicy = (analytics: boolean) => [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${analytics ? " https://www.googletagmanager.com" : ""}${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${BLOB ? ` ${BLOB}` : ""}`,
+  `img-src 'self' data: blob:${BLOB ? ` ${BLOB}` : ""}${analytics ? ` ${GOOGLE}` : ""}`,
   "font-src 'self' data:",
   // El panel sube los archivos grandes directo a Vercel Blob
-  `connect-src 'self'${BLOB ? ` ${BLOB} https://vercel.com https://blob.vercel-storage.com` : ""}`,
+  `connect-src 'self'${BLOB ? ` ${BLOB} https://vercel.com https://blob.vercel-storage.com` : ""}${analytics ? ` ${GOOGLE} https://*.analytics.google.com` : ""}`,
   "worker-src 'self' blob:",
   "frame-src 'self'",
   "frame-ancestors 'self'",
@@ -34,17 +37,25 @@ const nextConfig: NextConfig = {
     {
       source: "/:path*",
       headers: [
-        { key: "Content-Security-Policy", value: contentPolicy },
+        { key: "Content-Security-Policy", value: contentPolicy(true) },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "X-Frame-Options", value: "SAMEORIGIN" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+        { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" },
         { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
         ...(isPublic ? [{ key: "Strict-Transport-Security", value: "max-age=63072000" }] : []),
       ],
     },
     // Los enlaces de estas páginas llevan la clave personal de cada suscriptor
-    ...["/confirmar", "/baja", "/admin/:path*"].map((source) => ({ source, headers: [{ key: "Referrer-Policy", value: "same-origin" }] })),
+    // y en el panel hay finanzas: nada de Google en ninguna de las tres
+    ...["/confirmar", "/baja", "/admin/:path*"].map((source) => ({
+      source,
+      headers: [
+        // La siguiente página del sitio sí puede medir: no debe saber la dirección completa de esta
+        { key: "Referrer-Policy", value: "strict-origin" },
+        { key: "Content-Security-Policy", value: contentPolicy(false) },
+      ],
+    })),
   ],
   cacheComponents: true,
   partialPrefetching: true,
@@ -66,4 +77,11 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withPayload(nextConfig, { devBundleServerPackages: false });
+const config = withPayload(nextConfig, { devBundleServerPackages: false });
+
+// Payload pide el modo claro u oscuro del equipo en todas las páginas, y para
+// eso el navegador repite la primera visita. Solo lo usa el panel.
+const allHeaders = config.headers!;
+config.headers = async () => (await allHeaders()).map((rule) => (rule.headers.some((h) => h.key === "Critical-CH") ? { ...rule, source: "/admin/:path*" } : rule));
+
+export default config;

@@ -395,7 +395,7 @@ Portafolio (mosaicos) → detalle del proyecto → **"Contactar"** → WhatsApp:
 - Cambiar los datos JSON por los del CMS.
 - **Entregable:** se pueden subir y editar productos, paquetes y proyectos sin tocar código.
 
-> **Replanificación (19-oct-2026).** Tras revisar lo hecho en las fases 1 a 6 se reordenó lo que queda. Antes eran dos fases (suscripción y publicación); ahora son cinco. Decisiones de Jesús:
+> **Replanificación (19-oct-2026).** Tras revisar lo hecho en las fases 1 a 6 se reordenó lo que queda. Antes eran dos fases (suscripción y publicación); ahora son cinco. Decisiones del cliente:
 > - **El panel se renueva personalizando Payload** (inicio, listas, formularios, logo y colores con las piezas que Payload permite cambiar), no con un panel propio desde cero. Así las actualizaciones de Payload siguen siendo fáciles.
 > - **Una sola persona o equipo maneja las tres marcas.** No hace falta un usuario por marca.
 > - **La publicación debe ser muy guiada:** quien publica nunca ha comprado un dominio ni usado un hosting.

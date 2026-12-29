@@ -7,6 +7,7 @@ import { cart } from "@/lib/cart";
 import { IconBag, IconCheck } from "../Icons";
 import type { ProductCardInfo } from "./catalogData";
 import styles from "./Kormos.module.css";
+import { Swatch } from "./Swatch";
 
 type Category = { slug: string; name: string };
 
@@ -32,6 +33,8 @@ const remember = (slug: string) => {
  */
 export function CatalogGrid({ products, categories, filters = true }: { products: ProductCardInfo[]; categories: Category[]; filters?: boolean }) {
   const [filter, setFilter] = useState("todos");
+  // En «También te puede interesar» ya hay un título de sección encima
+  const Name = filters ? "h2" : "h3";
 
   useEffect(() => {
     if (!filters) return;
@@ -103,12 +106,12 @@ export function CatalogGrid({ products, categories, filters = true }: { products
                   ) : null}
                 </span>
                 <span className={styles.cardCat}>{p.category}</span>
-                <span className={styles.cardName}>{p.name}</span>
+                <Name className={styles.cardName}>{p.name}</Name>
                 <span className={styles.cardFoot}>
                   <span className={styles.cardPrice}>{p.price}</span>
-                  <span className={styles.dots} aria-label={`${p.swatches.length} acabados`}>
+                  <span className={styles.dots} role="img" aria-label={`${p.swatches.length} acabados`}>
                     {p.swatches.slice(0, 4).map((s) => (
-                      <span key={s.name} className={styles.dot} style={s.src ? { backgroundImage: `url(${s.src})` } : { background: s.hex }} title={s.name} />
+                      <Swatch key={s.id} src={s.src} hex={s.hex} size={14} />
                     ))}
                     {p.swatches.length > 4 ? <span className={styles.more}>+{p.swatches.length - 4}</span> : null}
                   </span>
@@ -163,7 +166,7 @@ function QuickAdd({ product: p }: { product: ProductCardInfo }) {
           <p className={styles.quickTitle}>{p.variantLabel}</p>
           {p.swatches.map((s) => (
             <button key={s.id} type="button" className={styles.quickOption} onClick={() => add(s.id, s.name)}>
-              <span className={styles.dot} style={s.src ? { backgroundImage: `url(${s.src})` } : { background: s.hex }} aria-hidden="true" />
+              <Swatch src={s.src} hex={s.hex} size={14} />
               {s.name}
             </button>
           ))}

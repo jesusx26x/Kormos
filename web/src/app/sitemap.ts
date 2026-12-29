@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCatalog } from "@/data/catalog";
 import { getProjects } from "@/data/projects";
+import { LEGAL, LEGAL_VERSION } from "@/lib/legal";
 import { CONTENT_UPDATED, SITE_URL } from "@/lib/seo";
 
 /** Mapa del sitio: páginas fijas, proyectos y piezas del catálogo. */
@@ -27,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     at("/aracena/proyectos", 0.8, "weekly"),
     at("/aracena/paquetes", 0.8),
     ...[...arpad, ...aracena].map((p) => at(`/${p.brand}/proyectos/${p.slug}`, 0.6, "monthly", p.updatedAt)),
+    ...Object.values(LEGAL).map(({ path }) => at(path, 0.2, "monthly", LEGAL_VERSION)),
     ...products.map((p) => at(`/kormos/catalogo/${p.slug}`, 0.7, "monthly", p.updatedAt)),
   ];
 }

@@ -137,6 +137,25 @@
   height: 100%;
 }
 
+/* En pantallas bajas se desplaza el cajón entero: el pie dejaba la lista sin sitio */
+@media (max-height: 760px) {
+  .drawerPanel {
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .drawerHead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+  .drawerPanel .lines {
+    overflow-y: visible;
+  }
+}
+
 .drawerHead {
   display: flex;
   align-items: center;
@@ -572,15 +591,6 @@
   gap: 4px;
 }
 
-.dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background-size: cover;
-  background-position: center;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
-}
-
 .more {
   font-size: 0.75rem;
   color: var(--muted);
@@ -650,14 +660,6 @@
   font-size: var(--fs-micro);
   letter-spacing: 0.06em;
   color: var(--muted);
-}
-
-.noteSwatch {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background-size: cover;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 
 .thumbs {
@@ -767,13 +769,7 @@
 }
 
 .swatchChip {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background-size: cover;
-  background-position: center;
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.14),
     0 0 0 2px var(--bg),
     0 0 0 3px transparent;
   transition:
@@ -787,7 +783,6 @@
 
 .swatch input:checked + .swatchChip {
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.14),
     0 0 0 2px var(--bg),
     0 0 0 3px var(--text);
 }
@@ -938,6 +933,7 @@
 .crumbs {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 8px;
   margin: 0 0 clamp(20px, 3vw, 32px);
   padding: 0;
@@ -953,6 +949,8 @@
 }
 
 .crumbs a {
+  display: inline-block;
+  padding-block: 6px;
   transition: color var(--dur-ui) var(--ease-out);
 }
 

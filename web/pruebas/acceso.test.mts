@@ -162,6 +162,76 @@ describe("suscripciones", () => {
     assert.equal((await app.payload.count({ collection: "suscriptores" })).totalDocs, 1);
   });
 
+  test("queda cuándo aceptó y qué versión de los textos", async () => {
+    const { subscribeAddress } = await import("../src/payload/subscriptions");
+    const { LEGAL_VERSION } = await import("../src/lib/legal");
+    await subscribeAddress(app.payload, "acepta@prueba.test", "kormos", null, true);
+    const [sub] = (await app.payload.find({ collection: "suscriptores", where: { email: { equals: "acepta@prueba.test" } } })).docs;
+    assert.ok(Date.now() - Date.parse(sub.acceptedAt!) < 60_000);
+    assert.equal(sub.acceptedVersion, LEGAL_VERSION);
+    assert.equal(sub.acceptedPromoTerms, true);
+  });
+
+  test("si el correo no sale, se dice y se puede volver a intentar enseguida", async () => {
+    const { subscribeAddress } = await import("../src/payload/subscriptions");
+    const works = app.payload.sendEmail;
+    app.payload.sendEmail = async () => {
+      throw new Error("sin servicio");
+    };
+    try {
+      assert.equal(await subscribeAddress(app.payload, "falla@prueba.test", "kormos", null), "sin-correo");
+    } finally {
+      app.payload.sendEmail = works;
+    }
+    mails = [];
+    assert.equal(await subscribeAddress(app.payload, "falla@prueba.test", "kormos", null), "ok");
+    assert.equal(mails.length, 1);
+  });
+
+  test("los correos con novedades dicen que son publicidad, quién escribe y cómo darse de baja", async () => {
+    const { noticeEmail, couponEmail } = await import("../src/payload/emails");
+    const sender = { responsible: "Empresa de Prueba", address: "Calle de Prueba 1", email: null };
+    const notice = noticeEmail({ kicker: "Pieza nueva", brand: "Kormós", title: "Mesa", summary: "", url: "/kormos", image: null }, "clave-1", sender);
+    const coupon = couponEmail({ number: 1, slots: 10, percent: 15, code: "ABC123", email: "ana@prueba.test", token: "clave-1" }, sender);
+    for (const mail of [notice, coupon]) {
+      assert.match(mail.subject, /\(publicidad\)$/);
+      for (const body of [mail.html, mail.text]) {
+        assert.match(body, /Empresa de Prueba · Calle de Prueba 1/);
+        assert.match(body, /\/baja\?t=clave-1/);
+      }
+      assert.match(mail.headers["List-Unsubscribe"], /^<https?:\/\/[^>]+\/api\/suscriptores\/baja\?t=clave-1>$/);
+    }
+  });
+
+  test("el botón de baja de Gmail da de baja sin iniciar sesión, y solo a quien es", async () => {
+    const add = (email: string) => app.payload.create({ collection: "suscriptores", data: { email, status: "activo" } });
+    const [gone, stays] = [await add("sevan@prueba.test"), await add("sequeda@prueba.test")];
+    const status = async (id: number) => (await app.payload.findByID({ collection: "suscriptores", id })).status;
+    for (const query of ["", "?t=", "?t=inventada"]) assert.equal((await app.request("POST", `/suscriptores/baja${query}`)).status, 200);
+    assert.equal(await status(gone.id), "activo");
+    assert.equal((await app.request("POST", `/suscriptores/baja?t=${gone.token}`)).status, 200);
+    assert.equal(await status(gone.id), "baja");
+    assert.equal(await status(stays.id), "activo");
+  });
+
+  test("el cupón es para quien aceptó sus condiciones, y quien ya recibe novedades puede pedirlo", async () => {
+    const { subscribeAddress, wantsCoupon } = await import("../src/payload/subscriptions");
+    const promo = { percent: 15, slots: 10 };
+    // De antes de que hubiera casillas: el correo ya le había ofrecido el cupón
+    assert.equal(wantsCoupon({}), true);
+    assert.equal(wantsCoupon({ acceptedAt: "2027-01-01T00:00:00.000Z", acceptedPromoTerms: false }), false);
+    assert.equal(wantsCoupon({ acceptedAt: "2027-01-01T00:00:00.000Z", acceptedPromoTerms: true }), true);
+
+    const sub = await app.payload.create({ collection: "suscriptores", data: { email: "sincupon@prueba.test", status: "activo", acceptedAt: "2027-01-01T00:00:00.000Z" } });
+    mails = [];
+    await subscribeAddress(app.payload, sub.email, "arpad", null);
+    assert.equal(mails.length, 0);
+    await subscribeAddress(app.payload, sub.email, "kormos", promo, true);
+    assert.equal(mails.length, 1);
+    const after = await app.payload.findByID({ collection: "suscriptores", id: sub.id });
+    assert.deepEqual([after.status, wantsCoupon(after)], ["activo", true]);
+  });
+
   test("hay un tope diario para todos", async () => {
     const { subscribeAddress } = await import("../src/payload/subscriptions");
     mails = [];

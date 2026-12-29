@@ -8,6 +8,7 @@ import { waBlock, whatsappUrl } from "@/lib/whatsapp";
 import { IconBag, IconCheck, IconDownload, IconWhatsApp } from "../Icons";
 import type { MediaInfo, VariantInfo } from "./catalogData";
 import styles from "./Kormos.module.css";
+import { Swatch } from "./Swatch";
 
 type Files = { skp?: string; dwg?: string; pdf?: string };
 
@@ -91,7 +92,7 @@ export function ProductView(p: ProductViewProps) {
           />
           {variant && !hasOwnPhotos ? (
             <span className={styles.stageNote}>
-              <span className={styles.noteSwatch} style={variant.swatch.src ? { backgroundImage: `url(${variant.swatch.src})` } : { background: variant.swatch.hex }} />
+              <Swatch {...variant.swatch} size={18} />
               Foto de referencia · se fabrica en {variant.name.toLowerCase()}
             </span>
           ) : null}
@@ -140,7 +141,7 @@ export function ProductView(p: ProductViewProps) {
                       setShot(0);
                     }}
                   />
-                  <span className={styles.swatchChip} style={v.swatch.src ? { backgroundImage: `url(${v.swatch.src})` } : { background: v.swatch.hex }} />
+                  <Swatch {...v.swatch} size={36} className={styles.swatchChip} />
                   <span className="visually-hidden">{v.name}</span>
                 </label>
               ))}

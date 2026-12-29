@@ -179,9 +179,7 @@ if (!catalogLoaded || reset) {
   payload.logger.info(`${PROJECTS.length} proyectos.`);
 
   // ---------------------------------------------------------------- paquetes y preguntas
-  // En PostgreSQL ya los crea una de las migraciones (catalogo_aracena)
-  const hasPackages = (await payload.count({ collection: "paquetes" })).totalDocs > 0;
-  for (const p of hasPackages ? [] : RENDER_PACKAGES) {
+  for (const p of RENDER_PACKAGES) {
     await payload.create({ collection: "paquetes", data: { ...p, published: true }, context: ctx() });
   }
   await payload.updateGlobal({ slug: "precios-aracena", data: { currency: "US$", ...AREA_PRICES, note: AREA_NOTE }, context: ctx() });
@@ -215,13 +213,19 @@ if (!studioLoaded || reset) {
   for (const m of ARPAD_TEAM) {
     await payload.create({ collection: "equipo", data: { ...m, brand: "arpad", published: true }, context: ctx() });
   }
-  const brandInfo = (slug: BrandSlug) => {
+  const brandInfo = async (slug: BrandSlug) => {
     const b = BRANDS[slug];
-    return { tagline: b.tagline, intro: b.intro, instagram: b.instagram, email: b.email ?? null };
+    return { heroPhotos: await photos(b.heroMedia, `Foto de ${b.name}`), tagline: b.tagline, intro: b.intro, instagram: b.instagram, email: b.email ?? null };
   };
   await payload.updateGlobal({
     slug: "marcas",
-    data: { arpad: brandInfo("arpad"), kormos: brandInfo("kormos"), aracena: brandInfo("aracena") },
+    data: { arpad: await brandInfo("arpad"), kormos: await brandInfo("kormos"), aracena: await brandInfo("aracena") },
+    context: ctx(),
+  });
+  // Promoción de lanzamiento de Kormós; se apaga o se cambia desde el panel
+  await payload.updateGlobal({
+    slug: "promocion",
+    data: { active: true, percent: 15, slots: 10, terms: "Válido en todas las piezas de Kormós. Se puede sumar a otras ofertas y no vence." },
     context: ctx(),
   });
   payload.logger.info(`${ARPAD_SERVICES.length} servicios, ${ARPAD_PROCESS.length} pasos del proceso, ${ARPAD_TEAM.length} personas del equipo y datos de las marcas.`);

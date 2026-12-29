@@ -1,7 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
+import { openWhatsApp } from "@/lib/analytics";
 import { waBlock, whatsappUrl } from "@/lib/whatsapp";
+import { Consent, CONSENT_MESSAGES, FieldError } from "../forms/Consent";
+import { SentNotice } from "../forms/SentNotice";
+import { useFormCheck } from "../forms/useFormCheck";
 import { IconWhatsApp } from "../Icons";
 import styles from "../BriefForm.module.css";
 
@@ -9,27 +13,35 @@ import styles from "../BriefForm.module.css";
 const PIEZAS = ["Mueble de TV", "Mesa de comedor", "Sillas", "Mobiliario de baño", "Cocina modular", "Mueble de bar", "Coffee bar", "Mesa de noche o auxiliar", "Otra pieza"];
 const MADERAS = ["Aún no lo sé", "Nogal", "Roble", "Roble brasileño", "Teka", "Caoba", "Cedro", "Pino tratado", "Congona", "MDF Jequitibá", "MDF laminado", "Melamina", "MDF hidrófugo"];
 
+const MEDIDAS = [
+  ["alto", "Alto"],
+  ["ancho", "Ancho"],
+  ["fondo", "Fondo"],
+] as const;
+const SOLO_CM = "Escribe solo el número en centímetros, por ejemplo 180.";
+const MESSAGES = { ...CONSENT_MESSAGES, pieza: "Cuéntanos qué tipo de pieza necesitas.", alto: SOLO_CM, ancho: SOLO_CM, fondo: SOLO_CM };
+
 /** Brief de Atelier: arma la descripción de la pieza y la envía por WhatsApp. */
 export function AtelierForm() {
-  const id = useId();
-  const [error, setError] = useState(false);
+  const form = useFormCheck(MESSAGES);
+  const [sent, setSent] = useState<string | null>(null);
+
+  function onChange(e: React.FormEvent<HTMLFormElement>) {
+    form.clear(e);
+    // El mensaje preparado ya no dice lo mismo que el formulario
+    setSent(null);
+  }
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!form.check(e.currentTarget)) return;
     const data = new FormData(e.currentTarget);
     const get = (k: string) => String(data.get(k) ?? "").trim();
-    if (!get("pieza")) {
-      setError(true);
-      e.currentTarget.querySelector<HTMLSelectElement>("select[name=pieza]")?.focus();
-      return;
-    }
-    setError(false);
-    const medidas = [get("alto") && `alto ${get("alto")} cm`, get("ancho") && `ancho ${get("ancho")} cm`, get("fondo") && `fondo ${get("fondo")} cm`].filter(Boolean).join(", ");
     const url = whatsappUrl(
       "kormos",
       waBlock("Pieza a medida (Atelier)", [
         ["Pieza", get("pieza")],
-        ["Medidas aproximadas", medidas],
+        ["Medidas aproximadas", MEDIDAS.filter(([k]) => get(k)).map(([k]) => `${k} ${get(k)} cm`).join(", ")],
         ["Madera", get("madera")],
         ["Acabado o color", get("acabado")],
         ["Espacio", get("espacio")],
@@ -37,14 +49,24 @@ export function AtelierForm() {
       ]),
       waBlock("Mis datos", [["Nombre", get("nombre")]]),
     );
-    window.open(url, "_blank", "noopener,noreferrer");
+    openWhatsApp(url, "pieza_a_medida");
+    setSent(url);
   }
 
+  const pieza = form.field("pieza");
+  const madera = form.field("madera");
+  const acabado = form.field("acabado");
+  const presupuesto = form.field("presupuesto");
+  const espacio = form.field("espacio");
+  const nombre = form.field("nombre");
+  // Las tres medidas comparten mensaje: se muestra una vez
+  const badSize = MEDIDAS.find(([k]) => form.errors[k])?.[0];
   return (
-    <form className={styles.form} onSubmit={onSubmit} noValidate>
+    <form className={styles.form} onSubmit={onSubmit} onChange={onChange} noValidate>
+      <p className={`${styles.note} ${styles.wide}`}>Los campos con * son obligatorios.</p>
       <div className={styles.field}>
-        <label htmlFor={`${id}-pieza`}>¿Qué pieza imaginas? *</label>
-        <select id={`${id}-pieza`} name="pieza" defaultValue="" aria-invalid={error || undefined} aria-describedby={error ? `${id}-error` : undefined} onChange={() => setError(false)}>
+        <label htmlFor={pieza.id}>¿Qué pieza imaginas? *</label>
+        <select {...pieza} defaultValue="" required>
           <option value="" disabled>
             Elige un tipo de pieza
           </option>
@@ -52,16 +74,12 @@ export function AtelierForm() {
             <option key={p}>{p}</option>
           ))}
         </select>
-        {error ? (
-          <p id={`${id}-error`} className={styles.error} role="alert">
-            Cuéntanos qué tipo de pieza necesitas.
-          </p>
-        ) : null}
+        <FieldError form={form} name="pieza" />
       </div>
 
       <div className={styles.field}>
-        <label htmlFor={`${id}-madera`}>Madera</label>
-        <select id={`${id}-madera`} name="madera" defaultValue={MADERAS[0]}>
+        <label htmlFor={madera.id}>Madera</label>
+        <select {...madera} defaultValue={MADERAS[0]}>
           {MADERAS.map((m) => (
             <option key={m}>{m}</option>
           ))}
@@ -71,43 +89,46 @@ export function AtelierForm() {
       <fieldset className={`${styles.field} ${styles.wide}`}>
         <legend>Medidas aproximadas (cm)</legend>
         <div className={styles.dims}>
-          {[
-            ["alto", "Alto"],
-            ["ancho", "Ancho"],
-            ["fondo", "Fondo"],
-          ].map(([name, label]) => (
+          {MEDIDAS.map(([name, label]) => (
             <label key={name} className={styles.dim}>
               <span>{label}</span>
-              <input name={name} type="text" inputMode="decimal" autoComplete="off" placeholder="—" />
+              <input {...form.field(name)} aria-describedby={form.errors[name] ? `${form.id}-${badSize}-error` : undefined} type="text" inputMode="decimal" pattern="\s*\d{1,4}([.,]\d{1,2})?\s*" maxLength={8} autoComplete="off" placeholder="—" />
             </label>
           ))}
+          {badSize ? (
+            <div className={styles.dimError}>
+              <FieldError form={form} name={badSize} />
+            </div>
+          ) : null}
         </div>
       </fieldset>
 
       <div className={styles.field}>
-        <label htmlFor={`${id}-acabado`}>Acabado o color</label>
-        <input id={`${id}-acabado`} name="acabado" type="text" placeholder="Ej.: nogal natural, laca verde olivo" />
+        <label htmlFor={acabado.id}>Acabado o color</label>
+        <input {...acabado} type="text" maxLength={120} placeholder="Ej.: nogal natural, laca verde olivo" />
       </div>
 
       <div className={styles.field}>
-        <label htmlFor={`${id}-presupuesto`}>Presupuesto aproximado (opcional)</label>
-        <input id={`${id}-presupuesto`} name="presupuesto" type="text" placeholder="RD$ o US$" />
+        <label htmlFor={presupuesto.id}>Presupuesto aproximado (opcional)</label>
+        <input {...presupuesto} type="text" maxLength={60} placeholder="RD$ o US$" />
       </div>
 
       <div className={`${styles.field} ${styles.wide}`}>
-        <label htmlFor={`${id}-espacio`}>Cuéntanos del espacio</label>
-        <textarea id={`${id}-espacio`} name="espacio" rows={3} placeholder="Dónde irá la pieza, estilo del espacio, referencias…" />
+        <label htmlFor={espacio.id}>Cuéntanos del espacio</label>
+        <textarea {...espacio} rows={3} maxLength={700} placeholder="Dónde irá la pieza, estilo del espacio, referencias…" />
       </div>
 
       <div className={styles.field}>
-        <label htmlFor={`${id}-nombre`}>Nombre</label>
-        <input id={`${id}-nombre`} name="nombre" type="text" autoComplete="name" />
+        <label htmlFor={nombre.id}>Nombre</label>
+        <input {...nombre} type="text" maxLength={80} autoComplete="name" />
       </div>
 
-      <div className={`${styles.wide} ${styles.actions}`}>
+      <div className={`${styles.wide} ${styles.actions}`} data-wa-hide>
+        <Consent form={form} />
         <button type="submit" className="btn">
           <IconWhatsApp size={16} /> Enviar mi idea por WhatsApp
         </button>
+        <SentNotice url={sent} />
         <p className={styles.note}>Puedes adjuntar fotos del espacio o referencias directamente en el chat.</p>
       </div>
     </form>

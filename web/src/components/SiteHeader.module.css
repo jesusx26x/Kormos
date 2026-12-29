@@ -251,7 +251,9 @@
 }
 
 /* ---- CTA ---- */
+/* En el teléfono no cabe con su texto: va en el menú, y la portada ya lo muestra */
 .cta {
+  display: none;
   min-height: 44px;
   padding: 0.7em 1.3em;
 }
@@ -261,14 +263,9 @@
   --btn-fg: #1e1b18;
 }
 
-/* En móvil solo se ve el icono, pero el texto sigue siendo el nombre del enlace */
-.ctaText {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
+.sheetCta {
+  width: 100%;
+  margin-top: 28px;
 }
 
 .menuButton {
@@ -341,12 +338,8 @@
 }
 
 @media (min-width: 640px) {
-  .ctaText {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
+  .cta {
+    display: inline-flex;
   }
 }
 

@@ -18,7 +18,7 @@ export const Media: CollectionConfig = {
     group: "Biblioteca",
     hideAPIURL: true,
     useAsTitle: "alt",
-    defaultColumns: ["filename", "alt", "filesize", "updatedAt"],
+    defaultColumns: ["filename", "alt", "credit", "filesize", "updatedAt"],
     components: { beforeListTable: ["/payload/admin/StorageMeter#StorageNotice"] },
     description: "Fotos en JPG, PNG o WebP. Para piezas recortadas usa PNG o WebP con fondo transparente. Las fotos muy grandes se reducen solas al subirlas.",
   },
@@ -82,6 +82,12 @@ export const Media: CollectionConfig = {
           },
         ],
       },
+    },
+    {
+      name: "credit",
+      label: "Autor o dueño de la foto",
+      type: "text",
+      admin: { description: "Ej.: «Foto: Ana Pérez» o «Banco de imágenes X, licencia comercial». Aparece en la página de créditos. Escríbelo siempre que la foto no sea del grupo." },
     },
     {
       name: "cutout",

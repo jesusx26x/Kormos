@@ -102,6 +102,13 @@
 }
 
 /* Invitación a mitad de lista: misma voz que las tarjetas, solo en móvil */
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 52ch;
+}
+
 .invite {
   display: grid;
   justify-items: start;

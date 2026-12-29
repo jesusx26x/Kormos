@@ -37,10 +37,13 @@ async function settle(page: Page) {
   // Baja hasta el final: carga las fotos diferidas y termina las apariciones
   await page.evaluate(async () => {
     for (let y = 0; y < document.body.scrollHeight; y += innerHeight * 0.8) {
-      scrollTo(0, y);
+      // «instant»: el sitio se desliza con animación y no llegaría a bajar
+      scrollTo({ top: y, behavior: "instant" });
       await new Promise((r) => setTimeout(r, 60));
+      // Dos pintados: con la máquina ocupada, el tiempo solo no basta para que el sitio note cada tramo
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     }
-    scrollTo(0, 0);
+    scrollTo({ top: 0, behavior: "instant" });
   });
   await page.waitForLoadState("networkidle").catch(() => {});
 }
@@ -125,8 +128,18 @@ async function visit(path: string, indexed: boolean) {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await settle(page);
-      // A mitad de una aparición, el texto todavía es casi transparente
-      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => (a.effect?.getComputedTiming().iterations === Infinity ? null : a.finished.catch(() => null)))));
+      // A mitad de una aparición, el texto todavía es casi transparente. Se espera a que
+      // todo haya empezado a aparecer (React tarda si la máquina está ocupada) y termine
+      await page
+        .waitForFunction(
+          () =>
+            [...document.querySelectorAll<HTMLElement>("[data-reveal]:not(.is-visible)")].every((el) => !el.offsetParent) &&
+            // Las de más de dos segundos son las de las fotos de portada, que no paran
+            document.getAnimations().every((a) => a.playState !== "running" || Number(a.effect?.getComputedTiming().activeDuration) > 2000),
+          undefined,
+          { timeout: 10_000 },
+        )
+        .catch(() => report(path, `A ${width} px hay contenido que no termina de aparecer`));
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       for (const v of violations) for (const node of v.nodes.slice(0, 4)) report(path, `Accesibilidad a ${width} px, ${v.id}: ${node.target.join(" ")}${v.id === "color-contrast" ? ` (${node.any[0]?.message.match(/contrast of ([\d.]+)/)?.[1]})` : ""}`);
     }
@@ -157,13 +170,27 @@ for (const [src, from] of images) {
   // WhatsApp no muestra las más pesadas
   else if (size > 300_000) report(from, `La imagen para compartir pesa ${Math.round(size / 1000)} KB (máximo 300): ${src}`);
 }
+// Una dirección cualquiera responde 404. En una ficha, Next ya empezó a enviar la
+// página cuando sabe que no existe y el estado se queda en 200: ahí cuenta que
+// pida no salir en los buscadores y que se vea la página de error.
 for (const path of ["/no-existe", "/kormos/catalogo/no-existe", "/arpad/proyectos/no-existe", "/aracena/proyectos/no-existe"]) {
-  const { status } = await fetch(BASE + path);
-  if (status !== 404) report(path, `Una dirección que no existe responde ${status} y no 404`);
+  const response = await fetch(BASE + path);
+  const html = await response.text();
+  if (path === "/no-existe" && response.status !== 404) report(path, `Una dirección que no existe responde ${response.status} y no 404`);
+  if (!/<meta name="robots" content="noindex/.test(html)) report(path, "Una ficha que no existe puede salir en los buscadores");
+  if (!html.includes("Esta página no existe")) report(path, "No se ve la página de error");
+  if (!html.includes("Página no encontrada")) report(path, "El título no dice que la página no existe");
+}
+
+// Su dirección lleva la clave de un suscriptor, o detrás hay finanzas: Google no carga ahí ni la ve después
+for (const path of ["/confirmar", "/baja", "/admin/login"]) {
+  const { headers: own } = await fetch(BASE + path);
+  if (/google/.test(own.get("content-security-policy") ?? "google")) report(path, "Esta página no debe admitir nada de Google");
+  if (own.get("referrer-policy") !== "strict-origin") report(path, "La siguiente página puede ver la dirección completa de esta");
 }
 
 const { headers } = await fetch(BASE);
-for (const name of ["content-security-policy", "x-content-type-options", "referrer-policy", "permissions-policy", "strict-transport-security"]) if (!headers.get(name)) report("/", `Falta la cabecera de seguridad ${name}`);
+for (const name of ["content-security-policy", "x-content-type-options", "referrer-policy", "permissions-policy", ...(BASE.startsWith("https") ? ["strict-transport-security"] : [])]) if (!headers.get(name)) report("/", `Falta la cabecera de seguridad ${name}`);
 if (headers.get("x-powered-by")) report("/", "La cabecera x-powered-by cuenta con qué está hecho el sitio");
 const robots = await fetch(`${BASE}/robots.txt`).then((r) => r.text());
 for (const path of ["/admin", "/api"]) if (!robots.includes(`Disallow: ${path}`)) report("/robots.txt", `No deja fuera ${path}`);

@@ -23,7 +23,10 @@ export type Brand = {
   wordmarkText?: { name: string; sub: string };
   instagram: string;
   email?: string;
-  ctaLabel: string;
+  /** La acción principal de la marca: la misma en la cabecera, la portada y el cierre. Sin `href`, abre WhatsApp. */
+  cta: { label: string; href?: string };
+  /** Idioma de la frase, si no es español */
+  taglineLang?: "en";
   nav: NavItem[];
   /** Fotos de partida del slideshow de la portada y del hero */
   heroMedia: MediaKey[];
@@ -54,7 +57,7 @@ export const BRANDS: Record<BrandSlug, Brand> = {
     monogram: "arpadMonogram",
     wordmarkText: { name: "ARPAD STUDIO", sub: "Arquitectura | Diseño | Construcción" },
     instagram: "arpadstudio_",
-    ctaLabel: "Contactar",
+    cta: { label: "Cotizar mi proyecto" },
     nav: [
       { label: "Proyectos", href: "/arpad/proyectos" },
       { label: "Servicios", href: "/arpad/servicios" },
@@ -77,7 +80,8 @@ export const BRANDS: Record<BrandSlug, Brand> = {
     wordmark: "kormosWordmark",
     instagram: "kormos.rd",
     email: "kormosfurniture@gmail.com",
-    ctaLabel: "Diseña tu pieza",
+    cta: { label: "Diseñar mi pieza", href: "/kormos/atelier#tu-pieza" },
+    taglineLang: "en",
     nav: [
       { label: "Catálogo", href: "/kormos/catalogo" },
       { label: "Atelier", href: "/kormos/atelier" },
@@ -99,7 +103,7 @@ export const BRANDS: Record<BrandSlug, Brand> = {
     monogram: "aracenaMonogram",
     wordmark: "aracenaWordmark",
     instagram: "aracenastudio_",
-    ctaLabel: "Solicitar render",
+    cta: { label: "Solicitar un render", href: "/aracena/paquetes#solicitud" },
     nav: [
       { label: "Proyectos", href: "/aracena/proyectos" },
       { label: "Paquetes", href: "/aracena/paquetes" },

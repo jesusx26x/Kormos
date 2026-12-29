@@ -1,5 +1,6 @@
 import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
+import { getBrand } from "@/data/studio";
 import { CatalogGrid } from "@/components/kormos/CatalogGrid";
 import { productCard } from "@/components/kormos/catalogData";
 import { ContactBand } from "@/components/sections/GroupBand";
@@ -32,8 +33,7 @@ export default async function KormosCatalogo() {
         slug="kormos"
         title="¿No encuentras la pieza que imaginas?"
         text="En el Atelier la diseñamos contigo y la fabricamos para tu espacio."
-        label="Diseñar a medida"
-        message="Quiero diseñar una pieza a medida (Atelier)."
+        cta={await getBrand("kormos")}
       />
     </>
   );

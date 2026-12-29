@@ -43,8 +43,9 @@ export default async function KormosInicio() {
         brand={brand}
         eyebrow="Atelier · Ebanistería contemporánea — Est. 2025"
         title="More than furniture."
+        titleLang="en"
         lead="Mobiliario a medida donde la madera, el diseño y la arquitectura se encuentran. Diseño · Precisión · Carácter."
-        primary={{ label: "Ver la colección", href: "#coleccion" }}
+        more={{ label: "Ver la colección", href: "#coleccion" }}
       />
 
       <PromoBand />
@@ -92,8 +93,8 @@ export default async function KormosInicio() {
               { title: "El taller", text: "Fabricamos a mano, con tiempo y precisión, hasta la entrega." },
             ]}
           />
-          <Link className="btn" href="/kormos/atelier">
-            Diseñar mi pieza
+          <Link className="link-arrow" href="/kormos/atelier">
+            Conocer el Atelier
           </Link>
         </Split>
       </Section>
@@ -124,7 +125,7 @@ export default async function KormosInicio() {
         slug="kormos"
         title="Escríbenos para diseñar tu mobiliario deseado"
         text="Comparte tu idea, las medidas aproximadas y el espacio. Te respondemos por WhatsApp con la propuesta y la cotización."
-        label="Diseñar con Kormós"
+        cta={brand}
       />
     </>
   );
