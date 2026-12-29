@@ -81,6 +81,7 @@ export interface Config {
     movimientos: Movimiento;
     cotizaciones: Cotizacione;
     facturas: Factura;
+    'cuentas-por-pagar': CuentasPorPagar;
     'proyectos-clientes': ProyectosCliente;
     clientes: Cliente;
     proveedores: Proveedore;
@@ -115,6 +116,7 @@ export interface Config {
     movimientos: MovimientosSelect<false> | MovimientosSelect<true>;
     cotizaciones: CotizacionesSelect<false> | CotizacionesSelect<true>;
     facturas: FacturasSelect<false> | FacturasSelect<true>;
+    'cuentas-por-pagar': CuentasPorPagarSelect<false> | CuentasPorPagarSelect<true>;
     'proyectos-clientes': ProyectosClientesSelect<false> | ProyectosClientesSelect<true>;
     clientes: ClientesSelect<false> | ClientesSelect<true>;
     proveedores: ProveedoresSelect<false> | ProveedoresSelect<true>;
@@ -665,6 +667,7 @@ export interface Movimiento {
   hasDocument?: boolean | null;
   state: 'por-aprobar' | 'aprobado' | 'confirmado' | 'anulado';
   invoice?: (number | null) | Factura;
+  payable?: (number | null) | CuentasPorPagar;
   applied?: number | null;
   receiptNumber?: string | null;
   receiptPdf?: (number | null) | Documento;
@@ -773,6 +776,14 @@ export interface ProyectosCliente {
   client?: (number | null) | Cliente;
   status: 'en-curso' | 'en-pausa' | 'terminado' | 'cancelado';
   startDate?: string | null;
+  /**
+   * En pesos: lo que pagará el cliente por todo el trabajo. Si es en dólares, conviértelo a la tasa del día.
+   */
+  price?: number | null;
+  /**
+   * En pesos: lo que se espera gastar. El panel avisa antes de pasarse.
+   */
+  budget?: number | null;
   /**
    * Solo si este proyecto acordó algo distinto a lo normal de su empresa.
    */
@@ -1043,6 +1054,37 @@ export interface Cotizacione {
   createdAt: string;
 }
 /**
+ * Compras y trabajos que todavía no se han pagado, o se pagaron en parte. Cuentan en la caja al pagarse.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cuentas-por-pagar".
+ */
+export interface CuentasPorPagar {
+  id: number;
+  concept: string;
+  supplier: number | Proveedore;
+  company: number | Empresa;
+  project?: (number | null) | ProyectosCliente;
+  category: number | CategoriasFinanza;
+  date: string;
+  dueDate?: string | null;
+  total: number;
+  currency: 'DOP' | 'USD';
+  rate: number;
+  supplierDocument?: string | null;
+  notes?: string | null;
+  documents?: (number | Documento)[] | null;
+  hasDocument?: boolean | null;
+  state: 'vigente' | 'anulada';
+  registeredByName: string;
+  voidedByName?: string | null;
+  voidedAt?: string | null;
+  voidReason?: string | null;
+  clientKey: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "libro".
  */
@@ -1208,6 +1250,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'facturas';
         value: number | Factura;
+      } | null)
+    | ({
+        relationTo: 'cuentas-por-pagar';
+        value: number | CuentasPorPagar;
       } | null)
     | ({
         relationTo: 'proyectos-clientes';
@@ -1573,6 +1619,7 @@ export interface MovimientosSelect<T extends boolean = true> {
   hasDocument?: T;
   state?: T;
   invoice?: T;
+  payable?: T;
   applied?: T;
   receiptNumber?: T;
   receiptPdf?: T;
@@ -1693,6 +1740,34 @@ export interface FacturasSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cuentas-por-pagar_select".
+ */
+export interface CuentasPorPagarSelect<T extends boolean = true> {
+  concept?: T;
+  supplier?: T;
+  company?: T;
+  project?: T;
+  category?: T;
+  date?: T;
+  dueDate?: T;
+  total?: T;
+  currency?: T;
+  rate?: T;
+  supplierDocument?: T;
+  notes?: T;
+  documents?: T;
+  hasDocument?: T;
+  state?: T;
+  registeredByName?: T;
+  voidedByName?: T;
+  voidedAt?: T;
+  voidReason?: T;
+  clientKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "proyectos-clientes_select".
  */
 export interface ProyectosClientesSelect<T extends boolean = true> {
@@ -1701,6 +1776,8 @@ export interface ProyectosClientesSelect<T extends boolean = true> {
   client?: T;
   status?: T;
   startDate?: T;
+  price?: T;
+  budget?: T;
   depositPercent?: T;
   notes?: T;
   active?: T;

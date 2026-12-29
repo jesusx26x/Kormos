@@ -19,7 +19,7 @@ export function SearchForm({ value = "" }: { value?: string }) {
   return (
     <form className={styles.search} action="/admin/finanzas/buscar" role="search">
       <label className={styles.field}>
-        <span>Buscar movimientos, cotizaciones y facturas</span>
+        <span>Buscar movimientos, cotizaciones, facturas y cuentas por pagar</span>
         <input type="search" name="q" required maxLength={100} defaultValue={value} placeholder="Cliente, proveedor, concepto, número o monto" />
       </label>
       <button type="submit" className={styles.secondary}>
@@ -41,9 +41,10 @@ async function Results({ initPageResult, searchParams }: AdminViewServerProps) {
   const cents = parseAmount(text);
   const matches = (fields: string[], amount: string): Where => ({ or: [...fields.map((f) => ({ [f]: { like: text } })), ...(cents ? [{ [amount]: { equals: cents } }] : [])] });
   const find = { limit: LIMIT, depth: 1, overrideAccess: true } as const;
-  const [movements, ...bills] = text
+  const [movements, payables, ...bills] = text
     ? await Promise.all([
         payload.find({ collection: "movimientos", where: matches(["concept", "receiptNumber", "reference", "supplierDocument", "notes", "partnerName", "supplier.name", "client.name", "splits.project.name"], "amount"), sort: ["-date", "-id"], ...find }),
+        payload.find({ collection: "cuentas-por-pagar", where: matches(["concept", "supplierDocument", "supplier.name", "project.name", "notes"], "total"), sort: "-date", ...find }),
         ...(["facturas", "cotizaciones"] as const).map((collection) => payload.find({ collection, where: matches(["concept", "number", "clientName", "client.name", "project.name", "notes"], "total"), sort: "-createdAt", ...find })),
       ])
     : [null];
@@ -58,7 +59,7 @@ async function Results({ initPageResult, searchParams }: AdminViewServerProps) {
       </header>
       <SearchForm key={text} value={text} />
       {movements ? (
-        [movements, ...bills].every((r) => r.totalDocs === 0) ? (
+        [movements, payables, ...bills].every((r) => r.totalDocs === 0) ? (
           <p className={shared.empty}>No hay nada con «{text}». Prueba con menos palabras o con el monto exacto.</p>
         ) : (
           <div className={shared.columns}>
@@ -109,6 +110,25 @@ async function Results({ initPageResult, searchParams }: AdminViewServerProps) {
                   </section>
                 );
               })}
+              <section className={shared.panel} aria-labelledby="cuentas-por-pagar">
+                <h2 id="cuentas-por-pagar" className={shared.panelTitle}>
+                  Cuentas por pagar ({payables.totalDocs})
+                </h2>
+                <ul className={styles.movements}>
+                  {payables.docs.map((p) => (
+                    <li key={p.id}>
+                      <Link href={`/admin/collections/cuentas-por-pagar/${p.id}`}>
+                        <span>
+                          <strong>{p.concept}</strong>
+                          <small>{[nameOf(p.supplier), formatDay(p.date), p.state === "anulada" ? "Anulada" : null].filter(Boolean).join(" · ")}</small>
+                        </span>
+                        <span className={styles.amount}>{formatMoney(p.total, p.currency)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {payables.totalDocs > LIMIT ? <p className={styles.muted}>Se muestran las {LIMIT} más recientes.</p> : null}
+              </section>
             </div>
           </div>
         )

@@ -4,7 +4,7 @@ import type { Payload } from "payload";
 import { statusOf, type Status } from "./billing";
 import { dayToDb, dbToDay, today } from "./days";
 import type { Book, Kind } from "./ledger";
-import type { Currency } from "./money";
+import { BASE, toBase, type Currency } from "./money";
 import type { Bucket } from "./period";
 
 // Todo sale de sumar el libro en la base: ninguna pantalla guarda ni ajusta un total.
@@ -73,8 +73,8 @@ export async function totals(payload: Payload, filter: Filter): Promise<Totals> 
 }
 
 /** Gastos o ingresos del periodo por categoría, de mayor a menor. */
-export async function byCategory(payload: Payload, kind: "gasto" | "ingreso", filter: Filter) {
-  const rows = await sums(payload, ["category"], (t) => [inBook(t, "resultado"), eq(t.kind, kind), ...inPeriod(t, filter)]);
+export async function byCategory(payload: Payload, kind: "gasto" | "ingreso", filter: Filter & { project?: number }) {
+  const rows = await sums(payload, ["category"], (t) => [inBook(t, "resultado"), eq(t.kind, kind), filter.project ? eq(t.project, filter.project) : undefined, ...inPeriod(t, filter)]);
   return rows.map((r) => ({ category: r.category as number, total: kind === "gasto" ? r.total : 0 - r.total })).filter((r) => r.total !== 0).sort((a, b) => b.total - a.total);
 }
 
@@ -145,8 +145,57 @@ export async function receivables(payload: Payload, { company, id, client, to }:
   });
 }
 
+export type Payable = Omit<Receivable, "client" | "depositPercent"> & { supplier: string; supplierId: number; category: number; rate: number; hasDocument: boolean };
+/** Cuentas por pagar vigentes con lo pagado de cada una, sumado de sus gastos vigentes. Con «to», como estaban al terminar ese día. */
+export async function payables(payload: Payload, { company, supplier, project, to }: { company?: number | null; supplier?: number; project?: number; to?: string } = {}): Promise<Payable[]> {
+  const db = payload.db as unknown as { drizzle: { execute: (q: SQL) => Promise<{ rows: Record<string, unknown>[] }> } };
+  const { rows } = await db.drizzle.execute(sql`
+    SELECT c."id", c."supplier_document", c."concept", c."supplier_id", s."name" AS "supplier", c."company_id", c."project_id", c."category_id", c."date", c."due_date", c."currency", c."rate", c."total", c."has_document", coalesce(p."paid", 0) AS "paid"
+    FROM "cuentas_por_pagar" c
+    JOIN "proveedores" s ON s."id" = c."supplier_id"
+    LEFT JOIN (SELECT "payable_id", sum("applied") AS "paid" FROM "movimientos" WHERE "payable_id" IS NOT NULL AND "state" <> 'anulado' ${to ? sql`AND "date" <= ${dayToDb(to)}` : sql``} GROUP BY "payable_id") p ON p."payable_id" = c."id"
+    WHERE c."state" = 'vigente'
+      ${company ? sql`AND c."company_id" = ${company}` : sql``} ${supplier ? sql`AND c."supplier_id" = ${supplier}` : sql``} ${project ? sql`AND c."project_id" = ${project}` : sql``} ${to ? sql`AND c."date" <= ${dayToDb(to)}` : sql``}
+    ORDER BY coalesce(c."due_date", c."date"), c."id"`);
+  const now = to && to < today() ? to : today();
+  return rows.map((r) => {
+    const [total, paid] = [Number(r.total), Number(r.paid)];
+    const due = r.due_date ? dbToDay(r.due_date as string) : null;
+    return {
+      id: r.id as number,
+      number: String(r.supplier_document ?? ""),
+      concept: String(r.concept),
+      supplier: String(r.supplier),
+      supplierId: r.supplier_id as number,
+      company: r.company_id as number,
+      project: (r.project_id as number) ?? null,
+      category: r.category_id as number,
+      date: dbToDay(r.date as string),
+      due,
+      currency: r.currency as Currency,
+      rate: Number(r.rate),
+      total,
+      paid,
+      left: total - paid,
+      hasDocument: r.has_document === true,
+      status: statusOf({ state: "emitida", total, paid, dueDay: due }, now),
+    };
+  });
+}
+/** Lo que falta por pagar, en pesos. Los dólares van a la tasa de cuando se registró la cuenta: es una estimación hasta que se pague. */
+export const owedInBase = (list: Payable[]) => list.reduce((sum, p) => sum + (p.left <= 0 ? 0 : p.currency === BASE ? p.left : toBase(p.left, p.rate)), 0);
+
+/** Lo comprado a un proveedor, en pesos, desde un día o desde el inicio. */
+export async function supplierSpent(payload: Payload, supplier: number, from?: string): Promise<number> {
+  const db = payload.db as unknown as { drizzle: { execute: (q: SQL) => Promise<{ rows: Record<string, unknown>[] }> } };
+  const { rows } = await db.drizzle.execute(sql`
+    SELECT coalesce(sum(l."amount"), 0) AS "total" FROM "libro" l JOIN "movimientos" m ON m."id" = l."movement_id"
+    WHERE l."book" = 'resultado' AND m."supplier_id" = ${supplier} ${from ? sql`AND l."date" >= ${dayToDb(from)}` : sql``}`);
+  return Number(rows[0].total);
+}
+
 /** Lo pendiente, separado por moneda: pesos y dólares no se suman sin una tasa. */
-export const pendingByCurrency = (list: Receivable[]) =>
+export const pendingByCurrency = (list: Pick<Receivable, "currency" | "left">[]) =>
   (["DOP", "USD"] as const).map((currency) => ({ currency, amount: list.filter((r) => r.currency === currency).reduce((sum, r) => sum + r.left, 0) })).filter((x) => x.amount > 0);
 
 export type Entry = {

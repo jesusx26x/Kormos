@@ -83,5 +83,15 @@ export function reportWorkbook(r: Report & { lines: ReportLines }): Buffer {
         ...r.owed.map((f): Cell[] => [f.number, f.client, f.concept, f.companyName, f.projectName, { day: f.date }, f.due ? { day: f.due } : null, f.currency === "USD" ? "US$" : "RD$", money(f.total), money(f.paid), money(f.left), STATUSES[f.status].label]),
       ],
     },
+    {
+      name: "Por pagar",
+      frozen: 4,
+      widths: [30, 36, 28, 28, 18, 13, 13, 10, 16, 16, 16, 16],
+      rows: [
+        ...top("Cuentas por pagar, al terminar el periodo"),
+        head("Proveedor", "Concepto", "Empresa", "Proyecto", "Comprobante", "Fecha", "Vence", "Moneda", "Total→", "Pagado→", "Pendiente→", "Estado"),
+        ...r.owing.map((p): Cell[] => [p.supplier, p.concept, p.companyName, p.projectName, p.number, { day: p.date }, p.due ? { day: p.due } : null, p.currency === "USD" ? "US$" : "RD$", money(p.total), money(p.paid), money(p.left), STATUSES[p.status].label]),
+      ],
+    },
   ]);
 }

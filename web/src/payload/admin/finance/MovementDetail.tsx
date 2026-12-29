@@ -2,13 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { DocumentViewServerProps } from "payload";
 import type { ReactNode } from "react";
-import type { Cliente, Documento, Factura } from "@/payload-types";
+import type { Cliente, CuentasPorPagar, Documento, Factura } from "@/payload-types";
 import { METHOD_LABELS } from "../../finance/billing";
 import { formatDay } from "../../finance/days";
 import { KINDS } from "../../finance/ledger";
 import { formatMoney } from "../../finance/money";
 import { canManageFinance, isDirection } from "../../roles";
 import shared from "../admin.module.css";
+import { ClearTrail } from "./ClearTrail";
 import { formatDateTime } from "../dates";
 import { DocumentActions } from "./DocumentActions";
 import { MovementActions } from "./MovementActions";
@@ -31,6 +32,7 @@ export async function MovementDetail({ initPageResult }: DocumentViewServerProps
     return id ? <Link href={`/admin/collections/movimientos/${id}`}>{text}</Link> : null;
   };
   const invoice = m.invoice && typeof m.invoice === "object" ? (m.invoice as Factura) : null;
+  const payable = m.payable && typeof m.payable === "object" ? (m.payable as CuentasPorPagar) : null;
   const receiptPdf = m.receiptPdf && typeof m.receiptPdf === "object" ? (m.receiptPdf as Documento) : null;
   const splits = m.splits ?? [];
   const paidByOther = splits.some((s) => nameOf(s.company) !== nameOf(m.company));
@@ -46,6 +48,8 @@ export async function MovementDetail({ initPageResult }: DocumentViewServerProps
     ["Tasa", m.rate !== 1 ? `RD$ ${m.rate} por dólar` : null],
     ["Factura", invoice ? <Link href={`/admin/collections/facturas/${invoice.id}`}>{`${invoice.number} · ${invoice.concept}`}</Link> : null],
     ["Abonó a la factura", invoice && m.applied && invoice.currency !== m.currency ? formatMoney(m.applied, invoice.currency) : null],
+    ["Cuenta por pagar", payable ? <Link href={`/admin/collections/cuentas-por-pagar/${payable.id}`}>{payable.concept}</Link> : null],
+    ["Abonó a la cuenta", payable && m.applied && payable.currency !== m.currency ? formatMoney(m.applied, payable.currency) : null],
     ["Categoría", nameOf(m.category)],
     ["Proveedor", nameOf(m.supplier)],
     ["Cliente", nameOf(m.client)],
@@ -65,6 +69,7 @@ export async function MovementDetail({ initPageResult }: DocumentViewServerProps
 
   return (
     <div className={shared.dashboard}>
+      <ClearTrail />
       <header className={shared.dashHead}>
         <div>
           <p className={shared.eyebrow}>
@@ -143,7 +148,7 @@ export async function MovementDetail({ initPageResult }: DocumentViewServerProps
             <h2 id="recibos" className={shared.panelTitle}>
               {m.kind === "gasto" ? "Recibos" : "Comprobantes"}
             </h2>
-            {documents.length === 0 ? <p className={shared.empty}>No tiene.</p> : null}
+            {documents.length === 0 ? <p className={shared.empty}>{payable && m.hasDocument ? "La factura del proveedor está en la cuenta por pagar." : "No tiene."}</p> : null}
             <ul className={styles.receiptList}>
               {documents.map((d) => (
                 <li key={d.id}>

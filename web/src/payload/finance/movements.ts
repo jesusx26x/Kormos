@@ -6,10 +6,11 @@ import { dayToDb, dbToDay, financeStart, formatDay, isDay, today } from "./days"
 import { assertBalanced, isKind, KINDS, linesFor, reverse, type Kind, type Line, type Operation, type Split } from "./ledger";
 import { account, active, atomic, byName, financeError, idOf, isCents, lockRow, once, personName, reasonOf, requireFinance, textOf, type Input } from "./input";
 import { applyTo } from "./invoices";
+import { applyToPayable } from "./payables";
+import { documentsOf, joinDocuments, warnRepeated } from "./attachments";
 import { BASE, formatAmount, formatMoney, validRate, type Currency } from "./money";
 
 const METHODS = ["transferencia", "efectivo", "tarjeta", "cheque", "otra"] as const;
-const MAX_DOCUMENTS = 10;
 
 async function splitsOf(req: PayloadRequest, value: unknown, total: number, kind: Kind): Promise<Split[]> {
   if (!Array.isArray(value) || value.length === 0 || value.length > 30) throw financeError("Escoge a qué empresa corresponde.");
@@ -29,38 +30,6 @@ async function splitsOf(req: PayloadRequest, value: unknown, total: number, kind
   const sum = splits.reduce((a, s) => a + s.amount, 0);
   if (sum !== total) throw financeError(`El reparto suma ${formatAmount(sum)} y el ${kind} es de ${formatAmount(total)}.`);
   return splits;
-}
-
-async function documentsOf(req: PayloadRequest, value: unknown): Promise<number[]> {
-  const ids = [...new Set((Array.isArray(value) ? value : []).map(idOf))];
-  if (ids.length > MAX_DOCUMENTS) throw financeError(`Hasta ${MAX_DOCUMENTS} archivos por movimiento.`);
-  for (const id of ids) {
-    // Con sus propios permisos: el personal solo puede usar los recibos que subió
-    const doc = id && (await req.payload.findByID({ collection: "documentos", id, depth: 0, disableErrors: true, overrideAccess: false, user: req.user, req }));
-    if (!doc) throw financeError("No se encontró uno de los archivos. Vuelve a subirlo.");
-  }
-  return ids as number[];
-}
-
-/** El mismo archivo ya está en otro movimiento vigente: casi siempre es un gasto registrado dos veces. */
-async function warnRepeated(req: PayloadRequest, documents: number[], except: number | null) {
-  if (documents.length === 0) return;
-  const { docs } = await req.payload.find({ collection: "documentos", where: { id: { in: documents } }, limit: MAX_DOCUMENTS, depth: 0, overrideAccess: true, req });
-  const prints = docs.map((d) => d.sha256).filter(Boolean);
-  if (prints.length === 0) return;
-  const same = await req.payload.find({ collection: "documentos", where: { sha256: { in: prints } }, limit: 200, depth: 0, overrideAccess: true, req });
-  const used = await req.payload.find({
-    collection: "movimientos",
-    where: { and: [{ documents: { in: same.docs.map((d) => d.id) } }, { state: { not_equals: "anulado" } }, ...(except ? [{ id: { not_equals: except } }] : [])] },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-    req,
-  });
-  const other = used.docs[0];
-  // El personal solo ve lo suyo: no se le cuenta qué registró otra persona
-  const detail = other && canManageFinance(req.user) ? ` en «${other.concept}», del ${formatDay(other.date)}, por ${formatMoney(other.amount, other.currency)}` : "";
-  if (other) throw financeError(`Este recibo ya está registrado${detail}.`, 409, { code: "recibo-repetido" });
 }
 
 type Prepared = { operation: Operation; data: Omit<Movimiento, "id" | "createdAt" | "updatedAt" | "clientKey" | "state" | "registeredByName"> };
@@ -114,6 +83,14 @@ async function prepare(req: PayloadRequest, input: Input): Promise<Prepared> {
     operation.splits[0].project = idOf(billed.invoice.project);
   }
 
+  let owed: Awaited<ReturnType<typeof applyToPayable>> | null = null;
+  if (kind === "gasto" && input.payable) {
+    if (operation.splits.length !== 1) throw financeError("El pago de una cuenta pendiente no se reparte: es todo de la empresa que la debe.");
+    owed = await applyToPayable(req, input.payable, { company: operation.splits[0].company, amount, currency: operation.currency, applied: input.applied });
+    operation.splits[0].project = idOf(owed.payable.project);
+    operation.category = idOf(owed.payable.category);
+  }
+
   let partner: { id: number; name: string } | null = null;
   if (kind === "aporte" || kind === "retiro") {
     const id = idOf(input.partner);
@@ -143,19 +120,21 @@ async function prepare(req: PayloadRequest, input: Input): Promise<Prepared> {
       toAmount: operation.toAmount ?? null,
       splits: operation.splits,
       category: operation.category,
-      supplier: kind === "gasto" ? await byName(req, "proveedores", input.supplier) : null,
+      supplier: owed ? idOf(owed.payable.supplier) : kind === "gasto" ? await byName(req, "proveedores", input.supplier) : null,
       client: billed ? idOf(billed.invoice.client) : kind === "ingreso" ? await byName(req, "clientes", input.client) : null,
       invoice: billed?.invoice.id ?? null,
-      applied: billed?.applied ?? null,
+      payable: owed?.payable.id ?? null,
+      applied: billed?.applied ?? owed?.applied ?? null,
       partner: partner?.id ?? null,
       partnerName: partner?.name ?? null,
       method,
       reference: textOf(input.reference, 100),
-      supplierDocument: kind === "gasto" ? textOf(input.supplierDocument, 60) : null,
+      supplierDocument: kind === "gasto" ? (textOf(input.supplierDocument, 60) ?? owed?.payable.supplierDocument ?? null) : null,
       tax: kind === "gasto" ? tax : null,
       notes: typeof input.notes === "string" && input.notes.trim() ? input.notes.trim().slice(0, 2000) : null,
       documents,
-      hasDocument: documents.length > 0,
+      // La factura del proveedor ya está en la cuenta por pagar: no hay que subirla otra vez
+      hasDocument: documents.length > 0 || Boolean(owed?.payable.documents?.length),
     },
   };
 }
@@ -207,7 +186,7 @@ async function create(req: PayloadRequest, input: Input, clientKey: string, repl
   const { operation, data } = await prepare(req, input);
   // Al corregir, los recibos que ya traía el original se aceptaron en su momento
   const fresh = (data.documents as number[]).filter((d) => !accepted.includes(d));
-  if (input.allowRepeated !== true) await warnRepeated(req, fresh, replaces);
+  if (input.allowRepeated !== true) await warnRepeated(req, fresh, { movement: replaces, payable: idOf(data.payable) });
   const isExpense = data.kind === "gasto";
   const approved = isExpense && input.approve === true;
   if (approved && !(isDirection(req.user) && canManageFinance(req.user))) throw financeError("Solo un propietario puede aprobar.", 403);
@@ -285,10 +264,8 @@ export async function attachDocuments(req: PayloadRequest, id: unknown, input: I
   await atomic(req, async () => {
     const doc = await lockMovement(req, id);
     if (doc.state === "anulado") throw financeError("Este movimiento está anulado.", 409);
-    if (input.allowRepeated !== true) await warnRepeated(req, added, doc.id);
-    const documents = [...new Set([...(doc.documents ?? []).map(idOf), ...added])] as number[];
-    if (documents.length > MAX_DOCUMENTS) throw financeError(`Hasta ${MAX_DOCUMENTS} archivos por movimiento.`);
-    await change(req, doc.id, { documents, hasDocument: true });
+    if (input.allowRepeated !== true) await warnRepeated(req, added, { movement: doc.id, payable: idOf(doc.payable) });
+    await change(req, doc.id, { documents: joinDocuments(doc.documents, added), hasDocument: true });
     await recordAudit(req, { action: "modificar", collection: "movimientos", docId: doc.id, title: doc.concept, summary: added.length === 1 ? "Agregó un recibo." : `Agregó ${added.length} recibos.` });
   });
 }
@@ -309,6 +286,7 @@ export const toInput = (m: Movimiento) => ({
   splits: (m.splits ?? []).map((s) => ({ company: idOf(s.company)!, project: idOf(s.project), amount: s.amount })),
   partner: idOf(m.partner),
   invoice: idOf(m.invoice),
+  payable: idOf(m.payable),
   applied: m.applied ?? null,
   method: m.method ?? null,
   reference: m.reference ?? "",

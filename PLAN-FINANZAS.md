@@ -174,13 +174,14 @@ Cada fase termina en algo que se puede usar y no empieza hasta que la anterior s
 
 **Fase 2, qué quedó hecho:** facturas internas con borrador, emisión, corrección, anulación y copia; numeración propia de cada empresa, sin repetidos ni huecos; PDF guardado para abrir, imprimir, descargar, compartir o enviar por correo; anticipo configurable por empresa y por proyecto; abonos, recibos de pago en PDF y la pantalla Por cobrar con lo vencido. Lo cobrado se suma siempre de los ingresos: no hay otra cifra que mantener. **Cambió respecto al plan:** esta fase no incluye NCF, impuestos, retenciones ni notas de crédito: pasan a la fase 7. El PDF se titula «Nota de cobro» y avisa que no es un comprobante fiscal. **Falta** conectar el almacén privado en Vercel: sin él, producción no puede guardar los PDF ni las fotos de los recibos.
 
-**Fase 3, qué quedó hecho:** reportes por día, semana, mes, año o fechas libres, de una empresa o de todas, con gráfico, margen, categorías, proyectos, cuentas, por cobrar y deudas entre empresas; el mismo reporte en PDF y en Excel con cada movimiento; buscador de movimientos y facturas. La pantalla, el PDF y el Excel salen de un solo cálculo sobre el libro, y las pruebas comprueban que coinciden con los saldos. **Queda para más adelante:** la línea de cuentas por pagar (fase 5) y congelar los meses cerrados (fase 6); hasta entonces, corregir algo de un mes pasado cambia su reporte.
+**Fase 3, qué quedó hecho:** reportes por día, semana, mes, año o fechas libres, de una empresa o de todas, con gráfico, margen, categorías, proyectos, cuentas, por cobrar y deudas entre empresas; el mismo reporte en PDF y en Excel con cada movimiento; buscador de movimientos y facturas. La pantalla, el PDF y el Excel salen de un solo cálculo sobre el libro, y las pruebas comprueban que coinciden con los saldos. **Queda para más adelante:** congelar los meses cerrados (fase 6); hasta entonces, corregir algo de un mes pasado cambia su reporte.
 
 **Fase 4, qué quedó hecho:** cotizaciones con borrador, vista previa, emisión con numeración propia de cada empresa, PDF con la plantilla que ya usaba cada empresa; copia, versiones nuevas y anulación; aprobada, rechazada o vencida; y conversión a una o varias facturas, sin pasar de lo aprobado ni emitiendo dos a la vez. La cotización y la factura comparten formulario, cálculos y PDF. **Queda para más adelante:** los impuestos (fase 7).
 
-**Dos decisiones de este orden:**
+**Fase 5, qué quedó hecho:** cuentas por pagar con sus pagos parciales, la factura del proveedor, vencimientos y aviso de facturas repetidas; historial de cada proveedor; precio, presupuesto, costo, resultado y ganancia esperada de cada proyecto; avisos en Caja, y lo pendiente de pago en el reporte, el PDF y el Excel. Una cuenta por pagar cuenta en el costo del proyecto desde que se anota y en la caja al pagarla: las pruebas comprueban que nunca se suma dos veces. **Cambió respecto al plan:** el reembolso a quien pagó de su bolsillo es una cuenta por pagar a su nombre. **Falta** verificar a mano un proyecto real.
+
+**Una decisión de este orden:**
 - El proyecto, el NCF y el ITBIS se registran **desde la fase 1**, aunque sus reportes lleguen después. Así no hay que volver a digitar meses de gastos.
-- Hasta la fase 5, los reportes semanal y mensual saldrán sin la línea de cuentas por pagar.
 
 No doy fechas de calendario: dependen más de las respuestas de las empresas y del contador, y de las semanas de prueba con datos reales, que de la programación.
 

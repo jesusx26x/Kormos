@@ -92,8 +92,9 @@ export const Movements: CollectionConfig = {
       admin: cell("StateCell"),
     },
     { name: "invoice", label: "Factura", type: "relationship", relationTo: "facturas", index: true, admin: { disableListFilter: true } },
-    // En la moneda de la factura: un cobro en pesos puede abonar a una factura en dólares
-    { name: "applied", label: "Abonado a la factura", type: "number", admin: { disableListColumn: true, disableListFilter: true } },
+    { name: "payable", label: "Cuenta por pagar", type: "relationship", relationTo: "cuentas-por-pagar", index: true, admin: { disableListColumn: true, disableListFilter: true } },
+    // En la moneda de la factura o de la cuenta por pagar: un cobro en pesos puede abonar a una factura en dólares
+    { name: "applied", label: "Abonado", type: "number", admin: { disableListColumn: true, disableListFilter: true } },
     { name: "receiptNumber", label: "Número de recibo", type: "text", unique: true },
     { name: "receiptPdf", label: "Recibo en PDF", type: "relationship", relationTo: "documentos", admin: { disableListColumn: true, disableListFilter: true } },
     { name: "registeredBy", type: "relationship", relationTo: "usuarios", index: true, admin: { disableListColumn: true, disableListFilter: true } },

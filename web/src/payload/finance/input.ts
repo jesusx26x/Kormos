@@ -67,7 +67,7 @@ export async function session(req: PayloadRequest): Promise<Session> {
 }
 
 /** Aparta una ficha hasta terminar: la segunda persona espera y ve lo que hizo la primera. */
-export async function lockRow(req: PayloadRequest, table: "movimientos" | "facturas" | "cotizaciones", id: number) {
+export async function lockRow(req: PayloadRequest, table: "movimientos" | "facturas" | "cotizaciones" | "cuentas_por_pagar", id: number) {
   await (await session(req)).execute(sql`SELECT id FROM ${sql.identifier(table)} WHERE id = ${id} FOR UPDATE`);
 }
 
@@ -95,7 +95,7 @@ export const reasonOf = (input: Input) => {
 };
 
 /** Registra una vez aunque la petición llegue dos (doble toque, o reintento tras quedarse sin señal). */
-export async function once<S extends "movimientos" | "facturas" | "cotizaciones">(req: PayloadRequest, collection: S, input: Input, work: (key: string) => Promise<DataFromCollectionSlug<S>>): Promise<DataFromCollectionSlug<S>> {
+export async function once<S extends "movimientos" | "facturas" | "cotizaciones" | "cuentas-por-pagar">(req: PayloadRequest, collection: S, input: Input, work: (key: string) => Promise<DataFromCollectionSlug<S>>): Promise<DataFromCollectionSlug<S>> {
   if (typeof input.clientKey !== "string" || !/^[\w-]{16,64}$/.test(input.clientKey)) throw financeError("Recarga la página e inténtalo de nuevo.");
   const key = `${req.user!.id}:${input.clientKey}`;
   const existing = async () => (await req.payload.find({ collection, where: { clientKey: { equals: key } }, limit: 1, depth: 0, overrideAccess: true })).docs[0] as DataFromCollectionSlug<S> | undefined;

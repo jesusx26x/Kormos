@@ -5,6 +5,7 @@ import type { AdminViewServerProps } from "payload";
 import type { ReactNode } from "react";
 import { canManageFinance, canRecordExpenses, needsTwoStep } from "../../roles";
 import shared from "../admin.module.css";
+import { ClearTrail } from "./ClearTrail";
 
 /**
  * Marco de las pantallas de finanzas. Payload no protege las pantallas propias:
@@ -18,6 +19,7 @@ export async function Screen({ props, need, render }: { props: AdminViewServerPr
   const allowed = need === "manage" ? canManageFinance(user) : canRecordExpenses(user);
   return (
     <DefaultTemplate i18n={req.i18n} locale={locale} params={params} payload={req.payload} permissions={permissions} req={req} searchParams={searchParams} user={user} visibleEntities={{ collections: visibleEntities.collections, globals: visibleEntities.globals }}>
+      <ClearTrail />
       <div className={shared.dashboard}>{allowed ? await render() : <Denied user={user} />}</div>
     </DefaultTemplate>
   );

@@ -33,6 +33,8 @@ export const postMovement = <T extends object>(path: string, body: object) => po
 /** Cotización o factura: las dos responden a los mismos pasos. */
 export const postBill = <T extends object>(slug: "cotizaciones" | "facturas", path: string, body: object) => post<T>(`${slug}/${path}`, body);
 
+export const postPayable = <T extends object>(path: string, body: object) => post<T>(`cuentas-por-pagar/${path}`, body);
+
 const MAX_SIDE = 2000;
 
 /**

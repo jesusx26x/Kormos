@@ -148,7 +148,7 @@ async function ReportPage({ initPageResult, searchParams }: AdminViewServerProps
         <Table
           title="Proyectos, en este periodo"
           columns={["Proyecto", "Ingresos", "Gastos", "Resultado", "Margen"]}
-          rows={r.projects.map((p) => ({ key: p.id, name: p.name, note: company ? undefined : p.company, href: `/admin/collections/proyectos-clientes/${p.id}`, values: [formatAmount(p.income), formatAmount(p.expense), formatAmount(p.result), percent(p.margin)] }))}
+          rows={r.projects.map((p) => ({ key: p.id, name: p.name, note: company ? undefined : p.company, href: `/admin/finanzas/proyecto?id=${p.id}`, values: [formatAmount(p.income), formatAmount(p.expense), formatAmount(p.result), percent(p.margin)] }))}
         />
       ) : null}
       {r.accounts.length > 0 ? (
@@ -173,6 +173,21 @@ async function ReportPage({ initPageResult, searchParams }: AdminViewServerProps
           ) : null}
           <Link className={shared.gapAll} href={`/admin/finanzas/por-cobrar${company ? `?empresa=${company.id}` : ""}`}>
             Ver por cobrar →
+          </Link>
+        </section>
+        <section className={shared.panel} aria-labelledby="pagar">
+          <h2 id="pagar" className={shared.panelTitle}>
+            Por pagar{r.open ? "" : " al terminar"}
+          </h2>
+          <p className={r.owing.length > 0 ? styles.reportTotal : shared.empty}>{r.owing.length > 0 ? pendingByCurrency(r.owing).map((x) => formatMoney(x.amount, x.currency)).join(" + ") : "Nada pendiente."}</p>
+          {r.owing.length > 0 ? (
+            <p className={styles.muted}>
+              {r.owing.length === 1 ? "1 cuenta pendiente" : `${r.owing.length} cuentas pendientes`}
+              {r.owing.some((p) => p.status === "vencida") ? `, ${r.owing.filter((p) => p.status === "vencida").length} con la fecha vencida` : ""}. No están en los gastos de este periodo hasta que se paguen.
+            </p>
+          ) : null}
+          <Link className={shared.gapAll} href={`/admin/finanzas/por-pagar${company ? `?empresa=${company.id}` : ""}`}>
+            Ver por pagar →
           </Link>
         </section>
         <section className={shared.panel} aria-labelledby="deudas">

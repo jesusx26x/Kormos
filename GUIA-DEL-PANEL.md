@@ -77,6 +77,24 @@ Una cotización no cuenta como ingreso ni sale en los reportes de dinero.
 - **Un anticipo que ya estaba registrado** se une con **Aplicar un ingreso ya registrado**. Así no se cuenta dos veces.
 - **Por cobrar** muestra lo pendiente y lo vencido, por empresa. Los pesos y los dólares van por separado.
 
+### Anotar algo que se pagará después
+
+1. Abre **Por pagar** y pulsa **Nueva cuenta por pagar**. Escribe a quién se le debe, por qué y cuánto; escoge la empresa, el proyecto y la categoría. Si tienes la factura del proveedor, agrégala.
+2. Cuando pagues, completo o en partes, abre la cuenta y pulsa **Registrar pago**. El panel propone lo que falta y no deja pagar de más.
+
+- **En la caja y en los reportes** cuenta al pagarse. **En el costo del proyecto** cuenta desde que se anota, y al pagarla no se suma otra vez.
+- **Si alguien pagó algo de su bolsillo,** anótalo a su nombre: es dinero que se le debe a esa persona.
+- **Cambiar** pide el motivo, y el historial guarda qué decía antes. Con pagos hechos ya no cambian la empresa, el proveedor ni el proyecto. Para **anularla**, anula primero sus pagos.
+- **La ficha del proveedor** tiene **Ver compras y pagos**, con todo lo comprado y lo que se le debe.
+
+### Saber si un proyecto deja ganancia
+
+Abre **Proyectos**: muestra lo cobrado, el costo y el resultado de cada uno. Al entrar a uno ves en qué se ha gastado, qué falta por cobrar y qué se debe.
+
+Escribe en su ficha el **precio acordado** y el **presupuesto de gastos**, en pesos. Con eso el panel calcula la ganancia esperada y te avisa.
+
+**Avisos**, en Caja, aparece solo cuando hay algo que atender: cuentas o facturas vencidas, pagos que vencen en 7 días o menos y proyectos que ya usaron el 90 % de su presupuesto, se pasaron o cuestan más que su precio.
+
 ### Si hay un error
 
 Nada se borra. Abre el movimiento y pulsa **Corregir** (se anula el anterior y se guarda el nuevo en su lugar) o **Anular**. Los dos piden el motivo y guardan quién lo hizo y cuándo.
@@ -93,14 +111,14 @@ Los gastos por aprobar ya cuentan en el balance, porque el dinero ya salió.
 
 En el menú, **Reportes**. Escoge la empresa (o todas) y el periodo: día, semana, mes, año u otras fechas. La semana va de lunes a domingo.
 
-- Muestra ingresos, gastos, resultado y margen, el gráfico, las categorías, los proyectos, las cuentas, lo pendiente de cobro y lo que se deben las empresas.
+- Muestra ingresos, gastos, resultado y margen, el gráfico, las categorías, los proyectos, las cuentas, lo pendiente de cobro y de pago, y lo que se deben las empresas.
 - **Abrir en PDF** sirve para leer, imprimir o enviar. **Descargar en Excel** trae además cada movimiento en su fila, para filtrar y sumar.
 - Pasa el cursor o toca una columna del gráfico para ver sus montos.
 - Un reporte cambia si después se corrige o anula algo de ese periodo. Si necesitas conservar uno, guarda el PDF.
 
 ### Encontrar un movimiento o una factura
 
-En **Caja**, escribe en **Buscar movimientos, cotizaciones y facturas** un cliente, un proveedor, un concepto, un número de recibo o el monto exacto.
+En **Caja**, escribe en **Buscar movimientos, cotizaciones, facturas y cuentas por pagar** un cliente, un proveedor, un concepto, un número de recibo o el monto exacto.
 
 ## El inicio
 

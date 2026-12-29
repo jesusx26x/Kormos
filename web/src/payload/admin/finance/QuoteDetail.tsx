@@ -8,6 +8,7 @@ import { dbToDay, formatDay, today } from "../../finance/days";
 import { formatMoney } from "../../finance/money";
 import { canManageFinance } from "../../roles";
 import shared from "../admin.module.css";
+import { ClearTrail } from "./ClearTrail";
 import { BillPanel, HistoryPanel } from "./BillPanels";
 import { DocumentActions } from "./DocumentActions";
 import { QuoteActions } from "./QuoteActions";
@@ -45,6 +46,7 @@ export async function QuoteDetail({ initPageResult }: DocumentViewServerProps) {
 
   return (
     <div className={shared.dashboard}>
+      <ClearTrail />
       <header className={shared.dashHead}>
         <div>
           <p className={shared.eyebrow}>{q.number ? `Cotización · ${q.number}` : "Cotización · sin número"}</p>

@@ -651,6 +651,9 @@
   background: var(--theme-elevation-900);
   color: var(--theme-elevation-0);
 }
+.links.ficha {
+  margin-bottom: 28px;
+}
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -664,6 +667,7 @@
   padding: 10px 0;
 }
 .bar {
+  display: block;
   grid-column: 1 / -1;
   height: 6px;
   border-radius: 3px;
@@ -674,6 +678,10 @@
   height: 100%;
   border-radius: 3px;
   background: var(--theme-elevation-600);
+}
+
+.bar[data-over] > span {
+  background: var(--theme-error-500);
 }
 
 /* ==================== Ficha de un movimiento ==================== */

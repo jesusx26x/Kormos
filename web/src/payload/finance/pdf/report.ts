@@ -164,6 +164,15 @@ export function renderReport(r: Report & { lines: ReportLines }, by: string): Pr
           r.owed.map((f) => [f.number, `${f.client}\n${f.concept}`, f.due ? shortDay(f.due) : "—", STATUSES[f.status].label, formatMoney(f.left, f.currency)]),
         );
       }
+      if (r.owing.length > 0) {
+        y = title(doc, y, "Por pagar al terminar", color);
+        y = table(
+          doc,
+          y,
+          [{ head: "Proveedor", width: 254 }, { head: "Vence", width: 70 }, { head: "Estado", width: 80 }, { head: "Pendiente", width: 100, right: true }],
+          r.owing.map((p) => [`${p.supplier}\n${p.concept}`, p.due ? shortDay(p.due) : "—", STATUSES[p.status].label, formatMoney(p.left, p.currency)]),
+        );
+      }
       if (r.debts.length > 0) {
         y = title(doc, y, "Entre empresas al terminar", color);
         y = table(doc, y, [{ head: "Debe", width: 192 }, { head: "Le debe a", width: 192 }, { head: "Monto", width: 120, right: true }], r.debts.map((d) => [d.debtor, d.creditor, formatMoney(d.amount)]));
