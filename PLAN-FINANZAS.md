@@ -1,7 +1,7 @@
 # Módulo de finanzas · Análisis y plan de trabajo
 
 Kormos Furniture Design · Arpad Studio · Aracena Studio
-Fecha: 29 de diciembre de 2026 · Estado: **fase 0 construida y probada; falta activarla en los servicios** (paso 12 de `GUIA-DE-PUBLICACION.md`)
+Fecha: 29 de diciembre de 2026 · Estado: **fases 0 y 1 construidas y probadas; falta conectar el almacén privado y el respaldo externo** (paso 12 de `GUIA-DE-PUBLICACION.md`)
 Fuente: especificación funcional enviada por el equipo de Kormos.
 
 **Decidido:** se construye dentro de este proyecto y se usa desde `grupoarpad.com/admin`, con lo que ya existe: Next.js, Payload, Neon (base de datos), Vercel Blob (archivos) y Resend (correo).
@@ -170,6 +170,8 @@ Cada fase termina en algo que se puede usar y no empieza hasta que la anterior s
 
 **Fase 0, qué quedó hecho:** roles en todo el panel, verificación en dos pasos, colección privada `documentos`, bitácora, pruebas automáticas, protección del entorno de pruebas y respaldo diario con recuperación comprobada. **Falta** crear en los servicios el almacén privado, la cuenta de respaldo y la base de pruebas, y probar allí los recibos: la conexión con el almacén privado de Vercel solo se puede comprobar con uno real.
 
+**Fase 1, qué quedó hecho:** movimientos (gasto, ingreso, transferencia, pago entre empresas, aporte y retiro), aprobación, corrección y anulación con historial, reparto entre empresas y proyectos, recibos con aviso si se repiten, cuentas en pesos y dólares, categorías, clientes, proveedores y ficha básica de proyectos, y la pantalla de Caja. Los saldos no se escriben en ningún sitio: se suman siempre del libro, que la base de datos no deja editar ni borrar. **Cambió respecto al plan:** no hay saldo inicial. El registro empieza en cero el 1 de enero de 2027 y Caja muestra el balance de lo registrado, no el saldo del banco. **Falta** la semana de uso real.
+
 **Dos decisiones de este orden:**
 - El proyecto, el NCF y el ITBIS se registran **desde la fase 1**, aunque sus reportes lleguen después. Así no hay que volver a digitar meses de gastos.
 - Hasta la fase 5, los reportes semanal y mensual saldrán sin la línea de cuentas por pagar.
@@ -183,8 +185,8 @@ No doy fechas de calendario: dependen más de las respuestas de las empresas y d
 Las 12 comprobaciones de la especificación (sección 16) se harán con datos de prueba de las tres empresas. Se agregan estas:
 
 - [ ] Dos personas emiten a la vez y no se repite ningún número.
-- [ ] Un doble toque en "Guardar" no crea dos gastos.
-- [ ] Un gasto de las 11:00 p. m. aparece en el día correcto.
+- [x] Un doble toque en "Guardar" no crea dos gastos.
+- [x] Un gasto de las 11:00 p. m. aparece en el día correcto.
 - [ ] El enlace de una factura no abre sin permiso.
 - [ ] Se corta la conexión a mitad de un cobro y no queda nada a medias.
 - [ ] Un usuario de una empresa no ve datos de otra, tampoco en el buscador ni en los Excel.

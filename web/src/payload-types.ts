@@ -78,6 +78,14 @@ export interface Config {
     suscriptores: Suscriptore;
     fotos: Foto;
     archivos: Archivo;
+    movimientos: Movimiento;
+    'proyectos-clientes': ProyectosCliente;
+    clientes: Cliente;
+    proveedores: Proveedore;
+    cuentas: Cuenta;
+    'categorias-finanzas': CategoriasFinanza;
+    empresas: Empresa;
+    libro: Libro;
     documentos: Documento;
     usuarios: Usuario;
     bitacora: Bitacora;
@@ -101,6 +109,14 @@ export interface Config {
     suscriptores: SuscriptoresSelect<false> | SuscriptoresSelect<true>;
     fotos: FotosSelect<false> | FotosSelect<true>;
     archivos: ArchivosSelect<false> | ArchivosSelect<true>;
+    movimientos: MovimientosSelect<false> | MovimientosSelect<true>;
+    'proyectos-clientes': ProyectosClientesSelect<false> | ProyectosClientesSelect<true>;
+    clientes: ClientesSelect<false> | ClientesSelect<true>;
+    proveedores: ProveedoresSelect<false> | ProveedoresSelect<true>;
+    cuentas: CuentasSelect<false> | CuentasSelect<true>;
+    'categorias-finanzas': CategoriasFinanzasSelect<false> | CategoriasFinanzasSelect<true>;
+    empresas: EmpresasSelect<false> | EmpresasSelect<true>;
+    libro: LibroSelect<false> | LibroSelect<true>;
     documentos: DocumentosSelect<false> | DocumentosSelect<true>;
     usuarios: UsuariosSelect<false> | UsuariosSelect<true>;
     bitacora: BitacoraSelect<false> | BitacoraSelect<true>;
@@ -603,25 +619,202 @@ export interface Suscriptore {
   createdAt: string;
 }
 /**
+ * Todo lo que entró, salió o cambió de cuenta. Nada se borra: si hay un error, se corrige o se anula.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "documentos".
+ * via the `definition` "movimientos".
  */
-export interface Documento {
+export interface Movimiento {
   id: number;
-  originalName?: string | null;
-  owner?: (number | null) | Usuario;
-  sha256?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
+  concept: string;
+  date: string;
+  kind: 'gasto' | 'ingreso' | 'transferencia' | 'entre-empresas' | 'aporte' | 'retiro';
+  amount: number;
+  currency: 'DOP' | 'USD';
+  rate: number;
+  company: number | Empresa;
+  account: number | Cuenta;
+  toCompany?: (number | null) | Empresa;
+  toAccount?: (number | null) | Cuenta;
+  toAmount?: number | null;
+  splits?:
+    | {
+        company: number | Empresa;
+        project?: (number | null) | ProyectosCliente;
+        amount: number;
+        id?: string | null;
+      }[]
+    | null;
+  category?: (number | null) | CategoriasFinanza;
+  supplier?: (number | null) | Proveedore;
+  client?: (number | null) | Cliente;
+  partner?: (number | null) | Usuario;
+  partnerName?: string | null;
+  method?: ('transferencia' | 'efectivo' | 'tarjeta' | 'cheque' | 'otra') | null;
+  reference?: string | null;
+  supplierDocument?: string | null;
+  tax?: number | null;
+  notes?: string | null;
+  documents?: (number | Documento)[] | null;
+  hasDocument?: boolean | null;
+  state: 'por-aprobar' | 'aprobado' | 'confirmado' | 'anulado';
+  registeredBy?: (number | null) | Usuario;
+  registeredByName: string;
+  approvedByName?: string | null;
+  approvedAt?: string | null;
+  approvalNote?: string | null;
+  voidedByName?: string | null;
+  voidedAt?: string | null;
+  voidReason?: string | null;
+  replaces?: (number | null) | Movimiento;
+  replacedBy?: (number | null) | Movimiento;
+  clientKey: string;
   updatedAt: string;
   createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
+}
+/**
+ * Datos de cada empresa para sus documentos. Son privados: el sitio no los muestra.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "empresas".
+ */
+export interface Empresa {
+  id: number;
+  name: string;
+  /**
+   * Define el logotipo y el color en las pantallas y documentos.
+   */
+  brand?: ('arpad' | 'kormos' | 'aracena') | null;
+  /**
+   * Déjalo vacío hasta que la empresa esté registrada.
+   */
+  legalName?: string | null;
+  /**
+   * Déjalo vacío hasta que lo tenga.
+   */
+  taxId?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  /**
+   * Desmárcalo para que deje de aparecer al registrar. No se borra nada.
+   */
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Dónde está el dinero. Las tres empresas pueden usar la misma cuenta: cada movimiento dice de cuál es.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cuentas".
+ */
+export interface Cuenta {
+  id: number;
+  /**
+   * Como la reconocen, por ejemplo «Cuenta común» o «Caja chica».
+   */
+  name: string;
+  type: 'banco' | 'efectivo' | 'tarjeta';
+  /**
+   * No se puede cambiar después del primer movimiento.
+   */
+  currency: 'DOP' | 'USD';
+  bank?: string | null;
+  /**
+   * Solo los últimos 4: el número completo no hace falta.
+   */
+  lastDigits?: string | null;
+  holder?: string | null;
+  notes?: string | null;
+  /**
+   * Desmárcalo para que deje de aparecer al registrar. No se borra nada.
+   */
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Los trabajos contratados de 2027 en adelante. Son privados: el portafolio del sitio está aparte, en Proyectos.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "proyectos-clientes".
+ */
+export interface ProyectosCliente {
+  id: number;
+  name: string;
+  company: number | Empresa;
+  client?: (number | null) | Cliente;
+  status: 'en-curso' | 'en-pausa' | 'terminado' | 'cancelado';
+  startDate?: string | null;
+  notes?: string | null;
+  /**
+   * Desmárcalo para que deje de aparecer al registrar. No se borra nada.
+   */
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "clientes".
+ */
+export interface Cliente {
+  id: number;
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  /**
+   * Opcional.
+   */
+  taxId?: string | null;
+  notes?: string | null;
+  /**
+   * Desmárcalo para que deje de aparecer al registrar. No se borra nada.
+   */
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categorias-finanzas".
+ */
+export interface CategoriasFinanza {
+  id: number;
+  name: string;
+  type: 'gasto' | 'ingreso';
+  /**
+   * Desmárcalo para que deje de aparecer al registrar. No se borra nada.
+   */
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * También se crean solos al escribir un nombre nuevo en un gasto.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "proveedores".
+ */
+export interface Proveedore {
+  id: number;
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  /**
+   * Opcional.
+   */
+  taxId?: string | null;
+  notes?: string | null;
+  /**
+   * Desmárcalo para que deje de aparecer al registrar. No se borra nada.
+   */
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Quién entra al panel y qué puede hacer. Solo Dirección puede crear usuarios y cambiar roles.
@@ -674,6 +867,50 @@ export interface Usuario {
     | null;
   password?: string | null;
   collection: 'usuarios';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documentos".
+ */
+export interface Documento {
+  id: number;
+  originalName?: string | null;
+  owner?: (number | null) | Usuario;
+  sha256?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "libro".
+ */
+export interface Libro {
+  id: number;
+  key: string;
+  movement: number | Movimiento;
+  kind: 'gasto' | 'ingreso' | 'transferencia' | 'entre-empresas' | 'aporte' | 'retiro';
+  book: 'caja' | 'resultado' | 'socios' | 'entre-empresas';
+  date: string;
+  company: number | Empresa;
+  counterparty?: (number | null) | Empresa;
+  account?: (number | null) | Cuenta;
+  project?: (number | null) | ProyectosCliente;
+  category?: (number | null) | CategoriasFinanza;
+  amount: number;
+  native?: number | null;
+  currency?: string | null;
+  reversal?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Registro de entradas y cambios. No se puede editar ni borrar.
@@ -794,6 +1031,38 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'archivos';
         value: number | Archivo;
+      } | null)
+    | ({
+        relationTo: 'movimientos';
+        value: number | Movimiento;
+      } | null)
+    | ({
+        relationTo: 'proyectos-clientes';
+        value: number | ProyectosCliente;
+      } | null)
+    | ({
+        relationTo: 'clientes';
+        value: number | Cliente;
+      } | null)
+    | ({
+        relationTo: 'proveedores';
+        value: number | Proveedore;
+      } | null)
+    | ({
+        relationTo: 'cuentas';
+        value: number | Cuenta;
+      } | null)
+    | ({
+        relationTo: 'categorias-finanzas';
+        value: number | CategoriasFinanza;
+      } | null)
+    | ({
+        relationTo: 'empresas';
+        value: number | Empresa;
+      } | null)
+    | ({
+        relationTo: 'libro';
+        value: number | Libro;
       } | null)
     | ({
         relationTo: 'documentos';
@@ -1088,6 +1357,167 @@ export interface ArchivosSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "movimientos_select".
+ */
+export interface MovimientosSelect<T extends boolean = true> {
+  concept?: T;
+  date?: T;
+  kind?: T;
+  amount?: T;
+  currency?: T;
+  rate?: T;
+  company?: T;
+  account?: T;
+  toCompany?: T;
+  toAccount?: T;
+  toAmount?: T;
+  splits?:
+    | T
+    | {
+        company?: T;
+        project?: T;
+        amount?: T;
+        id?: T;
+      };
+  category?: T;
+  supplier?: T;
+  client?: T;
+  partner?: T;
+  partnerName?: T;
+  method?: T;
+  reference?: T;
+  supplierDocument?: T;
+  tax?: T;
+  notes?: T;
+  documents?: T;
+  hasDocument?: T;
+  state?: T;
+  registeredBy?: T;
+  registeredByName?: T;
+  approvedByName?: T;
+  approvedAt?: T;
+  approvalNote?: T;
+  voidedByName?: T;
+  voidedAt?: T;
+  voidReason?: T;
+  replaces?: T;
+  replacedBy?: T;
+  clientKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "proyectos-clientes_select".
+ */
+export interface ProyectosClientesSelect<T extends boolean = true> {
+  name?: T;
+  company?: T;
+  client?: T;
+  status?: T;
+  startDate?: T;
+  notes?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "clientes_select".
+ */
+export interface ClientesSelect<T extends boolean = true> {
+  name?: T;
+  phone?: T;
+  email?: T;
+  address?: T;
+  taxId?: T;
+  notes?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "proveedores_select".
+ */
+export interface ProveedoresSelect<T extends boolean = true> {
+  name?: T;
+  phone?: T;
+  email?: T;
+  address?: T;
+  taxId?: T;
+  notes?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cuentas_select".
+ */
+export interface CuentasSelect<T extends boolean = true> {
+  name?: T;
+  type?: T;
+  currency?: T;
+  bank?: T;
+  lastDigits?: T;
+  holder?: T;
+  notes?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categorias-finanzas_select".
+ */
+export interface CategoriasFinanzasSelect<T extends boolean = true> {
+  name?: T;
+  type?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "empresas_select".
+ */
+export interface EmpresasSelect<T extends boolean = true> {
+  name?: T;
+  brand?: T;
+  legalName?: T;
+  taxId?: T;
+  phone?: T;
+  email?: T;
+  address?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "libro_select".
+ */
+export interface LibroSelect<T extends boolean = true> {
+  key?: T;
+  movement?: T;
+  kind?: T;
+  book?: T;
+  date?: T;
+  company?: T;
+  counterparty?: T;
+  account?: T;
+  project?: T;
+  category?: T;
+  amount?: T;
+  native?: T;
+  currency?: T;
+  reversal?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -13,6 +13,9 @@ import { Backups } from "./payload/collections/Backups";
 import { Categories } from "./payload/collections/Categories";
 import { CodeAttempts } from "./payload/collections/CodeAttempts";
 import { Documents } from "./payload/collections/Documents";
+import { Accounts, ClientProjects, Clients, Companies, FinanceCategories, Suppliers } from "./payload/collections/finance/catalogs";
+import { Ledger } from "./payload/collections/finance/Ledger";
+import { Movements } from "./payload/collections/finance/Movements";
 import { Files } from "./payload/collections/Files";
 import { Finishes } from "./payload/collections/Finishes";
 import { Media } from "./payload/collections/Media";
@@ -64,9 +67,13 @@ export default buildConfig({
     components: {
       graphics: { Logo: "/payload/admin/Brand#Logo", Icon: "/payload/admin/Brand#Icon" },
       header: ["/payload/admin/Brand#TestBanner"],
+      beforeNavLinks: ["/payload/admin/finance/NavLinks#NavLinks"],
       views: {
         dashboard: { Component: "/payload/admin/Dashboard#Dashboard" },
         login: { Component: "/payload/admin/Login#Login", path: "/login", exact: true },
+        // Sin plantilla ni permiso por defecto: cada una comprueba quién entra (finance/Screen.tsx)
+        finance: { Component: "/payload/admin/finance/FinanceHome#FinanceHome", path: "/finanzas", exact: true },
+        financeRegister: { Component: "/payload/admin/finance/RegisterView#RegisterView", path: "/finanzas/registrar", exact: true },
       },
     },
   },
@@ -78,7 +85,7 @@ export default buildConfig({
       handler: async (req) => (canEditSite(req.user) ? Response.json(await getStorageUsage(req.payload)) : Response.json({}, { status: req.user ? 403 : 401 })),
     },
   ],
-  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Documents, Users, AuditLog, Backups, CodeAttempts],
+  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Documents, Users, AuditLog, Backups, CodeAttempts],
   globals: [AracenaAreaPrices, AracenaFaq, ArpadProcess, BrandInfo, Promotion],
   i18n: {
     supportedLanguages: { es },

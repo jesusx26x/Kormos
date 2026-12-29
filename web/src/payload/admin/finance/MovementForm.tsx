@@ -1,0 +1,487 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import type { Kind } from "../../finance/ledger";
+import { BASE, CURRENCIES, distribute, formatAmount, formatMoney, parseAmount, validRate, type Currency } from "../../finance/money";
+import { postMovement, RequestError, type Receipt } from "./client";
+import { ReceiptPicker } from "./ReceiptPicker";
+import styles from "./finance.module.css";
+
+type Option = { id: number; name: string };
+export type FormOptions = {
+  companies: Option[];
+  accounts: (Option & { currency: Currency })[];
+  categories: Option[];
+  projects: (Option & { company: number })[];
+  partners: Option[];
+  suppliers: string[];
+  clients: string[];
+};
+export type Initial = {
+  id: number;
+  date: string;
+  amount: number;
+  rate: number;
+  concept: string;
+  account: number | null;
+  company: number | null;
+  toAccount: number | null;
+  toCompany: number | null;
+  toAmount: number | null;
+  category: number | null;
+  splits: { company: number; project: number | null; amount: number }[];
+  partner: number | null;
+  method: string | null;
+  reference: string;
+  supplierDocument: string;
+  tax: number | null;
+  notes: string;
+  supplier: string;
+  client: string;
+  receipts: Receipt[];
+};
+type Props = { kind: Kind; options: FormOptions; today: string; start: string; canApprove: boolean; canManage: boolean; initial?: Initial };
+type Part = { key: number; company: string; project: string; value: string };
+
+const METHODS = [
+  ["transferencia", "Transferencia"],
+  ["efectivo", "Efectivo"],
+  ["tarjeta", "Tarjeta"],
+  ["cheque", "Cheque"],
+  ["otra", "Otra"],
+];
+const LAST = "finanzas:ultimo";
+const str = (n: number | null | undefined) => (n == null ? "" : String(n));
+const num = (s: string) => (s ? Number(s) : null);
+
+/** Lo último que usó esta persona en este aparato: ahorra dos toques en cada gasto. */
+function readLast(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(LAST) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+const noSubscribe = () => () => {};
+
+export function MovementForm(props: Props) {
+  // El aparato solo se puede consultar en el navegador; hasta entonces, la pantalla se ve igual
+  const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const [round, setRound] = useState(0);
+  return <Form key={`${ready}-${round}`} {...props} last={ready && !props.initial ? readLast() : {}} onAgain={() => setRound((r) => r + 1)} />;
+}
+
+function Form({ kind, options, today, start, canApprove, canManage, initial, last, onAgain }: Props & { last: Record<string, string>; onAgain: () => void }) {
+  const isExpense = kind === "gasto";
+  const isIncome = kind === "ingreso";
+  const shared = isExpense || isIncome;
+  const twoSided = kind === "transferencia" || kind === "entre-empresas";
+  const withPartner = kind === "aporte" || kind === "retiro";
+
+  const known = (list: Option[], id: string | undefined) => (id && list.some((o) => String(o.id) === id) ? id : list.length === 1 ? String(list[0].id) : "");
+  const [key] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : ""));
+  const nextKey = useRef(1);
+
+  const [amount, setAmount] = useState(initial ? formatAmount(initial.amount) : "");
+  const [concept, setConcept] = useState(initial?.concept ?? "");
+  const [date, setDate] = useState(initial?.date ?? today);
+  const [company, setCompany] = useState(initial ? str(initial.splits.length === 1 ? initial.splits[0].company : initial.company) : known(options.companies, last.company));
+  const [project, setProject] = useState(initial?.splits.length === 1 ? str(initial.splits[0].project) : "");
+  const [category, setCategory] = useState(initial ? str(initial.category) : "");
+  const [account, setAccount] = useState(initial ? str(initial.account) : known(options.accounts, last.account));
+  const [rate, setRate] = useState(initial && initial.rate !== 1 ? String(initial.rate) : (last.rate ?? ""));
+  const [toAccount, setToAccount] = useState(str(initial?.toAccount));
+  const [toCompany, setToCompany] = useState(str(initial?.toCompany));
+  const [toAmount, setToAmount] = useState(initial?.toAmount ? formatAmount(initial.toAmount) : "");
+  const [partner, setPartner] = useState(str(initial?.partner));
+  const [party, setParty] = useState((isExpense ? initial?.supplier : initial?.client) ?? "");
+  const [method, setMethod] = useState(initial?.method ?? "");
+  const [reference, setReference] = useState(initial?.reference ?? "");
+  const [supplierDocument, setSupplierDocument] = useState(initial?.supplierDocument ?? "");
+  const [tax, setTax] = useState(initial?.tax ? formatAmount(initial.tax) : "");
+  const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [receipts, setReceipts] = useState<Receipt[]>(initial?.receipts ?? []);
+  const [reason, setReason] = useState("");
+
+  const [dividing, setDividing] = useState((initial?.splits.length ?? 0) > 1);
+  const [unit, setUnit] = useState<"monto" | "%">("monto");
+  const [parts, setParts] = useState<Part[]>(() =>
+    initial && initial.splits.length > 1
+      ? initial.splits.map((s, i) => ({ key: -1 - i, company: str(s.company), project: str(s.project), value: formatAmount(s.amount) }))
+      : [],
+  );
+  // La empresa que puso el dinero, cuando no es la dueña del gasto
+  const paidByOther = Boolean(initial && shared && initial.splits.length === 1 && initial.splits[0].company !== initial.company);
+  const [otherPays, setOtherPays] = useState(paidByOther);
+  const [payer, setPayer] = useState(initial && (paidByOther || initial.splits.length > 1) ? str(initial.company) : "");
+
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [repeated, setRepeated] = useState<{ message: string; approve: boolean } | null>(null);
+  const [done, setDone] = useState<{ id: number; message: string; state: string } | null>(null);
+
+  const currencyOf = (id: string): Currency => options.accounts.find((a) => String(a.id) === id)?.currency ?? BASE;
+  const currency = currencyOf(account);
+  const cents = parseAmount(amount);
+  const exchange = twoSided && toAccount !== "" && currencyOf(toAccount) !== currency;
+  const needsRate = currency !== BASE && !(exchange && currencyOf(toAccount) === BASE);
+  const projectsOf = (id: string) => options.projects.filter((p) => String(p.company) === id);
+
+  /** Montos en centavos de cada parte, o el motivo por el que no cuadran. */
+  const division = useMemo(() => {
+    if (!dividing) return { amounts: [] as number[], left: 0, problem: null as string | null };
+    const values = parts.map((p) => parseAmount(p.value));
+    if (values.some((v) => v === null || v === 0)) return { amounts: [], left: 0, problem: "Escribe cuánto le toca a cada parte." };
+    const sum = (values as number[]).reduce((a, b) => a + b, 0);
+    if (unit === "%") {
+      // Los porcentajes se leen como los montos: "33.33" son 3333 centésimas
+      if (sum !== 10_000) return { amounts: [], left: 0, problem: `Los porcentajes suman ${formatAmount(sum)} %: deben sumar 100 %.` };
+      return { amounts: cents ? distribute(cents, values as number[]) : [], left: 0, problem: null };
+    }
+    const left = (cents ?? 0) - sum;
+    return { amounts: values as number[], left, problem: left === 0 ? null : left > 0 ? `Faltan ${formatMoney(left, currency)} por repartir.` : `Sobran ${formatMoney(-left, currency)} en el reparto.` };
+  }, [dividing, parts, unit, cents, currency]);
+
+  const newPart = (companyId = ""): Part => ({ key: nextKey.current++, company: companyId, project: "", value: "" });
+  const editPart = (k: number, change: Partial<Part>) => setParts((list) => list.map((p) => (p.key === k ? { ...p, ...change } : p)));
+
+  function startDividing() {
+    setParts([{ ...newPart(company), project }, newPart()]);
+    setPayer(payer || company);
+    setDividing(true);
+  }
+  function equalParts() {
+    const shares = unit === "%" ? distribute(10_000, parts.map(() => 1)) : cents ? distribute(cents, parts.map(() => 1)) : null;
+    if (!shares) return setError("Escribe primero el monto total.");
+    setParts((list) => list.map((p, i) => ({ ...p, value: formatAmount(shares[i]) })));
+  }
+
+  /** El primer dato que falta, con las palabras de la pantalla. El servidor lo vuelve a comprobar todo. */
+  function missing(): string | null {
+    if (!cents) return "Escribe el monto. Usa coma para los miles y punto para los centavos.";
+    if (shared && !concept.trim()) return "Escribe para qué fue.";
+    if (!dividing && !company) return "Escoge la empresa.";
+    if (dividing && parts.some((p) => !p.company)) return "Escoge la empresa de cada parte.";
+    if (division.problem) return division.problem;
+    if (shared && (dividing || otherPays) && !payer) return isExpense ? "Escoge qué empresa puso el dinero." : "Escoge qué empresa recibió el dinero.";
+    if (shared && !category) return "Escoge la categoría.";
+    if (!account) return twoSided ? "Escoge de qué cuenta sale." : "Escoge la cuenta.";
+    if (twoSided && !toAccount) return "Escoge a qué cuenta llega.";
+    if (kind === "entre-empresas" && !toCompany) return "Escoge la empresa que recibe.";
+    if (exchange && !parseAmount(toAmount)) return "Escribe cuánto llegó a la otra cuenta.";
+    if (needsRate && !validRate(Number(rate))) return "Escribe la tasa del día, por ejemplo 58.25.";
+    if (withPartner && !partner) return "Escoge qué propietario.";
+    if (tax && !parseAmount(tax)) return "Revisa el ITBIS.";
+    if (initial && reason.trim().length < 4) return "Escribe el motivo de la corrección: queda en el historial.";
+    return null;
+  }
+
+  async function save(approve: boolean, allowRepeated = false) {
+    if (busy) return;
+    const problem = missing();
+    setRepeated(null);
+    setError(problem);
+    if (problem) return;
+    setBusy(true);
+    const splits = dividing
+      ? parts.map((p, i) => ({ company: Number(p.company), project: num(p.project), amount: division.amounts[i] }))
+      : [{ company: Number(company), project: num(project), amount: cents }];
+    const body = {
+      kind,
+      date,
+      amount: cents,
+      concept,
+      account: num(account),
+      company: num(shared && (dividing || otherPays) ? payer : company),
+      ...(shared ? { splits, category: num(category), [isExpense ? "supplier" : "client"]: party } : {}),
+      ...(twoSided ? { toAccount: num(toAccount), toCompany: num(toCompany), toAmount: exchange ? parseAmount(toAmount) : null } : {}),
+      ...(needsRate ? { rate: Number(rate) } : {}),
+      ...(withPartner ? { partner: num(partner) } : {}),
+      method,
+      reference,
+      notes,
+      ...(isExpense ? { supplierDocument, tax: tax ? parseAmount(tax) : null, approve } : {}),
+      documents: receipts.map((r) => r.id),
+      clientKey: key,
+      allowRepeated,
+      ...(initial ? { reason } : {}),
+    };
+    try {
+      setDone(await postMovement<{ id: number; message: string; state: string }>(initial ? `${initial.id}/corregir` : "registrar", body));
+      try {
+        localStorage.setItem(LAST, JSON.stringify({ ...last, account, ...(dividing ? {} : { company }), ...(needsRate ? { rate } : {}) }));
+      } catch {
+        // Sin espacio o en modo privado: solo se pierde la comodidad
+      }
+    } catch (e) {
+      if (e instanceof RequestError && e.code === "recibo-repetido") setRepeated({ message: e.message, approve });
+      else setError(e instanceof Error ? e.message : "No se pudo guardar. Inténtalo de nuevo.");
+    }
+    setBusy(false);
+  }
+
+  if (done) {
+    return (
+      <section className={styles.done} role="status">
+        <h2>{done.message}</h2>
+        <p>{done.state === "por-aprobar" ? "Quedó por aprobar." : done.state === "aprobado" ? "Quedó aprobado." : "Ya cuenta en los saldos."}</p>
+        <div className={styles.actions}>
+          {initial ? null : (
+            <button type="button" className={styles.primary} onClick={onAgain}>
+              Registrar otro
+            </button>
+          )}
+          {canManage ? (
+            <Link className={styles.secondary} href={`/admin/collections/movimientos/${done.id}`}>
+              Ver el movimiento
+            </Link>
+          ) : null}
+          <Link className={styles.secondary} href={canManage ? "/admin/finanzas" : "/admin"}>
+            Terminar
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  const select = (label: string, value: string, set: (v: string) => void, list: Option[], extra: { empty?: string; hint?: ReactNode; required?: boolean } = {}) => (
+    <label className={styles.field}>
+      <span>{label}</span>
+      <select value={value} onChange={(e) => set(e.currentTarget.value)} required={extra.required}>
+        <option value="">{extra.empty ?? "Escoge…"}</option>
+        {list.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+      {extra.hint ? <small>{extra.hint}</small> : null}
+    </label>
+  );
+  const text = (label: string, value: string, set: (v: string) => void, extra: React.InputHTMLAttributes<HTMLInputElement> & { hint?: string } = {}) => {
+    const { hint, ...attributes } = extra;
+    return (
+      <label className={styles.field}>
+        <span>{label}</span>
+        <input type="text" value={value} onChange={(e) => set(e.currentTarget.value)} {...attributes} />
+        {hint ? <small>{hint}</small> : null}
+      </label>
+    );
+  };
+  const money = (label: string, value: string, set: (v: string) => void, unitLabel: string, big = false) => (
+    <label className={styles.field}>
+      <span>{label}</span>
+      <span className={big ? styles.bigMoney : styles.money}>
+        <span aria-hidden="true">{unitLabel}</span>
+        <input
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0.00"
+          value={value}
+          onChange={(e) => set(e.currentTarget.value)}
+          onBlur={() => {
+            const parsed = parseAmount(value);
+            if (parsed) set(formatAmount(parsed));
+          }}
+        />
+      </span>
+    </label>
+  );
+  const pills = (label: string, value: string, set: (v: string) => void, exclude?: string) => (
+    <fieldset className={styles.pills}>
+      <legend>{label}</legend>
+      <div>
+        {options.companies
+          .filter((c) => String(c.id) !== exclude)
+          .map((c) => (
+            <label key={c.id}>
+              <input type="radio" name={`${label}-${key}`} checked={value === String(c.id)} onChange={() => set(String(c.id))} />
+              <span>{c.name}</span>
+            </label>
+          ))}
+      </div>
+    </fieldset>
+  );
+
+  const chooseCompany = (id: string) => {
+    setCompany(id);
+    if (!projectsOf(id).some((p) => String(p.id) === project)) setProject("");
+    if (toCompany === id) setToCompany("");
+  };
+
+  return (
+    <form
+      className={styles.form}
+      noValidate
+      // Un aviso ya atendido no debe seguir en pantalla
+      onChange={() => {
+        setError(null);
+        setRepeated(null);
+      }}
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        void save(canApprove && isExpense);
+      }}
+    >
+      {isExpense ? (
+        <div className={styles.field}>
+          <span>Recibo</span>
+          <ReceiptPicker receipts={receipts} onChange={setReceipts} onBusy={setUploading} />
+        </div>
+      ) : null}
+
+      {money(exchange ? "Monto que sale" : "Monto", amount, setAmount, CURRENCIES[currency].symbol, true)}
+      {text(shared ? "¿Para qué fue?" : "Detalle (opcional)", concept, setConcept, { maxLength: 200, placeholder: isExpense ? "Madera de pino para el ottoman" : isIncome ? "Anticipo de la cocina" : "" })}
+
+      {dividing ? (
+        <fieldset className={styles.division}>
+          <legend>Reparto</legend>
+          <div className={styles.segmented} role="group" aria-label="Repartir por">
+            {(["monto", "%"] as const).map((u) => (
+              <button
+                key={u}
+                type="button"
+                aria-pressed={unit === u}
+                onClick={() => {
+                  if (u === unit) return;
+                  setUnit(u);
+                  setParts((l) => l.map((p) => ({ ...p, value: "" })));
+                }}
+              >
+                {u === "monto" ? "Por monto" : "Por porcentaje"}
+              </button>
+            ))}
+            <button type="button" className={styles.link} onClick={equalParts}>
+              Partes iguales
+            </button>
+          </div>
+          {parts.map((p, i) => (
+            <div key={p.key} className={styles.part}>
+              {select(`Empresa ${i + 1}`, p.company, (v) => editPart(p.key, { company: v, project: "" }), options.companies)}
+              {select("Proyecto", p.project, (v) => editPart(p.key, { project: v }), projectsOf(p.company), { empty: "Sin proyecto" })}
+              {money(unit === "%" ? "Porcentaje" : "Monto", p.value, (v) => editPart(p.key, { value: v }), unit === "%" ? "%" : CURRENCIES[currency].symbol)}
+              {parts.length > 2 ? (
+                <button type="button" className={styles.link} onClick={() => setParts((l) => l.filter((x) => x.key !== p.key))}>
+                  Quitar
+                </button>
+              ) : null}
+            </div>
+          ))}
+          <p className={division.problem ? styles.warning : styles.muted} role="status">
+            {division.problem ?? "El reparto está completo."}
+          </p>
+          <div className={styles.actions}>
+            <button type="button" className={styles.link} onClick={() => setParts((l) => [...l, newPart()])}>
+              Agregar otra parte
+            </button>
+            <button type="button" className={styles.link} onClick={() => setDividing(false)}>
+              No repartir
+            </button>
+          </div>
+          {pills(isExpense ? "¿Qué empresa puso el dinero?" : "¿Qué empresa recibió el dinero?", payer, setPayer)}
+        </fieldset>
+      ) : (
+        <>
+          {pills(kind === "entre-empresas" ? "Empresa que paga" : "Empresa", company, chooseCompany)}
+          {shared
+            ? select("Proyecto", project, setProject, projectsOf(company), {
+                empty: "Sin proyecto",
+                hint: company && projectsOf(company).length === 0 ? (canManage ? <Link href="/admin/collections/proyectos-clientes/create">Agregar un proyecto de esta empresa</Link> : "Esta empresa no tiene proyectos.") : undefined,
+              })
+            : null}
+          {shared ? (
+            <div className={styles.toggles}>
+              <button type="button" className={styles.link} onClick={startDividing}>
+                Repartir entre empresas o proyectos
+              </button>
+              <label className={styles.check}>
+                <input type="checkbox" checked={otherPays} onChange={(e) => setOtherPays(e.currentTarget.checked)} />
+                <span>{isExpense ? "Lo pagó otra empresa" : "Lo recibió otra empresa"}</span>
+              </label>
+            </div>
+          ) : null}
+          {shared && otherPays ? pills(isExpense ? "¿Qué empresa puso el dinero?" : "¿Qué empresa recibió el dinero?", payer, setPayer, company) : null}
+        </>
+      )}
+
+      {kind === "entre-empresas" ? pills("Empresa que recibe", toCompany, setToCompany, company) : null}
+      {shared ? select("Categoría", category, setCategory, options.categories) : null}
+      {withPartner ? select("Propietario", partner, setPartner, options.partners) : null}
+      <div className={styles.pair}>
+        {select(isExpense ? "¿Con qué cuenta se pagó?" : isIncome || kind === "aporte" ? "¿A qué cuenta llegó?" : "¿De qué cuenta sale?", account, setAccount, options.accounts)}
+        {twoSided ? select("¿A qué cuenta llega?", toAccount, setToAccount, kind === "transferencia" ? options.accounts.filter((a) => String(a.id) !== account) : options.accounts) : null}
+        {exchange ? money("Monto que llegó", toAmount, setToAmount, CURRENCIES[currencyOf(toAccount)].symbol) : null}
+        {needsRate ? text("Tasa del día", rate, setRate, { inputMode: "decimal", placeholder: "58.25", hint: "Pesos por cada dólar." }) : null}
+        {text("Fecha", date, setDate, { type: "date", min: start, max: today })}
+      </div>
+
+      <details className={styles.more} open={Boolean(initial)}>
+        <summary>Más datos (opcional)</summary>
+        <div className={styles.pair}>
+          {shared ? text(isExpense ? "Proveedor" : "Cliente", party, setParty, { list: `personas-${key}`, maxLength: 120, autoComplete: "off", hint: "Si es nuevo, se crea su ficha." }) : null}
+          <datalist id={`personas-${key}`}>
+            {(isExpense ? options.suppliers : options.clients).map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
+          <label className={styles.field}>
+            <span>Forma de pago</span>
+            <select value={method} onChange={(e) => setMethod(e.currentTarget.value)}>
+              <option value="">Sin indicar</option>
+              {METHODS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {text("Número de referencia", reference, setReference, { maxLength: 100 })}
+          {isExpense ? text("Comprobante del proveedor", supplierDocument, setSupplierDocument, { maxLength: 60, hint: "NCF o número de factura, si lo trae." }) : null}
+          {isExpense ? money("ITBIS incluido", tax, setTax, CURRENCIES[currency].symbol) : null}
+        </div>
+        <label className={styles.field}>
+          <span>Notas</span>
+          <textarea rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.currentTarget.value)} />
+        </label>
+        {isExpense ? null : (
+          <div className={styles.field}>
+            <span>Comprobante</span>
+            <ReceiptPicker receipts={receipts} onChange={setReceipts} onBusy={setUploading} />
+          </div>
+        )}
+      </details>
+
+      {initial ? text("Motivo de la corrección", reason, setReason, { maxLength: 300 }) : null}
+
+      <div className={styles.saveBar}>
+        {error ? (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        ) : null}
+        {repeated ? (
+          <div className={styles.repeated} role="alert">
+            <p>{repeated.message}</p>
+            <button type="button" className={styles.secondary} disabled={busy} onClick={() => void save(repeated.approve, true)}>
+              Es otro gasto: guardar de todos modos
+            </button>
+          </div>
+        ) : null}
+        <div className={styles.actions}>
+          <button type="submit" className={styles.primary} disabled={busy || uploading}>
+            {busy ? "Guardando…" : uploading ? "Subiendo el recibo…" : canApprove && isExpense ? "Guardar y aprobar" : "Guardar"}
+          </button>
+          {canApprove && isExpense ? (
+            <button type="button" className={styles.secondary} disabled={busy || uploading} onClick={() => void save(false)}>
+              Guardar por aprobar
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </form>
+  );
+}
+

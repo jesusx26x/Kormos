@@ -3,9 +3,12 @@ import type { AdminViewServerProps, Payload, Where } from "payload";
 import type { ReactNode } from "react";
 import type { Foto, Producto } from "@/payload-types";
 import { BRAND_COLORS, BRAND_NAMES, Monogram, type AdminBrand } from "./Brand";
-import { canEditSite, canManageFinance, isDirection, needsTwoStep } from "../roles";
+import { formatDay } from "../finance/days";
+import { formatMoney } from "../finance/money";
+import { canEditSite, canManageFinance, canRecordExpenses, isDirection, needsTwoStep } from "../roles";
 import { getStorageUsage } from "../storage";
 import { formatDateTime } from "./dates";
+import { StatePill } from "./finance/StatePill";
 import { StorageMeter } from "./StorageMeter";
 import { thumb } from "./thumb";
 import styles from "./admin.module.css";
@@ -51,27 +54,69 @@ const firstName = (user: unknown) =>
 export async function Dashboard(props: AdminViewServerProps) {
   const { payload, user } = props.initPageResult.req;
   const notices = <Notices payload={payload} user={user} />;
-  return canEditSite(user) ? <SiteDashboard {...props} notices={notices} /> : <TeamDashboard user={user} notices={notices} />;
+  return canEditSite(user) ? <SiteDashboard {...props} notices={notices} /> : <TeamDashboard payload={payload} user={user} notices={notices} />;
 }
 
-/** Administración y personal autorizado, mientras llegan las pantallas de finanzas (ver PLAN-FINANZAS.md). */
-function TeamDashboard({ user, notices }: { user: unknown; notices: ReactNode }) {
+/** Administración y personal autorizado: registrar, y lo que cada persona registró. */
+async function TeamDashboard({ payload, user, notices }: { payload: Payload; user: AdminViewServerProps["initPageResult"]["req"]["user"]; notices: ReactNode }) {
   const name = firstName(user);
+  const records = canRecordExpenses(user);
+  const mine =
+    records && user
+      ? (await payload.find({ collection: "movimientos", where: { registeredBy: { equals: user.id } }, sort: "-createdAt", limit: 10, depth: 0, overrideAccess: true })).docs
+      : [];
   return (
     <div className={styles.dashboard}>
       <header className={styles.dashHead}>
         <div>
           <p className={styles.eyebrow}>Finanzas</p>
           <h1 className={styles.dashTitle}>{name ? `Hola, ${name}` : "Hola"}</h1>
-          <p className={styles.dashLead}>Tu acceso está listo. Aquí aparecerán los ingresos, los gastos y las facturas en cuanto se activen.</p>
+          <p className={styles.dashLead}>{records ? "Registra cada gasto con la foto de su recibo." : "Activa la verificación en dos pasos para ver las finanzas."}</p>
         </div>
         <div className={styles.headLinks}>
+          {canManageFinance(user) ? (
+            <Link className={styles.siteLink} href="/admin/finanzas">
+              Ver la caja
+            </Link>
+          ) : null}
           <Link className={styles.siteLink} href="/admin/account">
             Tu cuenta
           </Link>
         </div>
       </header>
       {notices}
+      {records ? (
+        <>
+          <nav className={styles.quick} aria-label="Accesos rápidos">
+            <Link href="/admin/finanzas/registrar?tipo=gasto" className={styles.quickItem}>
+              <span className={styles.quickPlus} aria-hidden="true">+</span>
+              <span>
+                <strong>Registrar gasto</strong>
+                <small>Con foto del recibo</small>
+              </span>
+            </Link>
+          </nav>
+          <section className={styles.panel} aria-labelledby="mios">
+            <h2 id="mios" className={styles.panelTitle}>
+              Lo último que registraste
+            </h2>
+            {mine.length === 0 ? <p className={styles.empty}>Todavía nada.</p> : null}
+            <ul className={styles.rows}>
+              {mine.map((m) => (
+                <li key={m.id} className={styles.row}>
+                  <span className={styles.rowBody}>
+                    <strong>{m.concept}</strong>
+                    <small>
+                      {formatDay(m.date)} · {formatMoney(m.amount, m.currency)}
+                    </small>
+                  </span>
+                  <StatePill state={m.state} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -232,6 +277,11 @@ async function SiteDashboard({ initPageResult, notices }: AdminViewServerProps &
           <p className={styles.dashLead}>¿Qué quieres hacer hoy? Todo lo que guardes aquí aparece en el sitio en la siguiente visita.</p>
         </div>
         <div className={styles.headLinks}>
+          {canManageFinance(user) ? (
+            <Link className={styles.siteLink} href="/admin/finanzas">
+              Finanzas
+            </Link>
+          ) : null}
           <Link className={styles.siteLink} href={listUrl("suscriptores", { status: "activo" })}>
             {subscribers === 1 ? "1 suscriptor" : `${subscribers} suscriptores`}
           </Link>

@@ -10,6 +10,7 @@ import * as migration_20261022_160000_metrajes_aracena from './20261022_160000_m
 import * as migration_20261022_184953_promocion from './20261022_184953_promocion';
 import * as migration_20261022_185500_activar_promocion from './20261022_185500_activar_promocion';
 import * as migration_20261229_162830_roles_bitacora_y_documentos from './20261229_162830_roles_bitacora_y_documentos';
+import * as migration_20261229_170943_finanzas_movimientos from './20261229_170943_finanzas_movimientos';
 
 export const migrations = [
   {
@@ -70,6 +71,11 @@ export const migrations = [
   {
     up: migration_20261229_162830_roles_bitacora_y_documentos.up,
     down: migration_20261229_162830_roles_bitacora_y_documentos.down,
-    name: '20261229_162830_roles_bitacora_y_documentos'
+    name: '20261229_162830_roles_bitacora_y_documentos',
+  },
+  {
+    up: migration_20261229_170943_finanzas_movimientos.up,
+    down: migration_20261229_170943_finanzas_movimientos.down,
+    name: '20261229_170943_finanzas_movimientos'
   },
 ];
