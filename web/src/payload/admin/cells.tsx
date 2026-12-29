@@ -81,3 +81,12 @@ export function FileSizeCell({ cellData }: DefaultCellComponentProps) {
   const mb = cellData / 1_000_000;
   return <span>{mb >= 1 ? `${mb.toLocaleString("es-DO", { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(cellData / 1000))} KB`}</span>;
 }
+
+/** Verificación en dos pasos en la lista de usuarios. */
+export function TwoStepCell({ cellData }: DefaultCellComponentProps) {
+  return (
+    <span className={styles.pill} data-tone={cellData ? "ok" : "out"}>
+      {cellData ? "Activa" : "Sin activar"}
+    </span>
+  );
+}

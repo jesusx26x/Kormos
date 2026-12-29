@@ -78,7 +78,11 @@ export interface Config {
     suscriptores: Suscriptore;
     fotos: Foto;
     archivos: Archivo;
+    documentos: Documento;
     usuarios: Usuario;
+    bitacora: Bitacora;
+    respaldos: Respaldo;
+    'intentos-codigo': IntentosCodigo;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -97,7 +101,11 @@ export interface Config {
     suscriptores: SuscriptoresSelect<false> | SuscriptoresSelect<true>;
     fotos: FotosSelect<false> | FotosSelect<true>;
     archivos: ArchivosSelect<false> | ArchivosSelect<true>;
+    documentos: DocumentosSelect<false> | DocumentosSelect<true>;
     usuarios: UsuariosSelect<false> | UsuariosSelect<true>;
+    bitacora: BitacoraSelect<false> | BitacoraSelect<true>;
+    respaldos: RespaldosSelect<false> | RespaldosSelect<true>;
+    'intentos-codigo': IntentosCodigoSelect<false> | IntentosCodigoSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -596,6 +604,29 @@ export interface Suscriptore {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documentos".
+ */
+export interface Documento {
+  id: number;
+  originalName?: string | null;
+  owner?: (number | null) | Usuario;
+  sha256?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
+ * Quién entra al panel y qué puede hacer. Solo Dirección puede crear usuarios y cambiar roles.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "usuarios".
  */
 export interface Usuario {
@@ -604,6 +635,26 @@ export interface Usuario {
    * El nombre con el que te saluda el inicio del panel.
    */
   name?: string | null;
+  /**
+   * Dirección: Todo el sitio, todas las finanzas y los usuarios del panel.
+   * Administración: Finanzas: cotiza, factura y registra ingresos y gastos. No edita el sitio.
+   * Personal autorizado: Solo registra gastos y ve los suyos. No edita el sitio.
+   * Editor del sitio: Edita el contenido del sitio. No ve las finanzas ni los usuarios.
+   */
+  role: 'direccion' | 'administracion' | 'personal' | 'sitio';
+  twoStepEnabled?: boolean | null;
+  twoStepSecret?: string | null;
+  twoStepPending?: string | null;
+  twoStepRecovery?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  twoStepLastStep?: number | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -623,6 +674,58 @@ export interface Usuario {
     | null;
   password?: string | null;
   collection: 'usuarios';
+}
+/**
+ * Registro de entradas y cambios. No se puede editar ni borrar.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bitacora".
+ */
+export interface Bitacora {
+  id: number;
+  action: 'entrada' | 'crear' | 'modificar' | 'borrar' | 'aprobar' | 'anular' | 'clave' | 'dos-pasos';
+  userEmail: string;
+  docTitle?: string | null;
+  summary?: string | null;
+  userId?: number | null;
+  collectionSlug: string;
+  docId: string;
+  changes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Copias de seguridad diarias, guardadas fuera del sitio y ya comprobadas.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "respaldos".
+ */
+export interface Respaldo {
+  id: number;
+  name: string;
+  size?: number | null;
+  files?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "intentos-codigo".
+ */
+export interface IntentosCodigo {
+  id: number;
+  userId: number;
+  used?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -693,8 +796,24 @@ export interface PayloadLockedDocument {
         value: number | Archivo;
       } | null)
     | ({
+        relationTo: 'documentos';
+        value: number | Documento;
+      } | null)
+    | ({
         relationTo: 'usuarios';
         value: number | Usuario;
+      } | null)
+    | ({
+        relationTo: 'bitacora';
+        value: number | Bitacora;
+      } | null)
+    | ({
+        relationTo: 'respaldos';
+        value: number | Respaldo;
+      } | null)
+    | ({
+        relationTo: 'intentos-codigo';
+        value: number | IntentosCodigo;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -972,10 +1091,36 @@ export interface ArchivosSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documentos_select".
+ */
+export interface DocumentosSelect<T extends boolean = true> {
+  originalName?: T;
+  owner?: T;
+  sha256?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "usuarios_select".
  */
 export interface UsuariosSelect<T extends boolean = true> {
   name?: T;
+  role?: T;
+  twoStepEnabled?: T;
+  twoStepSecret?: T;
+  twoStepPending?: T;
+  twoStepRecovery?: T;
+  twoStepLastStep?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -993,6 +1138,43 @@ export interface UsuariosSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bitacora_select".
+ */
+export interface BitacoraSelect<T extends boolean = true> {
+  action?: T;
+  userEmail?: T;
+  docTitle?: T;
+  summary?: T;
+  userId?: T;
+  collectionSlug?: T;
+  docId?: T;
+  changes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "respaldos_select".
+ */
+export interface RespaldosSelect<T extends boolean = true> {
+  name?: T;
+  size?: T;
+  files?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "intentos-codigo_select".
+ */
+export interface IntentosCodigoSelect<T extends boolean = true> {
+  userId?: T;
+  used?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

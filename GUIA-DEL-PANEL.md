@@ -8,6 +8,32 @@ Para quien administra el sitio de Aracena Studio, Arpad Studio y Kormós. No hac
 2. Escribe tu correo y tu contraseña y pulsa **Iniciar sesión**.
 3. ¿Olvidaste la contraseña? Pulsa **¿Olvidaste tu contraseña?** y te llega un correo para cambiarla. Esto funciona cuando el sitio ya tiene correo configurado; mientras tanto, pídela a quien te dio el acceso.
 
+### Verificación en dos pasos
+
+Además de la contraseña, pide un código que solo aparece en tu celular. Así, aunque alguien descubra tu contraseña, no puede entrar.
+
+1. Pulsa tu usuario (arriba a la derecha) para abrir **Tu cuenta** y busca **Verificación en dos pasos → Activar**.
+2. Instala en el celular Google Authenticator o Microsoft Authenticator y escanea el código QR.
+3. Escribe el número de 6 dígitos que aparece y pulsa **Activar**.
+4. **Guarda los 10 códigos de recuperación** fuera del celular. Cada uno sirve una vez y no se vuelven a mostrar.
+
+Dirección y Administración la necesitan para ver las finanzas. Si pierdes el celular, entra con un código de recuperación. Si tampoco los tienes, otra persona de Dirección puede quitarla en **Ajustes → Usuarios**, y la activas de nuevo.
+
+## Quién puede hacer qué
+
+Solo Dirección crea usuarios y cambia roles, en **Ajustes → Usuarios**.
+
+| Rol | Sitio web | Finanzas |
+|---|---|---|
+| **Dirección** | Todo, y los usuarios del panel | Todo |
+| **Administración** | Nada | Cotiza, factura y registra ingresos y gastos |
+| **Personal autorizado** | Nada | Registra gastos y ve solo los suyos |
+| **Editor del sitio** | Todo el contenido | Nada |
+
+Un usuario nuevo nace como **Personal autorizado**, que es el que menos puede, si no se escoge otro. Las pantallas de finanzas llegan en las próximas fases.
+
+En **Ajustes → Bitácora**, Dirección ve quién entró y qué usuario o permiso cambió. Nadie la puede editar ni borrar.
+
 ## El inicio
 
 Es lo primero que ves al entrar:
@@ -116,7 +142,10 @@ Las fotos y los archivos de descarga tienen un espacio limitado (1 GB). Hoy sobr
 - **Cambié algo por error en una pieza o un proyecto:** abre la ficha y pulsa **Versiones** (arriba). Ahí están los últimos 20 guardados; abre el que quieras y pulsa **Restaurar esta versión**.
 - **No me deja borrar una categoría o un acabado:** alguna pieza lo usa todavía. El mensaje dice cuáles; cámbialas primero.
 - **No me deja borrar una foto:** todavía se ve en el sitio (en una pieza, un proyecto, un servicio o la portada). El mensaje dice dónde; quítala de ahí primero.
-- **No me deja borrar un usuario:** nadie puede borrar su propio usuario, ni el último que queda, para que siempre haya alguien que pueda entrar.
+- **No me deja borrar un usuario o cambiar su rol:** nadie puede borrar su propio usuario, y siempre tiene que quedar una persona de Dirección.
+- **No veo una sección:** tu rol no la incluye. Pide a Dirección que lo revise.
+- **Dice "Demasiados códigos incorrectos":** espera 15 minutos. Revisa también que la hora del celular esté en automático.
+- **El inicio dice que falta el respaldo o que lleva retraso:** avisa a quien administra el sitio.
 - **Borré algo sin querer:** avisa a quien desarrolló el sitio lo antes posible. Hay copias de seguridad, pero cuanto antes, mejor.
 
 ---

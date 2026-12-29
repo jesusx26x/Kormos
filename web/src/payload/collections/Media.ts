@@ -1,7 +1,7 @@
 import path from "node:path";
 import sharp from "sharp";
 import type { CollectionConfig } from "payload";
-import { anyone, signedIn } from "../access";
+import { anyone, hiddenFromNonEditors, siteEditor } from "../access";
 import { blockDeleteIfPhotoUsed, revalidateCollection } from "../hooks";
 import { guardUpload } from "../storage";
 
@@ -14,6 +14,7 @@ export const Media: CollectionConfig = {
   slug: "fotos",
   labels: { singular: "Foto", plural: "Fotos" },
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Biblioteca",
     hideAPIURL: true,
     useAsTitle: "alt",
@@ -21,7 +22,7 @@ export const Media: CollectionConfig = {
     components: { beforeListTable: ["/payload/admin/StorageMeter#StorageNotice"] },
     description: "Fotos en JPG, PNG o WebP. Para piezas recortadas usa PNG o WebP con fondo transparente. Las fotos muy grandes se reducen solas al subirlas.",
   },
-  access: { read: anyone, create: signedIn, update: signedIn, delete: signedIn },
+  access: { read: anyone, create: siteEditor, update: siteEditor, delete: siteEditor },
   upload: {
     // Relativo a web/ (el build mueve este archivo: no se usa import.meta.url)
     staticDir: path.resolve(process.cwd(), "uploads/fotos"),

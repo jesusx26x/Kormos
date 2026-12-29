@@ -7,7 +7,12 @@ import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
 import { es } from "@payloadcms/translations/languages/es";
 import { buildConfig } from "payload";
 import sharp from "sharp";
+import { cloudStoragePlugin } from "@payloadcms/plugin-cloud-storage";
+import { AuditLog } from "./payload/collections/AuditLog";
+import { Backups } from "./payload/collections/Backups";
 import { Categories } from "./payload/collections/Categories";
+import { CodeAttempts } from "./payload/collections/CodeAttempts";
+import { Documents } from "./payload/collections/Documents";
 import { Files } from "./payload/collections/Files";
 import { Finishes } from "./payload/collections/Finishes";
 import { Media } from "./payload/collections/Media";
@@ -24,6 +29,10 @@ import { AracenaFaq } from "./payload/globals/AracenaFaq";
 import { ArpadProcess } from "./payload/globals/ArpadProcess";
 import { BrandInfo } from "./payload/globals/BrandInfo";
 import { Promotion } from "./payload/globals/Promotion";
+import { emailConfigured } from "./payload/emails";
+import { keepPublicMessage } from "./payload/errors";
+import { privateBlobAdapter, privateBlobToken } from "./payload/privateStorage";
+import { canEditSite } from "./payload/roles";
 import { canStartUpload, getStorageUsage, MAX_UPLOAD_BYTES } from "./payload/storage";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -54,8 +63,11 @@ export default buildConfig({
     avatar: "default",
     components: {
       graphics: { Logo: "/payload/admin/Brand#Logo", Icon: "/payload/admin/Brand#Icon" },
-      beforeLogin: ["/payload/admin/Brand#LoginHelp"],
-      views: { dashboard: { Component: "/payload/admin/Dashboard#Dashboard" } },
+      header: ["/payload/admin/Brand#TestBanner"],
+      views: {
+        dashboard: { Component: "/payload/admin/Dashboard#Dashboard" },
+        login: { Component: "/payload/admin/Login#Login", path: "/login", exact: true },
+      },
     },
   },
   endpoints: [
@@ -63,10 +75,10 @@ export default buildConfig({
       // /api/espacio: el panel consulta el espacio antes de empezar una subida
       path: "/espacio",
       method: "get",
-      handler: async (req) => (req.user ? Response.json(await getStorageUsage(req.payload)) : Response.json({}, { status: 401 })),
+      handler: async (req) => (canEditSite(req.user) ? Response.json(await getStorageUsage(req.payload)) : Response.json({}, { status: req.user ? 403 : 401 })),
     },
   ],
-  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Users],
+  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Documents, Users, AuditLog, Backups, CodeAttempts],
   globals: [AracenaAreaPrices, AracenaFaq, ArpadProcess, BrandInfo, Promotion],
   i18n: {
     supportedLanguages: { es },
@@ -99,10 +111,10 @@ export default buildConfig({
   },
   // Sin clave de Resend, Payload solo escribe los correos en la consola (ver notify.ts)
   email:
-    process.env.RESEND_API_KEY && process.env.EMAIL_FROM
+    emailConfigured()
       ? resendAdapter({
-          apiKey: process.env.RESEND_API_KEY,
-          defaultFromAddress: process.env.EMAIL_FROM,
+          apiKey: process.env.RESEND_API_KEY!,
+          defaultFromAddress: process.env.EMAIL_FROM!,
           defaultFromName: process.env.EMAIL_FROM_NAME ?? "Aracena Studio · Arpad Studio · Kormós",
         })
       : undefined,
@@ -133,9 +145,25 @@ export default buildConfig({
       // Vercel limita a 4.5 MB lo que entra al servidor: el navegador sube directo a Blob
       clientUploads: { access: canStartUpload },
     }),
+    // Recibos y facturas: otro almacén, privado, y siempre a través del control de acceso
+    cloudStoragePlugin({
+      enabled: Boolean(privateBlobToken()),
+      alwaysInsertFields: true,
+      collections: { documentos: { adapter: privateBlobAdapter, disableLocalStorage: true } },
+    }),
   ],
   upload: {
     limits: { fileSize: MAX_UPLOAD_BYTES },
+  },
+  hooks: { afterError: [keepPublicMessage] },
+  // Los roles llegaron cuando ya había usuarios. La base publicada los recibe por
+  // migración; la local (SQLite) se ajusta sola y dejaría al único usuario sin permisos.
+  onInit: async (payload) => {
+    if (usePostgres) return;
+    const directors = await payload.count({ collection: "usuarios", where: { role: { equals: "direccion" } } });
+    if (directors.totalDocs > 0) return;
+    const { docs } = await payload.find({ collection: "usuarios", sort: "createdAt", limit: 1, depth: 0 });
+    if (docs[0]) await payload.update({ collection: "usuarios", id: docs[0].id, data: { role: "direccion" } });
   },
   graphQL: { disable: true },
   telemetry: false,

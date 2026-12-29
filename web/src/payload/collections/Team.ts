@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { publishedOrSignedIn, signedIn } from "../access";
+import { hiddenFromNonEditors, publishedOrSiteEditor, siteEditor } from "../access";
 import { brandField, previewField, publishedField } from "../fields";
 import { revalidateCollection } from "../hooks";
 
@@ -10,13 +10,14 @@ export const Team: CollectionConfig = {
   orderable: true,
   defaultSort: "_order",
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Arpad y Aracena",
     useAsTitle: "name",
     defaultColumns: ["preview", "role", "brand", "published"],
     hideAPIURL: true,
     description: "Personas que aparecen en la página Estudio. Publica nombres y fotos solo con su permiso.",
   },
-  access: { read: publishedOrSignedIn, create: signedIn, update: signedIn, delete: signedIn },
+  access: { read: publishedOrSiteEditor, create: siteEditor, update: siteEditor, delete: siteEditor },
   hooks: revalidateCollection(["equipo"]),
   fields: [
     { name: "name", label: "Nombre", type: "text", required: true, admin: { description: 'Ej.: "Arq. Beamel P."' } },

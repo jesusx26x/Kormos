@@ -1,13 +1,13 @@
 import type { GlobalConfig } from "payload";
-import { anyone, signedIn } from "../access";
+import { anyone, hiddenFromNonEditors, siteEditor } from "../access";
 import { revalidateGlobal } from "../hooks";
 
 /** Pasos del proceso de trabajo de Arpad (página Proceso). */
 export const ArpadProcess: GlobalConfig = {
   slug: "proceso-arpad",
   label: "Proceso de trabajo (Arpad)",
-  admin: { group: "Arpad y Aracena", hideAPIURL: true },
-  access: { read: anyone, update: signedIn },
+  admin: { hidden: hiddenFromNonEditors, group: "Arpad y Aracena", hideAPIURL: true },
+  access: { read: anyone, update: siteEditor },
   hooks: revalidateGlobal(["proceso"]),
   fields: [
     {

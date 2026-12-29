@@ -238,7 +238,7 @@ if (users.totalDocs === 0) {
       `\n# Usuario de prueba del panel local (creado por npm run seed)\nSEED_ADMIN_EMAIL=${email}\nSEED_ADMIN_PASSWORD=${password}\n`,
     );
   }
-  await payload.create({ collection: "usuarios", data: { email, password, name: "Administración" } });
+  await payload.create({ collection: "usuarios", data: { email, password, name: "Administración", role: "direccion" } });
   payload.logger.info("Usuario de prueba creado (datos en web/.env).");
 }
 

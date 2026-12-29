@@ -11,11 +11,14 @@ import { ColorField as ColorField_1a9f80e69258bcb57792d63d32e1dc04 } from '../..
 import { ExportButton as ExportButton_f5bf7b760acef2387e7d1510f7927e92 } from '../../../payload/admin/ExportButton'
 import { FileSizeCell as FileSizeCell_0aadab158ad40d9f738a3753fa24ab8b } from '../../../payload/admin/cells'
 import { StorageNotice as StorageNotice_8b4920a11b78c6d96eab86993534b0ea } from '../../../payload/admin/StorageMeter'
+import { TwoStepCell as TwoStepCell_0aadab158ad40d9f738a3753fa24ab8b } from '../../../payload/admin/cells'
+import { TwoStepField as TwoStepField_6d7b092a6dca9309f6cd507d8e5e483c } from '../../../payload/admin/TwoStep'
 import { PromotionStatus as PromotionStatus_c6202a877d732d2b532b0cd02a8ed7f2 } from '../../../payload/admin/PromotionStatus'
+import { TestBanner as TestBanner_fe32eb75d2e86cd142684d3b5ba68760 } from '../../../payload/admin/Brand'
 import { Icon as Icon_fe32eb75d2e86cd142684d3b5ba68760 } from '../../../payload/admin/Brand'
 import { Logo as Logo_fe32eb75d2e86cd142684d3b5ba68760 } from '../../../payload/admin/Brand'
-import { LoginHelp as LoginHelp_fe32eb75d2e86cd142684d3b5ba68760 } from '../../../payload/admin/Brand'
 import { Dashboard as Dashboard_fc7b3c28f7af7a7ce2ddde1f00b6dd10 } from '../../../payload/admin/Dashboard'
+import { Login as Login_9d4d8a4e3852d338b4427a232ef4acfe } from '../../../payload/admin/Login'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
@@ -34,11 +37,14 @@ export const importMap = {
   "/payload/admin/ExportButton#ExportButton": ExportButton_f5bf7b760acef2387e7d1510f7927e92,
   "/payload/admin/cells#FileSizeCell": FileSizeCell_0aadab158ad40d9f738a3753fa24ab8b,
   "/payload/admin/StorageMeter#StorageNotice": StorageNotice_8b4920a11b78c6d96eab86993534b0ea,
+  "/payload/admin/cells#TwoStepCell": TwoStepCell_0aadab158ad40d9f738a3753fa24ab8b,
+  "/payload/admin/TwoStep#TwoStepField": TwoStepField_6d7b092a6dca9309f6cd507d8e5e483c,
   "/payload/admin/PromotionStatus#PromotionStatus": PromotionStatus_c6202a877d732d2b532b0cd02a8ed7f2,
+  "/payload/admin/Brand#TestBanner": TestBanner_fe32eb75d2e86cd142684d3b5ba68760,
   "/payload/admin/Brand#Icon": Icon_fe32eb75d2e86cd142684d3b5ba68760,
   "/payload/admin/Brand#Logo": Logo_fe32eb75d2e86cd142684d3b5ba68760,
-  "/payload/admin/Brand#LoginHelp": LoginHelp_fe32eb75d2e86cd142684d3b5ba68760,
   "/payload/admin/Dashboard#Dashboard": Dashboard_fc7b3c28f7af7a7ce2ddde1f00b6dd10,
+  "/payload/admin/Login#Login": Login_9d4d8a4e3852d338b4427a232ef4acfe,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
 }

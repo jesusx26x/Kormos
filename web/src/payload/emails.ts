@@ -4,11 +4,12 @@
 import type { Payload } from "payload";
 import { BRANDS, type BrandSlug } from "@/lib/brands";
 import { whatsappUrl } from "@/lib/whatsapp";
+import { isTestEnvironment } from "./environment";
 
 export const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
-/** El correo funciona solo con la clave del proveedor y un remitente del dominio. */
-export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+/** El correo funciona solo con la clave del proveedor y un remitente del dominio, y nunca desde el entorno de pruebas. */
+export const emailConfigured = () => !isTestEnvironment() && Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 
 /**
  * Remitente con el nombre de la marca y "responder a" el correo que la marca

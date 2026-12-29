@@ -32,7 +32,8 @@ export async function up({ payload }: MigrateUpArgs): Promise<void> {
           collection: "fotos",
           data: { alt: m.alt || `Foto de ${BRANDS[slug].name}` },
           filePath: path.resolve(process.cwd(), "public", m.src.replace(/^\//, "")),
-          context: ctx(),
+          // El espacio se mide también con tablas que crean migraciones posteriores
+          context: { ...ctx(), skipSpaceCheck: true },
         }));
       ids.push(photo.id);
     }

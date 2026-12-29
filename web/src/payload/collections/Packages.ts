@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { publishedOrSignedIn, signedIn } from "../access";
+import { hiddenFromNonEditors, publishedOrSiteEditor, siteEditor } from "../access";
 import { DRAG_HINT, publishedField, quickFilters, readyField } from "../fields";
 import { revalidateCollection } from "../hooks";
 
@@ -12,6 +12,7 @@ export const Packages: CollectionConfig = {
   // Historial de cambios: cada guardado queda en "Versiones" y se puede restaurar
   versions: { maxPerDoc: 20 },
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Arpad y Aracena",
     useAsTitle: "name",
     defaultColumns: ["name", "scale", "priceAmount", "published"],
@@ -19,7 +20,7 @@ export const Packages: CollectionConfig = {
     hideAPIURL: true,
     components: { beforeListTable: quickFilters([], DRAG_HINT) },
   },
-  access: { read: publishedOrSignedIn, create: signedIn, update: signedIn, delete: signedIn },
+  access: { read: publishedOrSiteEditor, readVersions: siteEditor, create: siteEditor, update: siteEditor, delete: siteEditor },
   hooks: revalidateCollection(["paquetes"]),
   fields: [
     { name: "name", label: "Nombre", type: "text", required: true, localized: true },

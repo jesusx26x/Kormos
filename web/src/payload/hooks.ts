@@ -1,5 +1,13 @@
 import { revalidateTag } from "next/cache";
-import { APIError, type CollectionBeforeDeleteHook, type CollectionConfig, type FieldHook, type GlobalConfig } from "payload";
+import {
+  APIError,
+  type CollectionBeforeChangeHook,
+  type CollectionBeforeDeleteHook,
+  type CollectionConfig,
+  type FieldHook,
+  type GlobalConfig,
+  type PayloadRequest,
+} from "payload";
 
 /** "Mesa de Noche Ébano" → "mesa-de-noche-ebano" */
 export function slugify(value: string) {
@@ -127,13 +135,29 @@ export const blockDeleteIfPhotoUsed: CollectionBeforeDeleteHook = async ({ id, r
   throw new APIError(`No se puede borrar esta foto: la usan ${listJoin(uses)}. Quítala de ahí primero y vuelve a intentarlo.`, 400, null, true);
 };
 
-/** Siempre tiene que quedar alguien que pueda entrar al panel. */
-export const blockDeleteOwnOrLastUser: CollectionBeforeDeleteHook = async ({ id, req }) => {
+/** Cuántas personas de Dirección quedarían sin contar a esta. */
+const otherDirectors = async (req: PayloadRequest, id: number | string) =>
+  (await req.payload.count({ collection: "usuarios", where: { and: [{ role: { equals: "direccion" } }, { id: { not_equals: id } }] }, req })).totalDocs;
+
+/** Siempre tiene que quedar alguien de Dirección: es quien crea usuarios y da permisos. */
+export const blockDeleteOwnOrLastDirector: CollectionBeforeDeleteHook = async ({ id, req }) => {
   if (req.user && String(req.user.id) === String(id)) {
-    throw new APIError("No puedes borrar tu propio usuario. Si hace falta, pide a otra persona con acceso al panel que lo haga.", 400, null, true);
+    throw new APIError("No puedes borrar tu propio usuario. Si hace falta, pide a otra persona de Dirección que lo haga.", 400, null, true);
   }
-  const { totalDocs } = await req.payload.count({ collection: "usuarios", req });
-  if (totalDocs <= 1) {
-    throw new APIError("No se puede borrar el único usuario del panel: nadie más podría entrar. Crea otro usuario primero.", 400, null, true);
+  if ((await otherDirectors(req, id)) === 0) {
+    throw new APIError("No se puede borrar el único usuario de Dirección: nadie más podría dar permisos. Da ese rol a otra persona primero.", 400, null, true);
   }
+};
+
+export const protectRoles: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation === "create") {
+    // El primer usuario del panel tiene que poder crear a los demás
+    if ((await req.payload.count({ collection: "usuarios", req })).totalDocs === 0) data.role = "direccion";
+    return data;
+  }
+  const leavesDirection = originalDoc?.role === "direccion" && data.role !== undefined && data.role !== "direccion";
+  if (leavesDirection && (await otherDirectors(req, originalDoc.id)) === 0) {
+    throw new APIError("Es la única persona de Dirección. Da ese rol a otra antes de cambiarlo.", 400, null, true);
+  }
+  return data;
 };

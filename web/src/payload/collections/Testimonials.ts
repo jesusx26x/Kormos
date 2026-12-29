@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { publishedOrSignedIn, signedIn } from "../access";
+import { hiddenFromNonEditors, publishedOrSiteEditor, siteEditor } from "../access";
 import { brandField, publishedField } from "../fields";
 import { revalidateCollection } from "../hooks";
 
@@ -10,13 +10,14 @@ export const Testimonials: CollectionConfig = {
   orderable: true,
   defaultSort: "_order",
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Arpad y Aracena",
     useAsTitle: "author",
     defaultColumns: ["author", "brand", "published"],
     hideAPIURL: true,
     description: "Lo que dicen los clientes. Aparecen en la página Estudio; si no hay ninguno, la sección no se muestra.",
   },
-  access: { read: publishedOrSignedIn, create: signedIn, update: signedIn, delete: signedIn },
+  access: { read: publishedOrSiteEditor, create: siteEditor, update: siteEditor, delete: siteEditor },
   hooks: revalidateCollection(["testimonios"]),
   fields: [
     {

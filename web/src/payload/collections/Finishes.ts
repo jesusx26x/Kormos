@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { anyone, signedIn } from "../access";
+import { anyone, hiddenFromNonEditors, siteEditor } from "../access";
 import { previewField, slugField } from "../fields";
 import { blockDeleteIfUsedByProducts, revalidateCollection } from "../hooks";
 
@@ -10,13 +10,14 @@ export const Finishes: CollectionConfig = {
   orderable: true,
   defaultSort: "_order",
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Kormós",
     useAsTitle: "name",
     defaultColumns: ["preview", "kind"],
     hideAPIURL: true,
     description: "Maderas, telas y colores. Cada pieza elige cuáles ofrece; la muestra aparece en el selector de la ficha.",
   },
-  access: { read: anyone, create: signedIn, update: signedIn, delete: signedIn },
+  access: { read: anyone, create: siteEditor, update: siteEditor, delete: siteEditor },
   hooks: { ...revalidateCollection(["catalogo"]), beforeDelete: [blockDeleteIfUsedByProducts("este acabado", "variants.finish")] },
   fields: [
     previewField("Acabado"),

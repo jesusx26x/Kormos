@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { anyone, signedIn } from "../access";
+import { anyone, hiddenFromNonEditors, siteEditor } from "../access";
 import { slugField } from "../fields";
 import { blockDeleteIfUsedByProducts, revalidateCollection } from "../hooks";
 
@@ -9,6 +9,7 @@ export const Categories: CollectionConfig = {
   orderable: true,
   defaultSort: "_order",
   admin: {
+    hidden: hiddenFromNonEditors,
     group: "Kormós",
     hideAPIURL: true,
     useAsTitle: "name",
@@ -23,7 +24,7 @@ export const Categories: CollectionConfig = {
       ],
     },
   },
-  access: { read: anyone, create: signedIn, update: signedIn, delete: signedIn },
+  access: { read: anyone, create: siteEditor, update: siteEditor, delete: siteEditor },
   hooks: { ...revalidateCollection(["catalogo"]), beforeDelete: [blockDeleteIfUsedByProducts("esta categoría", "category")] },
   fields: [
     { name: "name", label: "Nombre (plural)", type: "text", required: true, localized: true, admin: { description: 'Ej.: "Mesas de noche"' } },

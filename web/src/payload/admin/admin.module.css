@@ -973,3 +973,167 @@
 :global(.collection-list) .storage {
   margin-bottom: 20px;
 }
+
+/* ==================== Entrada con código y verificación en dos pasos ==================== */
+.loginForm,
+.loginFields {
+  display: grid;
+  gap: 18px;
+}
+
+.loginForm {
+  margin-top: 28px;
+}
+
+.loginFields[hidden] {
+  display: none;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field > span {
+  font-size: 0.875rem;
+}
+
+.field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: 8px;
+  background: var(--theme-input-bg, var(--theme-elevation-0));
+  color: var(--theme-text);
+  font: inherit;
+  /* Menos de 16 px y el iPhone amplía la página al tocar el campo */
+  font-size: 16px;
+}
+
+.field input:focus-visible {
+  border-color: var(--theme-elevation-800);
+  outline: 2px solid var(--theme-elevation-400);
+  outline-offset: 1px;
+}
+
+.field small {
+  color: var(--theme-elevation-600);
+  font-size: 0.8125rem;
+}
+
+.formError {
+  margin: 0;
+  color: var(--theme-error-600);
+}
+
+.primaryButton {
+  min-height: 48px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--theme-elevation-900);
+  color: var(--theme-elevation-0);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--theme-elevation-700);
+}
+
+.primaryButton:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.linkButton {
+  justify-self: start;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--theme-text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.loginForm .linkButton {
+  justify-self: center;
+}
+
+.codeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+}
+
+.codeRow .field {
+  flex: 0 1 220px;
+}
+
+.codeRow .notifyButton {
+  min-height: 48px;
+}
+
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.qr {
+  border-radius: 8px;
+  background: #fff;
+}
+
+.secret {
+  overflow-wrap: anywhere;
+}
+
+.recovery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--theme-elevation-50);
+  font-family: ui-monospace, monospace;
+  list-style: none;
+}
+
+/* ==================== Avisos del inicio y entorno de pruebas ==================== */
+.notices {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notices li {
+  padding: 14px 18px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 12px;
+}
+
+.notices li[data-tone="warn"] {
+  border-color: var(--theme-warning-300);
+  background: var(--theme-warning-50);
+}
+
+.testBanner {
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--theme-warning-200);
+  color: var(--theme-text);
+  font-size: 0.875rem;
+  text-align: center;
+}
