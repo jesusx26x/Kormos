@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@/components/Analytics";
 import { InlineScript } from "@/components/InlineScript";
+import { getLegal } from "@/data/legal";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { FONT_VARIABLES } from "../fonts";
 import "./globals.css";
@@ -34,11 +36,14 @@ export const viewport: Viewport = {
 // salta la animación de entrada si ya se vio en esta sesión.
 const BOOT_SCRIPT = `(function(){var d=document.documentElement;d.classList.add('js');try{if(sessionStorage.getItem('intro-visto'))d.dataset.intro='visto'}catch(e){}})()`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const { analyticsId } = await getLegal();
   return (
     <html
       lang="es-DO"
       className={FONT_VARIABLES}
+      // Sin esto, al cambiar de página Next se desplaza con animación y se queda a medio camino
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body>
@@ -46,6 +51,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip-link" href="#contenido">
           Saltar al contenido
         </a>
+        {/* Antes del contenido: con el teclado, el aviso se alcanza enseguida */}
+        {analyticsId ? <Analytics id={analyticsId} /> : null}
         {children}
       </body>
     </html>

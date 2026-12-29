@@ -1,4 +1,4 @@
-import { pageMeta } from "@/lib/seo";
+import { describe, NOT_FOUND_META, pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import { ProjectPage } from "@/components/projects/ProjectPage";
 import { getProject, getProjects } from "@/data/projects";
@@ -16,11 +16,11 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/arpad/proyectos/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const found = await getProject("arpad", slug);
-  if (!found) return {};
+  if (!found) return NOT_FOUND_META;
   const { project } = found;
   return pageMeta({
     title: `${project.title} · Arpad Studio`,
-    description: project.summary,
+    description: describe(project.summary, `Proyecto de Arpad Studio${project.location ? ` en ${project.location}` : " en República Dominicana"}`, project.categories.join(", ")),
     path: `/arpad/proyectos/${project.slug}`,
     brand: "arpad",
     image: project.cover.og ?? undefined,

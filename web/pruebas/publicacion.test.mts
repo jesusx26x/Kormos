@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
 import { after, before, describe, test } from "node:test";
 import pg from "pg";
 import { PASSWORD, startPayload } from "./entorno.mjs";
@@ -25,6 +26,13 @@ const check = (env: Record<string, string>) => {
 };
 
 const copyNames = async () => (await db.query("SELECT nspname AS name FROM pg_namespace WHERE nspname LIKE 'copia%' ORDER BY 1")).rows.map((r) => r.name as string);
+
+test("ninguna migración usa los campos de hoy: una base nueva se detendría al agregar uno", () => {
+  const files = fs.readdirSync("src/migrations").filter((f) => /^\d.*\.ts$/.test(f));
+  assert.ok(files.length > 0);
+  const live = files.filter((f) => /\bpayload\s*\.\s*(find|create|update|delete|count|db)/.test(fs.readFileSync(`src/migrations/${f}`, "utf8")));
+  assert.deepEqual(live, [], "Escribe los datos con SQL, o cárgalos en scripts/seed.mts");
+});
 
 describe("migración de los roles", () => {
   test("los usuarios que ya existían conservan su acceso como Dirección", async () => {

@@ -2,6 +2,9 @@ import Link from "next/link";
 import { COPYRIGHT_YEAR, WHATSAPP_DISPLAY, type Brand } from "@/lib/brands";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { IconInstagram, IconMail, IconWhatsApp } from "./Icons";
+import { getLegal } from "@/data/legal";
+import { LEGAL } from "@/lib/legal";
+import { CookieSettings } from "./CookieSettings";
 import { Logo } from "./Logo";
 import { getPromotion } from "@/data/promotion";
 import { SubscribeForm } from "./SubscribeForm";
@@ -14,13 +17,13 @@ type SiteFooterProps = {
 
 export async function SiteFooter({ brand, others }: SiteFooterProps) {
   // La promoción de lanzamiento es de Kormós: solo su pie la anuncia
-  const promo = brand.slug === "kormos" ? await getPromotion() : null;
+  const [promo, { analyticsId }] = await Promise.all([brand.slug === "kormos" ? getPromotion() : null, getLegal()]);
   return (
     <footer className={styles.footer}>
       <div className={`container ${styles.top}`}>
         <div className={styles.intro}>
           <Logo name={brand.monogram} title={brand.name} className={styles.mark} />
-          <p className={`display ${styles.tagline}`}>{brand.tagline}</p>
+          <p lang={brand.taglineLang} className={`display ${styles.tagline}`}>{brand.tagline}</p>
           <a className={`btn ${styles.introCta}`} href={whatsappUrl(brand.slug)} target="_blank" rel="noopener noreferrer">
             <IconWhatsApp size={16} /> Escríbenos
           </a>
@@ -82,7 +85,7 @@ export async function SiteFooter({ brand, others }: SiteFooterProps) {
           <SubscribeForm
             brand={brand.slug}
             {...(promo?.remaining
-              ? { label: `Suscríbete y recibe un cupón de ${promo.percent} %`, hint: `Para las primeras ${promo.slots} personas: quedan ${promo.remaining}. El cupón llega a tu correo al confirmar.` }
+              ? { coupon: true, label: `Suscríbete y recibe un cupón de ${promo.percent} %`, hint: `Para las primeras ${promo.slots} personas: quedan ${promo.remaining}. El cupón llega a tu correo al confirmar.` }
               : {})}
           />
         </div>
@@ -92,6 +95,20 @@ export async function SiteFooter({ brand, others }: SiteFooterProps) {
         <p>
           © {COPYRIGHT_YEAR} {brand.name}. Todos los derechos reservados.
         </p>
+        <nav aria-label="Páginas legales" className={styles.legal}>
+          <ul>
+            {Object.values(LEGAL).map(({ path, label }) => (
+              <li key={path}>
+                <Link href={path}>{label}</Link>
+              </li>
+            ))}
+            {analyticsId ? (
+              <li>
+                <CookieSettings />
+              </li>
+            ) : null}
+          </ul>
+        </nav>
       </div>
     </footer>
   );

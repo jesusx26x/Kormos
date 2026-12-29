@@ -4,10 +4,6 @@ import type { Paquete } from "@/payload-types";
 
 type PackageData = Pick<Paquete, "name" | "includes" | "scale" | "priceAmount" | "priceTo" | "priceCurrency" | "showPrice" | "recommended">;
 
-// Los paquetes de muestra de la primera carga: la migración del catálogo los
-// reemplaza solo si siguen así
-export const SAMPLE_PACKAGE_NAMES = ["Render interior", "Render exterior", "Recorrido virtual", "Material para ventas"] as const;
-
 // Catálogo de paquetes de renders de Aracena Studio (2024)
 export const RENDER_PACKAGES: PackageData[] = [
   {
@@ -102,22 +98,11 @@ export const AREA_PRICES = {
 export const AREA_NOTE =
   "Precios de referencia en dólares. Varían según la complejidad del proyecto y lo que necesitas; envíanos tu solicitud y te respondemos con una cotización a tu medida. Ciertas restricciones aplican.";
 
-const PRICE_FAQ_ANSWER =
-  "Cada paquete y cada área muestran un precio de referencia. El precio final depende del tipo de proyecto, su escala y lo que necesitas comunicar: envíanos tu solicitud y te respondemos con una cotización.";
-
-// Respuesta de la carga inicial, de cuando no se publicaban precios
-export const PRICE_FAQ = {
-  q: "¿Cuánto cuesta un render?",
-  before:
-    "No manejamos presupuestos genéricos. Cada propuesta se ajusta al tipo de proyecto, su escala y lo que necesitas comunicar. Envíanos tu solicitud y te respondemos con una cotización.",
-  a: PRICE_FAQ_ANSWER,
-};
-
 // Respuestas tomadas de las políticas que Aracena publica en Instagram.
 export const RENDER_FAQ = [
   {
     q: "¿Cuánto cuesta un render?",
-    a: PRICE_FAQ_ANSWER,
+    a: "Cada paquete y cada área muestran un precio de referencia. El precio final depende del tipo de proyecto, su escala y lo que necesitas comunicar: envíanos tu solicitud y te respondemos con una cotización.",
   },
   {
     q: "¿Cotizan por mensaje directo en Instagram?",

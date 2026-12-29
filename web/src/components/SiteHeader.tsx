@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Brand } from "@/lib/brands";
-import { whatsappUrl } from "@/lib/whatsapp";
+import { BrandCta } from "./BrandCta";
 import { BrandLockup } from "./BrandLockup";
-import { IconArrow, IconClose, IconMenu, IconWhatsApp } from "./Icons";
+import { IconArrow, IconClose, IconMenu } from "./Icons";
 import { Logo } from "./Logo";
 import { CartButton } from "./kormos/CartButton";
 import styles from "./SiteHeader.module.css";
@@ -23,6 +23,7 @@ export function SiteHeader({ brand, others }: SiteHeaderProps) {
   const menuButton = useRef<HTMLButtonElement>(null);
   const firstMenuLink = useRef<HTMLAnchorElement>(null);
   const groupRef = useRef<HTMLDivElement>(null);
+  const groupButton = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   // Los enlaces a una sección (#) no marcan página actual
   const isCurrent = (href: string) => !href.includes("#") && (pathname === href || pathname.startsWith(`${href}/`));
@@ -35,11 +36,14 @@ export function SiteHeader({ brand, others }: SiteHeaderProps) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Menú móvil: bloquea el scroll, Escape cierra y devuelve el foco al botón
+  // Menú móvil: bloquea el scroll y el resto de la página; Escape cierra y devuelve el foco al botón
   useEffect(() => {
     if (!menuOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // Con el teclado, Tab saltaba a lo que el menú tapa
+    const covered = document.querySelectorAll<HTMLElement>("#contenido, body footer, body aside");
+    covered.forEach((el) => (el.inert = true));
     firstMenuLink.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -50,6 +54,7 @@ export function SiteHeader({ brand, others }: SiteHeaderProps) {
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
+      covered.forEach((el) => (el.inert = false));
       window.removeEventListener("keydown", onKey);
     };
   }, [menuOpen]);
@@ -60,7 +65,11 @@ export function SiteHeader({ brand, others }: SiteHeaderProps) {
     const onPointer = (e: PointerEvent) => {
       if (!groupRef.current?.contains(e.target as Node)) setGroupOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setGroupOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setGroupOpen(false);
+      groupButton.current?.focus();
+    };
     document.addEventListener("pointerdown", onPointer);
     window.addEventListener("keydown", onKey);
     return () => {
@@ -75,8 +84,9 @@ export function SiteHeader({ brand, others }: SiteHeaderProps) {
   return (
     <header className={styles.header} data-solid={solid || undefined} data-menu={menuOpen || undefined}>
       <div className={styles.bar}>
-        <Link href={`/${brand.slug}`} className={styles.brand} aria-label={`${brand.name}, inicio`} onClick={close}>
+        <Link href={`/${brand.slug}`} className={styles.brand} onClick={close}>
           <BrandLockup brand={brand} />
+          <span className="visually-hidden">, inicio</span>
         </Link>
 
         <nav className={styles.nav} aria-label="Principal">
@@ -92,8 +102,9 @@ export function SiteHeader({ brand, others }: SiteHeaderProps) {
         </nav>
 
         <div className={styles.actions}>
-          <div className={styles.group} ref={groupRef}>
+          <div className={styles.group} ref={groupRef} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setGroupOpen(false)}>
             <button
+              ref={groupButton}
               type="button"
               className={styles.groupButton}
               aria-expanded={groupOpen}
@@ -126,10 +137,7 @@ export function SiteHeader({ brand, others }: SiteHeaderProps) {
             </div>
           </div>
 
-          <a className={`btn ${styles.cta}`} href={whatsappUrl(brand.slug)} target="_blank" rel="noopener noreferrer">
-            <IconWhatsApp size={16} />
-            <span className={styles.ctaText}>{brand.ctaLabel}</span>
-          </a>
+          <BrandCta brand={brand} className={`btn ${styles.cta}`} />
 
           {brand.slug === "kormos" ? <CartButton /> : null}
 
@@ -164,6 +172,7 @@ export function SiteHeader({ brand, others }: SiteHeaderProps) {
               </li>
             ))}
           </ul>
+          <BrandCta brand={brand} className={`btn ${styles.sheetCta}`} onClick={close} />
         </nav>
         <div className={styles.sheetGroup}>
           <p className="eyebrow">Grupo</p>

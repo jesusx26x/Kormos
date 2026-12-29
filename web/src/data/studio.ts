@@ -91,6 +91,7 @@ export async function getBrand(slug: BrandSlug): Promise<Brand> {
   return {
     ...base,
     tagline: info?.tagline?.trim() || base.tagline,
+    taglineLang: !info?.tagline?.trim() || info.tagline.trim() === base.tagline ? base.taglineLang : undefined,
     intro: info?.intro?.trim() || base.intro,
     instagram: info?.instagram?.trim().replace(/^@/, "") || base.instagram,
     email: global.updatedAt ? info?.email?.trim() || undefined : base.email,

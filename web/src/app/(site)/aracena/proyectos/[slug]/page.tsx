@@ -1,4 +1,4 @@
-import { pageMeta } from "@/lib/seo";
+import { describe, NOT_FOUND_META, pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import { ProjectPage } from "@/components/projects/ProjectPage";
 import { getProject, getProjects } from "@/data/projects";
@@ -16,11 +16,11 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/aracena/proyectos/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const found = await getProject("aracena", slug);
-  if (!found) return {};
+  if (!found) return NOT_FOUND_META;
   const { project } = found;
   return pageMeta({
     title: `${project.title} · Aracena Studio`,
-    description: project.summary,
+    description: describe(project.summary, `Renders de Aracena Studio${project.location ? ` en ${project.location}` : " en República Dominicana"}`, project.categories.join(", ")),
     path: `/aracena/proyectos/${project.slug}`,
     brand: "aracena",
     image: project.cover.og ?? undefined,

@@ -6,7 +6,7 @@ import { BRAND_ORDER } from "@/lib/brands";
 import { brandJsonLd, groupJsonLd, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "Arquitectura, renders 3D y muebles a medida en República Dominicana · Arpad, Aracena y Kormós",
+  title: "Arpad Studio, Kormós y Aracena Studio · República Dominicana",
   description: "Arquitectura, mobiliario a medida y visualización arquitectónica en República Dominicana. Diseño que se visualiza, se ejecuta y se materializa.",
   path: "/",
 });

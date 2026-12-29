@@ -57,7 +57,7 @@ export async function canStartUpload({ req }: { req: PayloadRequest }) {
 export const guardUpload: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
   if (operation !== "create" && operation !== "update") return args;
   const file = req.file;
-  if (!file || req.context.skipSpaceCheck) return args;
+  if (!file) return args;
   const size = file.size ?? 0;
   let message: string | null = null;
   if (size > MAX_UPLOAD_BYTES) message = tooBigMessage(size);

@@ -6,6 +6,7 @@ import styles from "../not-found.module.css";
 
 export const metadata: Metadata = {
   title: "Dejar de recibir novedades",
+  description: "Date de baja de los correos con novedades de Arpad Studio, Kormós y Aracena Studio.",
   robots: { index: false },
 };
 

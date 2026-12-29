@@ -37,6 +37,7 @@ import { AracenaFaq } from "./payload/globals/AracenaFaq";
 import { ArpadProcess } from "./payload/globals/ArpadProcess";
 import { BrandInfo } from "./payload/globals/BrandInfo";
 import { Promotion } from "./payload/globals/Promotion";
+import { SiteLegal } from "./payload/globals/SiteLegal";
 import { accountantEndpoint, reconcileEndpoint } from "./payload/finance/closeEndpoints";
 import { reportEndpoint } from "./payload/finance/reportEndpoint";
 import { emailConfigured, SITE } from "./payload/emails";
@@ -124,7 +125,7 @@ export default buildConfig({
     },
   ],
   collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Quotes, Invoices, Payables, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Closings, Reconciliations, Documents, Users, AuditLog, Backups, CodeAttempts, RateLimits],
-  globals: [AracenaAreaPrices, AracenaFaq, ArpadProcess, BrandInfo, Promotion],
+  globals: [AracenaAreaPrices, AracenaFaq, ArpadProcess, BrandInfo, Promotion, SiteLegal],
   i18n: {
     supportedLanguages: { es },
     fallbackLanguage: "es",

@@ -2,8 +2,8 @@
 // HTML de tablas con estilos en línea: es lo que leen bien Gmail y Outlook.
 
 import type { Payload } from "payload";
-import { BRANDS, type BrandSlug } from "@/lib/brands";
-import { whatsappUrl } from "@/lib/whatsapp";
+import { BRANDS, WHATSAPP_DISPLAY, type BrandSlug } from "../lib/brands";
+import { whatsappUrl } from "../lib/whatsapp";
 import { isTestEnvironment } from "./environment";
 
 export const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -25,6 +25,22 @@ export async function brandSender(payload: Payload, brand?: BrandSlug | null): P
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+const unsubscribeUrl = (token: string) => `${SITE}/baja?t=${encodeURIComponent(token)}`;
+
+/** Quién escribe y desde dónde: la Ley 310-14 lo pide en los correos con novedades u ofertas. */
+export type Sender = { responsible: string; address: string | null; email: string | null };
+export async function legalSender(payload: Payload): Promise<Sender> {
+  const info = await payload.findGlobal({ slug: "legal", depth: 0 }).catch(() => null);
+  return { responsible: info?.responsible?.trim() || "Grupo Arpad", address: info?.address?.trim() || null, email: info?.email?.trim() || null };
+}
+const senderLine = (s: Sender) => [s.responsible, s.address ?? "República Dominicana", s.email ?? `WhatsApp ${WHATSAPP_DISPLAY}`].join(" · ");
+
+/** Botón «Cancelar suscripción» que Gmail y Outlook ponen junto al remitente. */
+const unsubscribeHeaders = (token: string) => ({
+  "List-Unsubscribe": `<${SITE}/api/suscriptores/baja?t=${encodeURIComponent(token)}>`,
+  "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+});
+
 type Layout = { kicker: string; title: string; image?: string | null; body: string; button: { label: string; url: string }; footer: string };
 
 function layoutHtml(l: Layout) {
@@ -45,19 +61,21 @@ function layoutHtml(l: Layout) {
 export type Notice = { brand: string; kicker: string; title: string; summary: string; url: string; image: string | null };
 
 /** Aviso de una pieza o un proyecto nuevo, con el enlace personal de baja. */
-export function noticeEmail(n: Notice, token: string) {
-  const unsubscribeUrl = `${SITE}/baja?t=${encodeURIComponent(token)}`;
+export function noticeEmail(n: Notice, token: string, sender: Sender) {
+  const unsubscribe = unsubscribeUrl(token);
   return {
-    subject: `${n.kicker} en ${n.brand}: ${n.title}`,
+    // La Ley 310-14 pide la palabra «publicidad» en el asunto
+    subject: `${n.kicker} en ${n.brand}: ${n.title} (publicidad)`,
+    headers: unsubscribeHeaders(token),
     html: layoutHtml({
       kicker: `${n.brand} · ${n.kicker}`,
       title: n.title,
       image: n.image,
       body: n.summary,
       button: { label: "Verlo en el sitio", url: n.url },
-      footer: `Recibes este correo porque te suscribiste a las novedades de Aracena Studio, Arpad Studio y Kormós. <a href="${escape(unsubscribeUrl)}" style="color:#6e675e">Darme de baja</a>.`,
+      footer: `Recibes este correo porque te suscribiste a las novedades de Aracena Studio, Arpad Studio y Kormós. <a href="${escape(unsubscribe)}" style="color:#6e675e">Darme de baja</a>.<br>${escape(senderLine(sender))}`,
     }),
-    text: `${n.brand} · ${n.kicker}\n\n${n.title}\n\n${n.summary}\n\nVerlo en el sitio: ${n.url}\n\n—\nPara dejar de recibir estos correos: ${unsubscribeUrl}`,
+    text: `${n.brand} · ${n.kicker}\n\n${n.title}\n\n${n.summary}\n\nVerlo en el sitio: ${n.url}\n\n—\nPara dejar de recibir estos correos: ${unsubscribe}\n${senderLine(sender)}`,
   };
 }
 
@@ -81,20 +99,21 @@ export function confirmEmail(token: string, promo?: { percent: number; slots: nu
   };
 }
 
-/** "jesus@gmail.com" → "j••••@gmail.com": el cupón se comparte en una captura. */
+/** "laura@gmail.com" → "l••••@gmail.com": el cupón se comparte en una captura. */
 const maskEmail = (email: string) => {
   const [user, domain] = email.split("@");
   return `${user.slice(0, 1)}${"•".repeat(Math.min(Math.max(user.length - 1, 3), 6))}@${domain}`;
 };
 
-export type CouponInfo = { number: number; slots: number; percent: number; code: string; email: string; terms?: string | null };
+export type CouponInfo = { number: number; slots: number; percent: number; code: string; email: string; token: string; terms?: string | null };
 
 /**
  * Cupón de la promoción de lanzamiento. Quien lo recibe le toma una captura y
  * la envía por WhatsApp con su pedido: el número y el código se comparan con
  * el panel (Suscriptores).
  */
-export function couponEmail(c: CouponInfo) {
+export function couponEmail(c: CouponInfo, sender: Sender) {
+  const unsubscribe = unsubscribeUrl(c.token);
   const terms = c.terms?.trim() || "";
   const catalog = `${SITE}/kormos/catalogo`;
   const wa = whatsappUrl("kormos", `Quiero usar mi cupón de ${c.percent} % de la promoción de lanzamiento (cupón ${c.number} de ${c.slots}). Les adjunto la captura.`);
@@ -117,10 +136,11 @@ ${terms ? `<tr><td style="padding:0 32px 24px;font-size:13px;line-height:1.6;col
 <tr><td style="padding:0 32px 32px"><a href="${escape(catalog)}" style="display:inline-block;padding:14px 24px;background:#1e1b18;color:#f6f3ee;text-decoration:none;font-size:14px;letter-spacing:1px">Ver la colección</a>
 &nbsp; <a href="${escape(wa)}" style="display:inline-block;padding:14px 4px;color:#1e1b18;font-size:14px;letter-spacing:1px">Escribir por WhatsApp</a></td></tr>
 </table>
-<p style="max-width:560px;margin:16px auto 0;font-size:12px;line-height:1.6;color:#6e675e">Recibes este cupón porque confirmaste tu suscripción a las novedades de Aracena Studio, Arpad Studio y Kormós.</p>
+<p style="max-width:560px;margin:16px auto 0;font-size:12px;line-height:1.6;color:#6e675e">Recibes este cupón porque confirmaste tu suscripción a las novedades de Aracena Studio, Arpad Studio y Kormós. <a href="${escape(unsubscribe)}" style="color:#6e675e">Darme de baja</a>: tu cupón sigue valiendo.<br>${escape(senderLine(sender))}</p>
 </td></tr></table></body></html>`;
   return {
-    subject: `Tu cupón de ${c.percent} % de descuento en Kormós`,
+    subject: `Tu cupón de ${c.percent} % de descuento en Kormós (publicidad)`,
+    headers: unsubscribeHeaders(c.token),
     html,
     text: [
       `KORMÓS · PROMOCIÓN DE LANZAMIENTO`,
@@ -133,6 +153,9 @@ ${terms ? `<tr><td style="padding:0 32px 24px;font-size:13px;line-height:1.6;col
       ...(terms ? [``, terms] : []),
       ``,
       `Ver la colección: ${catalog}`,
+      ``,
+      `Para dejar de recibir novedades (tu cupón sigue valiendo): ${unsubscribe}`,
+      senderLine(sender),
     ].join("\n"),
   };
 }

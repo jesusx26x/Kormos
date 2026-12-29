@@ -13,6 +13,20 @@ export const SITE_NAME = "Aracena Studio · Arpad Studio · Kormós";
 /** Fecha de la última actualización de contenido (constante: no depende del reloj al prerenderizar). */
 export const CONTENT_UPDATED = "2026-10-16";
 
+/** Para una ficha que no existe: la página se envía por partes y su estado no siempre llega a tiempo. */
+export const NOT_FOUND_META: Metadata = { title: "Página no encontrada", robots: { index: false } };
+
+/**
+ * Descripción de una ficha para los buscadores: al resumen le suma datos de la
+ * propia ficha mientras quepan. Muy corta, Google escribe la suya.
+ */
+export function describe(summary: string, ...extras: (string | false | null | undefined)[]): string {
+  const sentence = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
+  let text = sentence(summary.trim());
+  for (const extra of extras) if (extra && text.length + extra.length + 2 <= 160) text = `${text} ${sentence(extra.trim())}`;
+  return text.length <= 160 ? text : `${text.slice(0, 159).replace(/[\s,;:.]+\S*$/, "")}…`;
+}
+
 type PageMetaInput = {
   title: string;
   description: string;

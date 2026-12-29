@@ -6,6 +6,7 @@ import styles from "../not-found.module.css";
 
 export const metadata: Metadata = {
   title: "Confirmar la suscripción",
+  description: "Confirma que quieres recibir por correo las novedades de Arpad Studio, Kormós y Aracena Studio.",
   robots: { index: false },
 };
 

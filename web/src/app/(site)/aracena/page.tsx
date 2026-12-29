@@ -12,7 +12,7 @@ import { getPackages } from "@/data/packages";
 import { getBrand } from "@/data/studio";
 
 export const metadata: Metadata = pageMeta({
-  title: "Aracena Studio · Renders 3D y visualización arquitectónica en República Dominicana",
+  title: "Aracena Studio · Renders 3D en República Dominicana",
   description: "Estudio de visualización arquitectónica: renders hiperrealistas de interiores y exteriores, recorridos virtuales y material para ventas.",
   path: "/aracena",
   brand: "aracena",
@@ -28,7 +28,7 @@ export default async function AracenaInicio() {
         eyebrow="Rendering Projects — Desde 2018"
         title="Un buen render no solo muestra… transmite."
         lead="Renders hiperrealistas que comunican, venden y emocionan. Anticipamos lo que se sentirá al habitar un espacio antes de colocar el primer bloque."
-        primary={{ label: "Ver proyectos", href: "#proyectos" }}
+        more={{ label: "Ver proyectos", href: "#proyectos" }}
       />
 
       <Section>
@@ -106,7 +106,7 @@ export default async function AracenaInicio() {
         slug="aracena"
         title="Cada solicitud merece atención real"
         text="Escríbenos con el tipo de proyecto, su escala y el plazo. Las solicitudes se atienden por los canales oficiales: WhatsApp y correo."
-        label="Solicitar un render"
+        cta={brand}
       />
     </>
   );

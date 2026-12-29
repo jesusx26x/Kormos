@@ -8,7 +8,7 @@ import { IconWhatsApp } from "./Icons";
 import styles from "./WhatsAppFloat.module.css";
 
 /** Secciones que ya traen su propio botón de WhatsApp: el flotante les cede el sitio. */
-const OWN_CTA = "[data-wa-hide], #contacto";
+const OWN_CTA = "[data-wa-hide]";
 /** Fracción de la sección que debe verse para considerarla "en pantalla" */
 const SHOWN = 0.3;
 

@@ -353,6 +353,14 @@ Todos los usuarios que ya existían quedaron como **Dirección**, porque antes t
 
 Si nadie de Dirección puede entrar, quien tenga las llaves puede darle el rol a un usuario desde su computadora: `npm run usuarios:rol -- correo direccion --quitar-dos-pasos`.
 
+### 12.7 Google Analytics
+
+1. En [analytics.google.com](https://analytics.google.com), cree una propiedad **GA4** con la zona horaria de Santo Domingo y un flujo de datos web con la dirección del sitio.
+2. Copie el **ID de medición** (empieza por `G-`) y péguelo en el panel, en **Ajustes → Legal y medición**. No hace falta publicar nada.
+3. En la propiedad, **Administrar → Eventos clave**, marque `generate_lead` (alguien abrió WhatsApp para escribirles) y `sign_up` (se suscribió).
+
+En el panel, en las páginas de confirmar y de baja y para quien no acepta las cookies, Google no carga.
+
 ### Antes de cada cambio en la base
 
 Antes de cambiar las tablas, la publicación guarda una copia de los datos en la misma base, en un espacio llamado `copia_` más la fecha, y conserva las dos últimas. Sirve para deshacer un cambio que salga mal, pero **no sustituye al respaldo diario**: se perdería junto con la base.

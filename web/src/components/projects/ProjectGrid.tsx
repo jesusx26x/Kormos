@@ -37,6 +37,17 @@ export function ProjectGrid({ brand, projects, categories }: { brand: BrandSlug;
     startTransition(() => setFilter(value));
   }
 
+  if (!projects.length) {
+    return (
+      <div className={styles.empty}>
+        <h2 className={styles.cardTitle}>Estamos preparando esta sección</h2>
+        <p className={styles.cardSummary}>Muy pronto verás aquí nuestros proyectos. Mientras tanto, escríbenos y te enviamos ejemplos de nuestro trabajo.</p>
+        <a className="btn" href={whatsappUrl(brand, "¿Me pueden enviar ejemplos de su trabajo?")} target="_blank" rel="noopener noreferrer">
+          <IconWhatsApp size={16} /> Pedir ejemplos
+        </a>
+      </div>
+    );
+  }
   return (
     <div>
       <div className={styles.filters} role="group" aria-label="Filtrar proyectos">
@@ -68,7 +79,7 @@ export function ProjectGrid({ brand, projects, categories }: { brand: BrandSlug;
                   />
                 </span>
                 <span className={styles.cardMeta}>{[p.location, ...p.categories].filter(Boolean).join(" · ")}</span>
-                <span className={styles.cardTitle}>{p.title}</span>
+                <h2 className={styles.cardTitle}>{p.title}</h2>
                 <span className={styles.cardSummary}>{p.summary}</span>
               </Link>
             </li>

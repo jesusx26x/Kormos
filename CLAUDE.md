@@ -33,12 +33,15 @@ Desde `web/`, con Node 24:
 ### Next.js y React
 - Next 16 deja escondidas en el documento las pantallas anteriores: hay `id`, `<details name>` y textos repetidos. Usa `useId`, y en Playwright `:visible` o el rol.
 - Un selector de un CSS Module necesita una clase propia; para el modo oscuro, `:global(html[data-theme="dark"]) .clase`. Los `@keyframes` van en el mismo módulo que los usa.
+- Un botón que en el teléfono queda solo como icono no dice nada: o cabe con su texto, o va en el menú.
 - `global-not-found.tsx` atiende las direcciones que no existen; `not-found.tsx`, las fichas que no existen. Se cambian juntas.
+- Un `<form action={…}>` de React se vacía al terminar, también si el servidor lo rechazó: se pierden las casillas. Envíalo con `onSubmit` y `startTransition` (`SubscribeForm`).
+- `<html>` lleva `data-scroll-behavior="smooth"`: sin él, al cambiar de página Next se queda a medio camino y no se ve el título.
+- Lo que aparece y desaparece (avisos, filas que se quitan) dice a dónde va el foco.
 
 ### Payload y base de datos
 - Las pruebas y la consola de Payload necesitan Node 24: con otra versión fallan al leer `payload.config.ts`, con errores que no lo dicen.
 - `generate:types` y `generate:importmap` fallan sin `PAYLOAD_SECRET`. Su resultado también cambia al tocar una descripción o un componente, y GitHub lo comprueba.
-- Los archivos que carga la consola de Payload no resuelven `@/…` (solo `import type`): usa rutas relativas.
 - PostgreSQL no deja crear una opción de un campo y usarla por defecto en la misma migración: haz dos.
 - `libro` y las facturas emitidas son inmutables por disparadores escritos a mano en sus migraciones. Al regenerarlas, vuelve a añadirlos.
 - El CSS sin capa de `custom.css` gana al de Payload, que va en una: no hace falta `!important`.
@@ -47,20 +50,25 @@ Desde `web/`, con Node 24:
 - `beforeOperation` corre antes que los permisos: no rechaces ahí lo que los permisos ya rechazan o quitan (daría 400 en vez de 403).
 - No se quitan columnas en la misma publicación que deja de usarlas: la versión anterior sigue atendiendo mientras se migra.
 - Al crear fotos o archivos desde un programa, de uno en uno: en paralelo, dos pueden recibir el mismo nombre y fallar.
-- Algunas migraciones también cargan contenido (paquetes de Aracena, empresas, categorías): una carga inicial comprueba antes si ya está.
+- Una migración no usa la API de Payload: escribe con los campos de hoy, y una base nueva se detiene al agregar uno. Datos fijos, con SQL; contenido de muestra, en `seed.mts`.
 
 ### Seguridad
 - Ningún límite puede dejar fuera a otra persona: se cuenta por origen, y lo de los dos pasos solo para quien ya dio bien la contraseña (`payload/security/`).
 - Todo cambio de acceso pide la contraseña de quien lo hace (`requireOwnPassword`) y avisa por correo.
 - Un enlace dentro de un correo lleva siempre el dominio (`SITE`).
 - Una lista que se descarga va en `.xlsx` (`finance/xlsx.ts`): en un CSV, un texto que empieza por `=` se ejecuta.
-- Si una página carga algo de otro dominio, se agrega en `contentPolicy` (`next.config.ts`).
+- Si una página carga algo de otro dominio, se agrega en `contentPolicy` (`next.config.ts`). El panel, `/confirmar` y `/baja` nunca cargan nada de Google.
+- Google ve la dirección de cada enlace que se pulsa y la de la página anterior: nada escrito por la persona va en un `href` (usa `openWhatsApp`), y las páginas con una clave en su dirección llevan `Referrer-Policy: strict-origin`.
+- Un texto legal solo promete lo que el código hace: al cambiar qué se guarda o para qué, se revisa la política.
+- Cada formulario público lleva sus casillas (`components/forms/Consent`), y al cambiar un texto legal se sube `LEGAL_VERSION`.
 
 ### Pruebas y herramientas
 - Una prueba suelta: `node --import tsx/esm --test --test-force-exit pruebas/x.test.mts`. Con `npx tsx --test` falla al cargar Payload.
 - No compiles (`next build`) mientras otro proceso recorre el sitio abierto desde la misma carpeta: se queda sin archivos. Usa `npm run entorno` y espera.
 - Las funciones que se pasan a `page.evaluate` desde un archivo que ejecuta `tsx` necesitan `globalThis.__name` en el navegador (ver `comprobar-sitio.mts`).
-- axe da contrastes falsos a mitad de una animación: espera a que terminen.
+- Las fotos de la base local están en `uploads/`: con la base de una copia del proyecto y los archivos de otra, todas salen rotas. No es un fallo del sitio.
+- En una ficha que no existe, el estado 200 y el título tardío son normales: cuenta el `noindex`.
+- axe da contrastes falsos a mitad de una animación: espera a que terminen (`comprobar-sitio.mts`). Y para bajar por una página desde una prueba, `scrollTo({ behavior: "instant" })`: el sitio se desliza con animación y con `scrollTo(0, y)` no baja.
 - `npm audit fix` puede bajar de versión un paquete para esquivar el fallo. Sube con `overrides` solo la pieza afectada y no uses `--force`.
 
 ### Finanzas

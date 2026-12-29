@@ -151,6 +151,7 @@ export interface Config {
     'proceso-arpad': ProcesoArpad;
     marcas: Marca;
     promocion: Promocion;
+    legal: Legal;
   };
   globalsSelect: {
     'precios-aracena': PreciosAracenaSelect<false> | PreciosAracenaSelect<true>;
@@ -158,6 +159,7 @@ export interface Config {
     'proceso-arpad': ProcesoArpadSelect<false> | ProcesoArpadSelect<true>;
     marcas: MarcasSelect<false> | MarcasSelect<true>;
     promocion: PromocionSelect<false> | PromocionSelect<true>;
+    legal: LegalSelect<false> | LegalSelect<true>;
   };
   locale: 'es';
   widgets: {
@@ -310,6 +312,10 @@ export interface Foto {
    * Qué se ve, en una frase. La leen los buscadores y los lectores de pantalla. Ej.: "Mesa de noche en nogal junto a una cama". Si la dejas vacía, se usa el nombre del archivo.
    */
   alt?: string | null;
+  /**
+   * Ej.: «Foto: Ana Pérez» o «Banco de imágenes X, licencia comercial». Aparece en la página de créditos. Escríbelo siempre que la foto no sea del grupo.
+   */
+  credit?: string | null;
   /**
    * Se detecta al subir la foto. Los recortes se muestran enteros sobre fondo claro.
    */
@@ -617,6 +623,15 @@ export interface Suscriptore {
    * Por confirmar: todavía no pulsó el botón del correo de confirmación.
    */
   status: 'pendiente' | 'activo' | 'baja';
+  /**
+   * Cuándo marcó la casilla del formulario. Vacío en quienes se suscribieron antes de que existiera.
+   */
+  acceptedAt?: string | null;
+  /**
+   * Fecha del texto publicado ese día.
+   */
+  acceptedVersion?: string | null;
+  acceptedPromoTerms?: boolean | null;
   unsubscribedAt?: string | null;
   /**
    * Número del cupón de la promoción de lanzamiento (1 = el primero en confirmar). Vacío: no tiene cupón.
@@ -1595,6 +1610,9 @@ export interface SuscriptoresSelect<T extends boolean = true> {
   email?: T;
   brand?: T;
   status?: T;
+  acceptedAt?: T;
+  acceptedVersion?: T;
+  acceptedPromoTerms?: T;
   unsubscribedAt?: T;
   couponNumber?: T;
   couponCode?: T;
@@ -1610,6 +1628,7 @@ export interface SuscriptoresSelect<T extends boolean = true> {
  */
 export interface FotosSelect<T extends boolean = true> {
   alt?: T;
+  credit?: T;
   cutout?: T;
   blurDataURL?: T;
   prefix?: T;
@@ -2314,6 +2333,33 @@ export interface Promocion {
   createdAt?: string | null;
 }
 /**
+ * Quién responde por los datos personales (aparece en las páginas legales y al pie de los correos) y la medición de visitas.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal".
+ */
+export interface Legal {
+  id: number;
+  /**
+   * Nombre legal de la empresa o persona que responde por el sitio. Vacío, aparece «Grupo Arpad».
+   */
+  responsible?: string | null;
+  /**
+   * La ley pide que los correos con novedades lleven la dirección de quien los envía.
+   */
+  address?: string | null;
+  /**
+   * Donde alguien puede pedir ver, corregir o borrar sus datos. Vacío, se ofrece el WhatsApp.
+   */
+  email?: string | null;
+  /**
+   * En Google Analytics: Administrar → Flujos de datos → tu sitio → «ID de medición». Al guardarlo aparece el aviso de cookies y se mide solo a quien lo acepte. Vacío, no se mide nada.
+   */
+  analyticsId?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "precios-aracena_select".
  */
@@ -2417,6 +2463,19 @@ export interface PromocionSelect<T extends boolean = true> {
   percent?: T;
   slots?: T;
   terms?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal_select".
+ */
+export interface LegalSelect<T extends boolean = true> {
+  responsible?: T;
+  address?: T;
+  email?: T;
+  analyticsId?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

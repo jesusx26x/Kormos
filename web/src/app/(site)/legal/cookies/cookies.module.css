@@ -1,0 +1,7 @@
+.settings {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  font-size: 0.9375rem;
+}
