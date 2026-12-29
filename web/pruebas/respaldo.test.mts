@@ -34,7 +34,7 @@ const empty = async (label: string) => {
 };
 const run = (script: string, args: string[], env: Record<string, string> = {}) => {
   const result = spawnSync(process.execPath, ["--import", "tsx/esm", `scripts/${script}.mts`, ...args], {
-    env: { PATH: process.env.PATH, RESPALDO_CARPETA: folder, RESPALDO_CLAVE: KEY, RESPALDO_BASE_URL: app.url, ...env } as unknown as NodeJS.ProcessEnv,
+    env: { PATH: process.env.PATH, PG_BIN: process.env.PG_BIN ?? "", RESPALDO_CARPETA: folder, RESPALDO_CLAVE: KEY, RESPALDO_BASE_URL: app.url, ...env } as unknown as NodeJS.ProcessEnv,
     encoding: "utf8",
   });
   return { ok: result.status === 0, text: result.stdout + result.stderr };

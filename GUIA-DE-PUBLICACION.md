@@ -319,7 +319,7 @@ GitHub copia cada madrugada (4:17 a. m.) la base de datos y los archivos a una c
 
 Se guardan las copias de los últimos 35 días y la primera de cada mes. Lo que se borre del sitio se queda en la copia.
 
-**Recuperar una copia:** cree una base **vacía** en Neon y un archivo `web/.env.respaldo` con las variables `RESPALDO_…` de la tabla y `RECUPERAR_EN_URL` con la dirección de la base nueva. Hacen falta las herramientas de PostgreSQL 18 en la computadora.
+**Recuperar una copia:** cree una base **vacía** en Neon, con PostgreSQL 17 o más nuevo (sobre versiones anteriores el comando falla), y un archivo `web/.env.respaldo` con las variables `RESPALDO_…` de la tabla y `RECUPERAR_EN_URL` con la dirección de la base nueva. Hacen falta las herramientas de PostgreSQL 18 en la computadora.
 
 ```
 npm run respaldo:recuperar -- lista
