@@ -49,6 +49,17 @@ export function Icon() {
   );
 }
 
+/** El mismo ícono, del color del texto que lo acompaña. */
+export function GroupMark() {
+  return (
+    <span className={styles.navIcon} aria-hidden="true">
+      {(["aracena", "arpad", "kormos"] as const).map((b) => (
+        <span key={b} style={{ backgroundColor: "currentColor", filter: "none" }} />
+      ))}
+    </span>
+  );
+}
+
 /** Franja del entorno de pruebas: evita cargar ahí datos de verdad, o creer que un cambio de prueba es real. */
 export function TestBanner() {
   if (!isTestEnvironment()) return null;

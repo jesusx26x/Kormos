@@ -77,6 +77,40 @@
   font-weight: 500;
 }
 
+/* ---------------------------------------------------------------- menú de la izquierda */
+
+/* Payload lo esconde tras un botón en cualquier pantalla de hasta 1440 px, que son casi
+   todas las portátiles. Aquí queda fijo desde 1200 px (admin/nav/nav.module.css); por
+   debajo se abre encima, y el contenido ocupa siempre todo el ancho. */
+.template-default,
+.template-default--nav-hydrated,
+.template-default--nav-hydrated.template-default--nav-open {
+  --nav-width: 288px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1200px) {
+  .template-default,
+  .template-default--nav-hydrated,
+  .template-default--nav-hydrated.template-default--nav-open {
+    grid-template-columns: var(--nav-width) minmax(0, 1fr);
+  }
+
+  .template-default__nav-toggler-wrapper {
+    display: none;
+  }
+}
+
+/* Con el menú abierto por encima, el botón que lo abre quedaba sobre «Inicio» */
+.template-default__nav-toggler-wrapper:has(.nav-toggler--is-open) {
+  visibility: hidden;
+}
+
+/* En el inicio la cabecera oscura llega hasta arriba, por debajo de la barra de Payload */
+.template-default__wrap:has(.panel-inicio) .app-header :is(.app-header__bg, .app-header__step-nav-wrapper) {
+  visibility: hidden;
+}
+
 /* ---------------------------------------------------------------- entrada */
 .template-minimal.login {
   background:
@@ -96,6 +130,23 @@
 .field-description-role {
   margin-bottom: 24px;
   white-space: pre-line;
+}
+
+/* El ícono del grupo mide más que el hueco que le deja Payload: salía cortado */
+.step-nav__home {
+  width: auto;
+}
+
+/* Textos de apoyo con contraste suficiente (Payload los pone en gris claro) */
+.field-description,
+.table th,
+.table thead .sort-column__label,
+.tabs-field__tab-button:not(.tabs-field__tab-button--active) {
+  color: var(--theme-elevation-650);
+}
+
+.search-filter__input::placeholder {
+  color: var(--theme-elevation-600);
 }
 
 /* ---------------------------------------------------------------- listas */
@@ -127,6 +178,7 @@
 }
 
 .list-header__title-actions {
+  margin-inline-start: auto;
   align-self: center;
   margin-bottom: 0;
 }

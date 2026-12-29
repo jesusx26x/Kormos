@@ -4,6 +4,7 @@ import type { Cotizacione, Factura } from "@/payload-types";
 import { addWorkdays, dbToDay, today } from "../../finance/days";
 import { formatMoney } from "../../finance/money";
 import shared from "../admin.module.css";
+import { companyInUse } from "../nav/menu";
 import { BillForm, type BillInitial, type BillKind } from "./BillForm";
 import { Screen } from "./Screen";
 import styles from "./finance.module.css";
@@ -115,6 +116,7 @@ function Bill({ props, kind }: { props: AdminViewServerProps; kind: BillKind }) 
                 mode={mode}
                 initial={initial}
                 today={today()}
+                company={companyInUse(companies as { id: number; brand?: string }[], props.initPageResult.req.headers)}
                 companies={companies.map((c) => ({ id: c.id, name: c.name, depositPercent: "depositPercent" in c ? (c.depositPercent ?? null) : null }))}
                 validUntil={addWorkdays(today(), 7)}
                 clients={clients.map((c) => ({ id: c.id, name: c.name, phone: ("phone" in c && c.phone) || "", address: ("address" in c && c.address) || "" }))}

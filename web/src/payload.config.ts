@@ -73,10 +73,11 @@ export default buildConfig({
     components: {
       graphics: { Logo: "/payload/admin/Brand#Logo", Icon: "/payload/admin/Brand#Icon" },
       header: ["/payload/admin/Brand#TestBanner"],
-      beforeNavLinks: ["/payload/admin/finance/NavLinks#NavLinks"],
+      Nav: "/payload/admin/nav/Nav#Nav",
       views: {
         dashboard: { Component: "/payload/admin/Dashboard#Dashboard" },
         login: { Component: "/payload/admin/Login#Login", path: "/login", exact: true },
+        brand: { Component: "/payload/admin/BrandHome#BrandHome", path: "/empresa", exact: true },
         // Sin plantilla ni permiso por defecto: cada una comprueba quién entra (finance/Screen.tsx)
         finance: { Component: "/payload/admin/finance/FinanceHome#FinanceHome", path: "/finanzas", exact: true },
         financeRegister: { Component: "/payload/admin/finance/RegisterView#RegisterView", path: "/finanzas/registrar", exact: true },
@@ -120,7 +121,11 @@ export default buildConfig({
           updatedSuccessfully: "Guardado. Si es del sitio, el cambio ya se ve.",
           successfullyDeleted: "Se borró «{{label}}». Ya no aparece en el sitio.",
           // Payload lo muestra entre corchetes en fichas nuevas y en las que no tienen nombre
-          untitled: "Sin nombre",
+          untitled: "Ficha nueva",
+          creatingNewLabel: "{{label}} sin guardar",
+          // Venían como «Buscar por Nombre O Código» y «<Sin Categoría>»
+          or: "o",
+          noLabel: "Sin {{label}}",
           // Un solo verbo para añadir en todo el panel; la lista le pone un "+" (custom.css)
           createNew: "Agregar",
         },

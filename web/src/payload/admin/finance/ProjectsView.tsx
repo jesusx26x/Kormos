@@ -3,6 +3,7 @@ import type { AdminViewServerProps } from "payload";
 import { formatAmount, formatMoney } from "../../finance/money";
 import { projectFinances } from "../../finance/projects";
 import shared from "../admin.module.css";
+import { CompanyTabs, financeEyebrow } from "./CompanyTabs";
 import { Screen } from "./Screen";
 import styles from "./finance.module.css";
 
@@ -38,7 +39,7 @@ async function Projects({ initPageResult, searchParams }: AdminViewServerProps) 
     <>
       <header className={shared.dashHead}>
         <div>
-          <p className={shared.eyebrow}>Finanzas</p>
+          <p className={shared.eyebrow}>{financeEyebrow(company)}</p>
           <h1 className={shared.dashTitle}>Proyectos</h1>
         </div>
         <nav className={styles.register} aria-label="Proyectos">
@@ -47,13 +48,7 @@ async function Projects({ initPageResult, searchParams }: AdminViewServerProps) 
           </Link>
         </nav>
       </header>
-      <nav className={styles.tabs} aria-label="Empresa">
-        {[{ id: null, name: "Todas" }, ...companies.filter((c) => c.active || c.id === company?.id)].map((c) => (
-          <Link key={c.id ?? "todas"} href={link(c.id)} aria-current={(company?.id ?? null) === c.id ? "true" : undefined}>
-            {c.name}
-          </Link>
-        ))}
-      </nav>
+      <CompanyTabs companies={companies} current={company?.id ?? null} href={link} />
       <section className={styles.month} aria-label="Proyectos">
         <nav className={styles.monthNav} aria-label="Ver">
           {Object.entries(VIEWS).map(([v, label]) => (

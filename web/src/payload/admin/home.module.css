@@ -1,0 +1,382 @@
+/* Inicio del panel: el grupo arriba, y las tres empresas como puertas de entrada.
+   La cabecera es oscura y sigue el tono del menú sin empresa: juntos enmarcan la
+   pantalla. Su luz sale de los colores de las tres marcas. */
+
+.home {
+  --ink: #26221e;
+  --cream: #fbf7f0;
+  --soft: rgb(251 247 240 / 0.74);
+  --line: rgb(251 247 240 / 0.16);
+  padding-bottom: 72px;
+}
+
+/* ==================== El grupo ==================== */
+.group {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* Sube por debajo de la barra de Payload, que aquí es transparente (custom.css) */
+  margin-top: calc(var(--app-header-height) * -1);
+  padding: calc(var(--app-header-height) + 28px) var(--gutter-h) 132px;
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.group::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40%;
+  background:
+    radial-gradient(38% 46% at 34% 62%, rgb(122 92 66 / 0.62), transparent 70%),
+    radial-gradient(34% 48% at 56% 34%, rgb(22 66 132 / 0.66), transparent 70%),
+    radial-gradient(34% 46% at 74% 66%, rgb(74 108 84 / 0.6), transparent 70%);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+
+.head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px 40px;
+}
+
+.head h1 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-display-admin);
+  font-size: clamp(2.7rem, 3.4vw + 1.2rem, 4.4rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.head p {
+  margin: 14px 0 0;
+  color: var(--soft);
+  font-size: 1.05rem;
+}
+
+.balance {
+  flex: none;
+  color: inherit;
+  text-align: end;
+  text-decoration: none;
+}
+
+.balance span {
+  color: var(--soft);
+}
+
+.balance strong {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(2.1rem, 2.4vw + 1.1rem, 3.3rem);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 38px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.figures a {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  height: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgb(251 247 240 / 0.07);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.figures a:hover {
+  border-color: rgb(251 247 240 / 0.5);
+  background: rgb(251 247 240 / 0.13);
+}
+
+.figures span,
+.figures small {
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.figures small {
+  font-size: 0.875rem;
+}
+
+.figures small[data-tone="out"] {
+  color: #ffc4b0;
+}
+
+.figures strong {
+  font-size: 1.35rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.group a:focus-visible,
+.door a:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 3px;
+}
+
+/* ==================== Las tres empresas ==================== */
+.doors {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: -92px;
+  padding: 0 var(--gutter-h);
+}
+
+.door {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 22px;
+  min-height: 430px;
+  padding: 24px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--brand-color);
+  color: var(--cream);
+  box-shadow: 0 34px 60px -38px rgb(20 17 14 / 0.75);
+}
+
+.photo {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 262px;
+}
+
+.photo img {
+  object-fit: cover;
+  object-position: 50% 78%;
+  transition: transform 900ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.door:hover .photo img {
+  transform: scale(1.045);
+}
+
+/* La foto se funde con el color de la marca: el nombre se lee sobre cualquiera */
+.photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--brand-color) 4%, color-mix(in srgb, var(--brand-color) 88%, transparent) 26%, color-mix(in srgb, var(--brand-color) 8%, transparent) 62%);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.name h2 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-display-admin);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.name p {
+  margin: 4px 0 0;
+  color: rgb(251 247 240 / 0.84);
+}
+
+.door nav {
+  display: grid;
+  gap: 10px;
+}
+
+.door nav a {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 18px;
+  border: 1px solid rgb(251 247 240 / 0.4);
+  border-radius: 12px;
+  color: inherit;
+  font-size: 1.05rem;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.door nav small {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0.84;
+}
+
+.door nav a::after {
+  content: "→";
+  transition: transform 160ms ease;
+}
+
+.door nav a:hover {
+  background: var(--cream);
+  color: var(--brand-color);
+}
+
+.door nav a:hover::after {
+  transform: translateX(4px);
+}
+
+.below {
+  display: grid;
+  gap: 32px;
+  padding: 44px var(--gutter-h) 0;
+}
+
+/* ==================== Entrada ==================== */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes unveil {
+  from {
+    clip-path: inset(100% 0 0 0 round 18px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 18px);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translate3d(5%, -4%, 0) scale(1.08);
+  }
+}
+
+.head > *,
+.figures li {
+  animation: rise 620ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+.door {
+  animation: unveil 820ms cubic-bezier(0.65, 0, 0.1, 1) backwards;
+  animation-delay: calc(160ms + var(--i) * 110ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group::before,
+  .head > *,
+  .figures li,
+  .door {
+    animation: none;
+  }
+  .photo img,
+  .door:hover .photo img {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Sin sitio para todas en una fila: tres y dos, o dos y dos, sin dejar huecos */
+@media (min-width: 769px) and (max-width: 1279px) {
+  .figures {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .figures li {
+    grid-column: span 2;
+  }
+  .figures li:nth-child(n + 4),
+  .figures li:first-child:nth-last-child(4),
+  .figures li:first-child:nth-last-child(4) ~ li {
+    grid-column: span 3;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 960px) {
+  .door nav a {
+    grid-template-columns: 1fr auto;
+    gap: 0 12px;
+  }
+  .door nav small {
+    grid-row: 2;
+  }
+  .door nav a::after {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 1024px) {
+  .door {
+    min-height: 420px;
+    padding: 18px;
+  }
+  .name {
+    display: grid;
+    gap: 10px;
+  }
+  .name h2 {
+    font-size: 1.7rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .group {
+    padding-bottom: 112px;
+  }
+  .head {
+    display: grid;
+  }
+  .balance {
+    text-align: start;
+  }
+  .figures {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 28px;
+  }
+  .figures a {
+    padding: 14px;
+  }
+  .figures strong {
+    font-size: 1.1rem;
+  }
+  /* Con un número impar, el primero ocupa toda la fila */
+  .figures li:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .doors {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: -84px;
+  }
+  .door {
+    min-height: 340px;
+  }
+  .photo {
+    height: 190px;
+  }
+  .name {
+    display: flex;
+  }
+}

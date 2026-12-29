@@ -14,12 +14,17 @@ export function QuickFilters({ filters = [], hint }: { filters?: QuickFilter[]; 
   const pathname = usePathname();
   const params = useSearchParams();
 
-  // Solo cuenta el filtro simple "where[campo][equals]=valor" que crean estos botones
+  // La empresa escogida en el menú se conserva al cambiar de filtro: llega como marca,
+  // o como «la empresa está en alguno de estos campos» en las listas de finanzas
+  const byBrand = !filters.some((f) => f.where?.brand);
+  const scope: string[] = [];
+  // Aparte de eso, solo cuenta el filtro simple "where[campo][equals]=valor" que crean estos botones
   const current: Record<string, string> = {};
   let otherFilter = false;
   params.forEach((value, key) => {
     const m = /^where\[([^\]]+)\]\[equals\]$/.exec(key);
-    if (m) current[m[1]] = value;
+    if ((byBrand && m?.[1] === "brand") || /^where\[or\]\[\d\]\[(company|toCompany|splits\.company)\]\[equals\]$/.test(key)) scope.push(`${key}=${encodeURIComponent(value)}`);
+    else if (m) current[m[1]] = value;
     else if (key.startsWith("where")) otherFilter = true;
   });
   const sameAs = (where: Record<string, string> = {}) =>
@@ -36,9 +41,7 @@ export function QuickFilters({ filters = [], hint }: { filters?: QuickFilter[]; 
       {filters.length ? (
         <nav className={styles.filters} aria-label="Filtros rápidos">
           {filters.map((f) => {
-            const query = Object.entries(f.where ?? {})
-              .map(([k, v]) => `where[${k}][equals]=${encodeURIComponent(v)}`)
-              .join("&");
+            const query = [...scope, ...Object.entries(f.where ?? {}).map(([k, v]) => `where[${k}][equals]=${encodeURIComponent(v)}`)].join("&");
             const active = sameAs(f.where);
             return (
               <Link key={f.label} href={query ? `${pathname}?${query}` : pathname} className={styles.filter} aria-current={active ? "true" : undefined}>

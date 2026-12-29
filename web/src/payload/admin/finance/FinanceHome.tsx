@@ -9,11 +9,11 @@ import { accountBalances, byCategory as categoryTotals, companyDebts, payables, 
 import { notices } from "../../finance/projects";
 import { isDirection } from "../../roles";
 import shared from "../admin.module.css";
+import { scopeQuery } from "../nav/menu";
 import { ApproveButton } from "./ApproveButton";
-import { PayableList, ReceivableList } from "./ReceivablesView";
+import { CompanyTabs, financeEyebrow } from "./CompanyTabs";
 import { RegisterLinks } from "./RegisterLinks";
 import { Screen } from "./Screen";
-import { SearchForm } from "./SearchView";
 import { StatePill } from "./StatePill";
 import styles from "./finance.module.css";
 
@@ -83,6 +83,10 @@ async function Home({ initPageResult, searchParams }: AdminViewServerProps) {
     const text = query.toString();
     return `/admin/finanzas${text ? `?${text}` : ""}`;
   };
+  // Las listas y pantallas a las que se va desde aquí siguen en la misma empresa
+  const listOf = (filter?: string) => `${LIST}?${[company ? scopeQuery("movimientos", company.id) : "", filter].filter(Boolean).join("&")}`;
+  const screen = (path: string) => `/admin/finanzas/${path}${company ? `?empresa=${company.id}` : ""}`;
+  const amounts = (list: { currency: "DOP" | "USD"; left: number }[]) => (list.length === 0 ? formatMoney(0) : pendingByCurrency(list).map((x) => formatMoney(x.amount, x.currency)).join(" + "));
   const previous = shiftMonth(month, -1);
   const next = shiftMonth(month, 1);
   const top = byCategory[0]?.total ?? 0;
@@ -91,43 +95,13 @@ async function Home({ initPageResult, searchParams }: AdminViewServerProps) {
     <>
       <header className={shared.dashHead}>
         <div>
-          <p className={shared.eyebrow}>Finanzas</p>
-          <h1 className={shared.dashTitle}>{company ? company.name : "Todas las empresas"}</h1>
+          <p className={shared.eyebrow}>{financeEyebrow(company)}</p>
+          <h1 className={shared.dashTitle}>Resumen</h1>
         </div>
         <RegisterLinks />
       </header>
 
-      <nav className={styles.tabs} aria-label="Empresa">
-        {[{ id: null, name: "Todas" }, ...companies.filter((c) => c.active || c.id === company?.id)].map((c) => (
-          <Link key={c.id ?? "todas"} href={link({ empresa: c.id })} aria-current={(company?.id ?? null) === c.id ? "true" : undefined}>
-            {c.name}
-          </Link>
-        ))}
-      </nav>
-
-      <SearchForm />
-
-      {alerts.length > 0 ? (
-        <section className={shared.panel} aria-labelledby="avisos">
-          <h2 id="avisos" className={shared.panelTitle}>
-            Avisos
-          </h2>
-          <ul className={styles.movements}>
-            {alerts.map((a) => (
-              <li key={a.key}>
-                <Link href={a.href}>
-                  <span>
-                    <strong>{a.text}</strong>
-                  </span>
-                  <span className={shared.pill} data-tone={a.tone}>
-                    {a.tone === "out" ? "Atender" : "Pronto"}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <CompanyTabs companies={companies} current={company?.id ?? null} href={(id) => link({ empresa: id })} />
 
       {shown.length === 0 ? (
         <p className={styles.notice}>
@@ -195,153 +169,137 @@ async function Home({ initPageResult, searchParams }: AdminViewServerProps) {
         </p>
       </section>
 
-      <div className={shared.columns}>
-        <div className={styles.stack}>
-          <section className={shared.panel} aria-labelledby="pendientes">
-            <header className={shared.panelHead}>
-              <h2 id="pendientes" className={shared.panelTitle}>
-                Gastos por aprobar
-              </h2>
-              {pending.totalDocs > 0 ? <span className={shared.badge}>{pending.totalDocs}</span> : null}
-            </header>
-            {pending.docs.length === 0 ? (
-              <p className={shared.empty}>No hay ninguno.</p>
-            ) : (
-              <ul className={styles.movements}>
-                {pending.docs.map((m) => (
-                  <li key={m.id}>
-                    <Link href={`${LIST}/${m.id}`}>
-                      <span>
-                        <strong>{m.concept}</strong>
-                        <small>
-                          {about(m)} · {m.registeredByName}
-                        </small>
-                      </span>
-                      <span className={styles.amount}>{formatMoney(m.amount, m.currency)}</span>
-                    </Link>
-                    {isDirection(user) ? <ApproveButton id={m.id} concept={m.concept} /> : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {pending.totalDocs > pending.docs.length ? (
-              <Link className={shared.gapAll} href={`${LIST}?where[state][equals]=por-aprobar`}>
-                Ver los {pending.totalDocs} →
-              </Link>
-            ) : null}
-          </section>
-
-          <section className={shared.panel} aria-labelledby="cobrar">
-            <header className={shared.panelHead}>
-              <h2 id="cobrar" className={shared.panelTitle}>
-                Por cobrar
-              </h2>
-              {owed.length > 0 ? <strong>{pendingByCurrency(owed).map((x) => formatMoney(x.amount, x.currency)).join(" + ")}</strong> : null}
-            </header>
-            {owed.length === 0 ? <p className={shared.empty}>Nadie debe nada.</p> : <ReceivableList list={owed.slice(0, 5)} companies={company ? [] : companies} />}
-            <Link className={shared.gapAll} href={owed.length > 0 ? `/admin/finanzas/por-cobrar${company ? `?empresa=${company.id}` : ""}` : "/admin/finanzas/factura"}>
-              {owed.length > 5 ? `Ver las ${owed.length} →` : owed.length > 0 ? "Ver por cobrar →" : "Hacer una factura interna →"}
-            </Link>
-          </section>
-
-          <section className={shared.panel} aria-labelledby="pagar">
-            <header className={shared.panelHead}>
-              <h2 id="pagar" className={shared.panelTitle}>
-                Por pagar
-              </h2>
-              {owing.length > 0 ? <strong>{pendingByCurrency(owing).map((x) => formatMoney(x.amount, x.currency)).join(" + ")}</strong> : null}
-            </header>
-            {owing.length === 0 ? <p className={shared.empty}>No se debe nada.</p> : <PayableList list={owing.slice(0, 5)} companies={company ? [] : companies} />}
-            <Link className={shared.gapAll} href={owing.length > 0 ? `/admin/finanzas/por-pagar${company ? `?empresa=${company.id}` : ""}` : "/admin/finanzas/cuenta-por-pagar"}>
-              {owing.length > 5 ? `Ver las ${owing.length} →` : owing.length > 0 ? "Ver por pagar →" : "Anotar una cuenta por pagar →"}
-            </Link>
-          </section>
-
-          <section className={shared.panel} aria-labelledby="deudas">
-            <h2 id="deudas" className={shared.panelTitle}>
-              Entre empresas
-            </h2>
-            {debts.length === 0 ? (
-              <p className={shared.empty}>Ninguna le debe a otra.</p>
-            ) : (
-              <ul className={styles.debts}>
-                {debts.map((d) => (
-                  <li key={`${d.debtor}-${d.creditor}`}>
-                    <span>
-                      {companyName(d.debtor)} le debe a {companyName(d.creditor)}
-                    </span>
-                    <strong>{formatMoney(d.amount)}</strong>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {debts.length > 0 ? (
-              <Link className={shared.gapAll} href="/admin/finanzas/registrar?tipo=entre-empresas">
-                Registrar un pago entre empresas →
-              </Link>
-            ) : null}
-          </section>
-
-          <section className={shared.panel} aria-labelledby="categorias">
-            <h2 id="categorias" className={shared.panelTitle}>
-              Gastos por categoría
-            </h2>
-            {byCategory.length === 0 ? (
-              <p className={shared.empty}>Sin gastos este mes.</p>
-            ) : (
-              <ul className={styles.bars}>
-                {byCategory.map((c) => (
-                  <li key={c.category}>
-                    <span>{categories.find((x) => x.id === c.category)?.name}</span>
-                    <strong>{formatMoney(c.total)}</strong>
-                    <span className={styles.bar} aria-hidden="true">
-                      <span style={{ width: `${Math.max(1, (c.total / top) * 100)}%` }} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <section className={shared.panel} aria-labelledby="ultimos">
-          <h2 id="ultimos" className={shared.panelTitle}>
-            Movimientos del mes
+      {alerts.length + pending.totalDocs + withoutReceipt.totalDocs > 0 ? (
+        <section aria-labelledby="atender">
+          <h2 id="atender" className={shared.panelTitle}>
+            Por atender
           </h2>
-          {recent.docs.length === 0 ? (
-            <p className={shared.empty}>Todavía no hay ninguno.</p>
-          ) : (
-            <ul className={styles.movements}>
-              {recent.docs.map((m) => (
-                <li key={m.id}>
-                  <Link href={`${LIST}/${m.id}`}>
-                    <span>
-                      <strong>{m.concept}</strong>
-                      <small>
-                        {KINDS[m.kind].label} · {about(m)}
-                      </small>
-                    </span>
-                    <span className={styles.amount}>
-                      {signed(m)}
-                      {m.state === "por-aprobar" ? <StatePill state={m.state} /> : null}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className={styles.movements}>
+            {alerts.map((a) => (
+              <li key={a.key}>
+                <Link href={a.href}>
+                  <span>
+                    <strong>{a.text}</strong>
+                  </span>
+                  <span className={shared.pill} data-tone={a.tone}>
+                    {a.tone === "out" ? "Atender" : "Pronto"}
+                  </span>
+                </Link>
+              </li>
+            ))}
+            {pending.docs.map((m) => (
+              <li key={m.id}>
+                <Link href={`${LIST}/${m.id}`}>
+                  <span>
+                    <strong>{m.concept}</strong>
+                    <small>
+                      Gasto por aprobar · {about(m)} · {m.registeredByName}
+                    </small>
+                  </span>
+                  <span className={styles.amount}>{formatMoney(m.amount, m.currency)}</span>
+                </Link>
+                {isDirection(user) ? <ApproveButton id={m.id} concept={m.concept} /> : null}
+              </li>
+            ))}
+          </ul>
           <p className={styles.links}>
-            <Link className={shared.gapAll} href={LIST}>
-              Ver todos los movimientos →
-            </Link>
+            {pending.totalDocs > pending.docs.length ? (
+              <Link className={shared.gapAll} href={listOf("where[state][equals]=por-aprobar")}>
+                Ver los {pending.totalDocs} por aprobar →
+              </Link>
+            ) : null}
             {withoutReceipt.totalDocs > 0 ? (
-              <Link className={shared.gapAll} href={`${LIST}?where[kind][equals]=gasto&where[hasDocument][equals]=false`}>
+              <Link className={shared.gapAll} href={listOf("where[kind][equals]=gasto&where[hasDocument][equals]=false")}>
                 {withoutReceipt.totalDocs === 1 ? "1 gasto sin recibo →" : `${withoutReceipt.totalDocs} gastos sin recibo →`}
               </Link>
             ) : null}
           </p>
         </section>
-      </div>
+      ) : null}
+
+      <nav className={styles.duo} aria-label="Pendiente">
+        <Link href={screen("por-cobrar")}>
+          <span>Por cobrar</span>
+          <strong>{amounts(owed)}</strong>
+          <small>{owed.length === 0 ? "Nadie debe nada" : owed.length === 1 ? "1 factura" : `${owed.length} facturas`}</small>
+        </Link>
+        <Link href={screen("por-pagar")}>
+          <span>Por pagar</span>
+          <strong>{amounts(owing)}</strong>
+          <small>{owing.length === 0 ? "No se debe nada" : owing.length === 1 ? "1 cuenta" : `${owing.length} cuentas`}</small>
+        </Link>
+      </nav>
+
+      <section aria-labelledby="ultimos">
+        <h2 id="ultimos" className={shared.panelTitle}>
+          Movimientos del mes
+        </h2>
+        {recent.docs.length === 0 ? (
+          <p className={shared.empty}>Todavía no hay ninguno.</p>
+        ) : (
+          <ul className={styles.movements}>
+            {recent.docs.map((m) => (
+              <li key={m.id}>
+                <Link href={`${LIST}/${m.id}`}>
+                  <span>
+                    <strong>{m.concept}</strong>
+                    <small>
+                      {KINDS[m.kind].label} · {about(m)}
+                    </small>
+                  </span>
+                  <span className={styles.amount}>
+                    {signed(m)}
+                    {m.state === "por-aprobar" ? <StatePill state={m.state} /> : null}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className={styles.links}>
+          <Link className={shared.gapAll} href={listOf()}>
+            Ver todos los movimientos →
+          </Link>
+          <Link className={shared.gapAll} href="/admin/finanzas/buscar">
+            Buscar →
+          </Link>
+        </p>
+      </section>
+
+      {byCategory.length > 0 ? (
+        <details className={shared.fold}>
+          <summary>En qué se gastó este mes</summary>
+          <ul className={styles.bars}>
+            {byCategory.map((c) => (
+              <li key={c.category}>
+                <span>{categories.find((x) => x.id === c.category)?.name}</span>
+                <strong>{formatMoney(c.total)}</strong>
+                <span className={styles.bar} aria-hidden="true">
+                  <span style={{ width: `${Math.max(1, (c.total / top) * 100)}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      {debts.length > 0 ? (
+        <details className={shared.fold}>
+          <summary>Lo que una empresa le debe a otra</summary>
+          <ul className={styles.debts}>
+            {debts.map((d) => (
+              <li key={`${d.debtor}-${d.creditor}`}>
+                <span>
+                  {companyName(d.debtor)} le debe a {companyName(d.creditor)}
+                </span>
+                <strong>{formatMoney(d.amount)}</strong>
+              </li>
+            ))}
+          </ul>
+          <Link className={shared.gapAll} href="/admin/finanzas/registrar?tipo=entre-empresas">
+            Registrar un pago entre empresas →
+          </Link>
+        </details>
+      ) : null}
     </>
   );
 }

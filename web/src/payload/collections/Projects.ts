@@ -1,4 +1,5 @@
-import type { CollectionConfig } from "payload";
+import type { CollectionConfig, PayloadRequest } from "payload";
+import { rememberedBrand } from "../admin/nav/menu";
 import { hiddenFromNonEditors, publishedOrSiteEditor, siteEditor } from "../access";
 import { DRAG_HINT, paragraphsField, previewField, publishedField, quickFilters, readyField, slugField } from "../fields";
 import { revalidateCollection } from "../hooks";
@@ -24,10 +25,7 @@ export const Projects: CollectionConfig = {
     description: "Portafolio de Arpad Studio y Aracena Studio.",
     hideAPIURL: true,
     components: {
-      beforeListTable: quickFilters([
-        { label: "Arpad Studio", where: { brand: "arpad" } },
-        { label: "Aracena Studio", where: { brand: "aracena" } },
-      ], DRAG_HINT),
+      beforeListTable: quickFilters([], DRAG_HINT),
     },
     preview: (doc) => (doc?.slug && doc?.brand ? `${SITE}/${doc.brand}/proyectos/${doc.slug}` : null),
   },
@@ -49,6 +47,11 @@ export const Projects: CollectionConfig = {
                   label: "Marca",
                   type: "select",
                   required: true,
+                  // La marca en la que se estaba trabajando
+                  defaultValue: ({ req }: { req?: PayloadRequest }) => {
+                    const brand = req?.headers ? rememberedBrand(req.headers) : null;
+                    return brand === "kormos" ? null : brand;
+                  },
                   options: [
                     { label: "Arpad Studio", value: "arpad" },
                     { label: "Aracena Studio", value: "aracena" },

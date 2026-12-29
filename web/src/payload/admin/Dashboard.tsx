@@ -1,110 +1,231 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { AdminViewServerProps, Payload, Where } from "payload";
 import type { ReactNode } from "react";
-import type { Foto, Producto } from "@/payload-types";
-import { BRAND_COLORS, BRAND_NAMES, Monogram, type AdminBrand } from "./Brand";
-import { formatDay } from "../finance/days";
+import { BRAND_COLORS, BRAND_NAMES, Monogram } from "./Brand";
+import { dayToDb, financeStart, formatDay, formatMonth, shiftMonth, today } from "../finance/days";
 import { formatMoney } from "../finance/money";
+import { monthDays } from "../finance/period";
+import { notices } from "../finance/projects";
+import { accountBalances, payables, pendingByCurrency, receivables, totals } from "../finance/queries";
 import { canEditSite, canManageFinance, canRecordExpenses, isDirection, needsTwoStep } from "../roles";
 import { getStorageUsage } from "../storage";
 import { formatDateTime } from "./dates";
 import { StatePill } from "./finance/StatePill";
+import { BRANDS, RECORD_EXPENSE, TAGLINES, webHome } from "./nav/menu";
 import { StorageMeter } from "./StorageMeter";
-import { thumb } from "./thumb";
-import styles from "./admin.module.css";
+import shared from "./admin.module.css";
+import styles from "./home.module.css";
 
-const ADMIN = "/admin/collections";
-
-/** Enlace a una lista ya filtrada (mismo formato de consulta que usa el panel). */
-function listUrl(collection: string, where?: Record<string, string>) {
-  if (!where) return `${ADMIN}/${collection}`;
-  const params = Object.entries(where).map(([k, v]) => `where[${k}][equals]=${encodeURIComponent(v)}`);
-  return `${ADMIN}/${collection}?${params.join("&")}`;
-}
-
-type Stat = { label: string; value: number; href: string; tone?: "warn" };
-type Gap = { label: string; pieces: { id: number; name: string }[] };
-type Recent = { key: string; title: string; kind: string; href: string; image: string | null; updatedAt: string };
-
-const firstPhoto = (images: unknown): string | null => {
-  const first = Array.isArray(images) ? images[0] : images;
-  return first && typeof first === "object" && typeof (first as Foto).url === "string" ? (first as Foto).url! : null;
-};
-
-/** Lo que le puede faltar a una pieza para estar completa en el sitio. */
-const GAPS: { label: string; missing: (p: Producto) => boolean }[] = [
-  { label: "Medidas", missing: (p) => p.height == null && p.width == null && p.depth == null },
-  { label: "Descripción", missing: (p) => !p.description?.trim() },
-  { label: "Materiales", missing: (p) => !p.materials?.length },
-  { label: "Precio (marcado para mostrarse, sin cifra)", missing: (p) => Boolean(p.showPrice) && p.priceAmount == null },
-  { label: "Archivos de descarga", missing: (p) => !p.fileSkp && !p.fileDwg && !p.filePdf },
-];
-const SHOWN_NAMES = 3;
-
-/** Lista de piezas con esos ids: un filtro que el panel entiende sin campos especiales. */
-const piecesUrl = (ids: number[]) => `${ADMIN}/productos?${ids.map((id, i) => `where[id][in][${i}]=${id}`).join("&")}`;
-
-const pieces = (n: number) => (n === 1 ? "1 pieza" : `${n} piezas`);
+type User = AdminViewServerProps["initPageResult"]["req"]["user"];
 
 /** Solo el nombre de pila: "Hola, María", no "Hola, María Fernández Pérez" */
 const firstName = (user: unknown) =>
   (user && typeof user === "object" && "name" in user && typeof user.name === "string" && user.name.trim().split(/\s+/)[0]) || "";
-
-/** Inicio del panel. Cada rol ve lo suyo: quien no edita el sitio no recibe ni sus cifras. */
-export async function Dashboard(props: AdminViewServerProps) {
-  const { payload, user } = props.initPageResult.req;
-  const notices = <Notices payload={payload} user={user} />;
-  return canEditSite(user) ? <SiteDashboard {...props} notices={notices} /> : <TeamDashboard payload={payload} user={user} notices={notices} />;
+const dominicanHour = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Santo_Domingo", hour: "2-digit", hourCycle: "h23" });
+/** "Buenas tardes, María", según la hora de República Dominicana. */
+function greeting(user: unknown) {
+  const hour = Number(dominicanHour.format(new Date()));
+  const hello = hour < 5 || hour >= 19 ? "Buenas noches" : hour < 12 ? "Buenos días" : "Buenas tardes";
+  return firstName(user) ? `${hello}, ${firstName(user)}` : hello;
 }
 
-/** Administración y personal autorizado: registrar, y lo que cada persona registró. */
-async function TeamDashboard({ payload, user, notices }: { payload: Payload; user: AdminViewServerProps["initPageResult"]["req"]["user"]; notices: ReactNode }) {
-  const name = firstName(user);
-  const records = canRecordExpenses(user);
-  const mine =
-    records && user
-      ? (await payload.find({ collection: "movimientos", where: { registeredBy: { equals: user.id } }, sort: "-createdAt", limit: 10, depth: 0, overrideAccess: true })).docs
-      : [];
+/** Inicio del panel. Cada rol ve lo suyo: quien solo registra gastos no tiene empresas que escoger. */
+export async function Dashboard(props: AdminViewServerProps) {
+  const { payload, user } = props.initPageResult.req;
+  return canEditSite(user) || canManageFinance(user) ? <Home payload={payload} user={user} /> : <TeamDashboard payload={payload} user={user} />;
+}
+
+/** Una foto propia de cada marca, de las que ya están en el sitio. */
+const PHOTOS = { kormos: "/media/kormos/kormos-interior-butacas.jpg", arpad: "/media/arpad/arpad-villa-2.jpg", aracena: "/media/aracena/aracena-terraza-mar.jpg" } as const;
+type Figure = { label: string; value: string; note?: string; late?: boolean; href: string };
+
+/** El grupo completo arriba, las tres empresas como puertas de entrada y, debajo, solo lo que pide atención. */
+async function Home({ payload, user }: { payload: Payload; user: User }) {
+  const site = canEditSite(user);
+  const finance = canManageFinance(user);
+  const [group, web, attention, storage] = await Promise.all([finance ? groupFinances(payload) : null, site ? webFigures(payload) : null, pendingItems(payload, user), site ? getStorageUsage(payload) : null]);
+  // Quien no maneja las finanzas recibe el resumen de las páginas web
+  const figures = group?.figures ?? web?.figures ?? [];
+  const day = formatDay(dayToDb(today()));
   return (
-    <div className={styles.dashboard}>
-      <header className={styles.dashHead}>
-        <div>
-          <p className={styles.eyebrow}>Finanzas</p>
-          <h1 className={styles.dashTitle}>{name ? `Hola, ${name}` : "Hola"}</h1>
-          <p className={styles.dashLead}>{records ? "Registra cada gasto con la foto de su recibo." : "Activa la verificación en dos pasos para ver las finanzas."}</p>
-        </div>
-        <div className={styles.headLinks}>
-          {canManageFinance(user) ? (
-            <Link className={styles.siteLink} href="/admin/finanzas">
-              Ver la caja
+    <div className={`${styles.home} panel-inicio`}>
+      <section className={styles.group} aria-label="Resumen de las tres empresas">
+        <header className={styles.head}>
+          <div>
+            <h1>{greeting(user)}</h1>
+            <p>Kormós, Arpad y Aracena en un solo lugar · {day}</p>
+          </div>
+          {group ? (
+            <Link className={styles.balance} href="/admin/finanzas" style={{ ["--i" as string]: 1 }}>
+              <span>Balance de las tres empresas</span>
+              <strong>{formatMoney(group.balance)}</strong>
             </Link>
           ) : null}
-          <Link className={styles.siteLink} href="/admin/account">
-            Tu cuenta
-          </Link>
+        </header>
+        <ul className={styles.figures}>
+          {figures.map((f, i) => (
+            <li key={f.label} style={{ ["--i" as string]: i + 2 }}>
+              <Link href={f.href}>
+                <span>{f.label}</span>
+                <strong>{f.value}</strong>
+                {f.note ? <small data-tone={f.late ? "out" : undefined}>{f.note}</small> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={styles.doors} aria-label="Empresas">
+        {BRANDS.map((brand, i) => {
+          const company = group?.companies.get(brand);
+          return (
+            <article key={brand} className={styles.door} style={{ ["--brand-color" as string]: BRAND_COLORS[brand], ["--i" as string]: i }}>
+              <div className={styles.photo}>
+                <Image src={PHOTOS[brand]} alt="" fill sizes="(max-width: 768px) 100vw, 33vw" loading="eager" />
+              </div>
+              <div className={styles.name}>
+                <Monogram brand={brand} size={48} color="currentColor" />
+                <div>
+                  <h2>{BRAND_NAMES[brand]}</h2>
+                  <p>{TAGLINES[brand]}</p>
+                </div>
+              </div>
+              <nav aria-label={BRAND_NAMES[brand]}>
+                {web ? (
+                  <Link href={webHome(brand)}>
+                    Página web <small>{web.published[brand]}</small>
+                  </Link>
+                ) : null}
+                {finance || needsTwoStep(user) ? (
+                  <Link href={`/admin/finanzas${company ? `?empresa=${company.id}` : ""}`}>
+                    Finanzas {company ? <small>{formatMoney(company.balance)}</small> : null}
+                  </Link>
+                ) : null}
+              </nav>
+            </article>
+          );
+        })}
+      </section>
+
+      <div className={styles.below}>
+        <Attention items={attention} />
+        {storage && storage.level !== "ok" ? <StorageMeter usage={{ ...storage, level: storage.level }} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function Attention({ items }: { items: Pending[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section className={shared.attention} aria-labelledby="atencion">
+      <h2 id="atencion" className={shared.panelTitle}>
+        Necesita tu atención
+      </h2>
+      <ul>
+        {items.map((i) => (
+          <li key={i.key} data-tone={i.tone}>
+            {i.href ? <Link href={i.href}>{i.text}</Link> : <span>{i.text}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Las tres empresas sumadas, y el balance de cada una para su puerta. */
+async function groupFinances(payload: Payload) {
+  const month = today().slice(0, 7) < financeStart().slice(0, 7) ? financeStart().slice(0, 7) : today().slice(0, 7);
+  const before = shiftMonth(month, -1);
+  const [companies, balances, now, last, owed, owing] = await Promise.all([
+    payload.find({ collection: "empresas", where: { active: { equals: true } }, pagination: false, depth: 0, overrideAccess: true }).then(({ docs }) => Promise.all(docs.map(async (c) => ({ id: c.id, brand: c.brand, balance: sum(await accountBalances(payload, c.id)) })))),
+    accountBalances(payload),
+    totals(payload, monthDays(month)),
+    before >= financeStart().slice(0, 7) ? totals(payload, monthDays(before)) : null,
+    receivables(payload).then((list) => list.filter((r) => r.left > 0)),
+    payables(payload).then((list) => list.filter((p) => p.left > 0)),
+  ]);
+  const report = `/admin/finanzas/reportes?ver=mes&fecha=${month}-01`;
+  const name = (m: string) => formatMonth(m).split(" ")[0];
+  const compared = (value: number | undefined) => (value === undefined ? `En ${name(month)}` : `En ${name(before)}: ${formatMoney(value).replace(" ", "\u00a0")}`);
+  const pending = (list: { currency: "DOP" | "USD"; left: number; status: string }[], none: string, one: string, many: string) => {
+    const late = list.filter((x) => x.status === "vencida").length;
+    return {
+      value: list.length === 0 ? formatMoney(0) : pendingByCurrency(list).map((x) => formatMoney(x.amount, x.currency)).join(" + "),
+      note: list.length === 0 ? none : late > 0 ? `${plural(late, "vencida", "vencidas")} de ${list.length}` : plural(list.length, one, many),
+      late: late > 0,
+    };
+  };
+  const figures: Figure[] = [
+    { label: `Resultado de ${name(month)}`, value: formatMoney(now.result), note: compared(last?.result), href: report },
+    { label: "Ingresos cobrados", value: formatMoney(now.income), note: compared(last?.income), href: report },
+    { label: "Gastos", value: formatMoney(now.expense), note: compared(last?.expense), href: report },
+    { label: "Por cobrar", ...pending(owed, "Nadie debe nada", "factura", "facturas"), href: "/admin/finanzas/por-cobrar" },
+    { label: "Por pagar", ...pending(owing, "No se debe nada", "cuenta", "cuentas"), href: "/admin/finanzas/por-pagar" },
+  ];
+  return { balance: sum(balances), figures, companies: new Map(companies.map((c) => [c.brand, c])) };
+}
+const sum = (list: { base: number }[]) => list.reduce((total, b) => total + b.base, 0);
+
+/** Lo que hay publicado en las tres páginas. */
+async function webFigures(payload: Payload) {
+  const count = async (collection: "productos" | "proyectos" | "suscriptores", where: Where) => (await payload.count({ collection, where, overrideAccess: true })).totalDocs;
+  const published = { published: { equals: true } };
+  const [pieces, arpad, aracena, subscribers] = await Promise.all([
+    count("productos", published),
+    count("proyectos", { and: [published, { brand: { equals: "arpad" } }] }),
+    count("proyectos", { and: [published, { brand: { equals: "aracena" } }] }),
+    count("suscriptores", { status: { equals: "activo" } }),
+  ]);
+  const list = "/admin/collections";
+  const figures: Figure[] = [
+    { label: "Piezas de Kormós", value: String(pieces), note: "Publicadas", href: `${list}/productos?where[published][equals]=true` },
+    { label: "Proyectos de Arpad", value: String(arpad), note: "Publicados", href: `${list}/proyectos?where[brand][equals]=arpad&where[published][equals]=true` },
+    { label: "Proyectos de Aracena", value: String(aracena), note: "Publicados", href: `${list}/proyectos?where[brand][equals]=aracena&where[published][equals]=true` },
+    { label: "Suscriptores", value: String(subscribers), note: "Reciben los avisos", href: `${list}/suscriptores?where[status][equals]=activo` },
+  ];
+  return { figures, published: { kormos: plural(pieces, "pieza", "piezas"), arpad: plural(arpad, "proyecto", "proyectos"), aracena: plural(aracena, "proyecto", "proyectos") } };
+}
+
+/** Administración sin verificación y personal autorizado: registrar, y lo que cada persona registró. */
+async function TeamDashboard({ payload, user }: { payload: Payload; user: User }) {
+  const records = canRecordExpenses(user);
+  const [mine, attention] = await Promise.all([
+    records && user ? payload.find({ collection: "movimientos", where: { registeredBy: { equals: user.id } }, sort: "-createdAt", limit: 10, depth: 0, overrideAccess: true }).then((r) => r.docs) : [],
+    pendingItems(payload, user),
+  ]);
+  return (
+    <div className={shared.dashboard}>
+      <header className={shared.dashHead}>
+        <div>
+          <h1 className={shared.dashTitle}>{greeting(user)}</h1>
+          <p className={shared.dashLead}>{records ? "Registra cada gasto con la foto de su recibo." : "Activa la verificación en dos pasos para ver las finanzas."}</p>
         </div>
       </header>
-      {notices}
+      <Attention items={attention} />
       {records ? (
         <>
-          <nav className={styles.quick} aria-label="Accesos rápidos">
-            <Link href="/admin/finanzas/registrar?tipo=gasto" className={styles.quickItem}>
-              <span className={styles.quickPlus} aria-hidden="true">+</span>
+          <nav className={shared.quick} aria-label="Accesos rápidos">
+            <Link href={RECORD_EXPENSE.href} className={shared.quickItem}>
+              <span className={shared.quickPlus} aria-hidden="true">+</span>
               <span>
                 <strong>Registrar gasto</strong>
                 <small>Con foto del recibo</small>
               </span>
             </Link>
           </nav>
-          <section className={styles.panel} aria-labelledby="mios">
-            <h2 id="mios" className={styles.panelTitle}>
+          <section className={shared.panel} aria-labelledby="mios">
+            <h2 id="mios" className={shared.panelTitle}>
               Lo último que registraste
             </h2>
-            {mine.length === 0 ? <p className={styles.empty}>Todavía nada.</p> : null}
-            <ul className={styles.rows}>
+            {mine.length === 0 ? <p className={shared.empty}>Todavía nada.</p> : null}
+            <ul className={shared.rows}>
               {mine.map((m) => (
-                <li key={m.id} className={styles.row}>
-                  <span className={styles.rowBody}>
+                <li key={m.id} className={shared.row}>
+                  <span className={shared.rowBody}>
                     <strong>{m.concept}</strong>
                     <small>
                       {formatDay(m.date)} · {formatMoney(m.amount, m.currency)}
@@ -122,317 +243,35 @@ async function TeamDashboard({ payload, user, notices }: { payload: Payload; use
 }
 
 const BACKUP_LATE_MS = 36 * 60 * 60 * 1000;
+/** Más que esto deja de ser «lo que pide atención»: el resto está en el resumen de finanzas. */
+const MAX_MONEY = 4;
+type Pending = { key: string; tone: "out" | "order"; text: ReactNode; href?: string };
 
-/** Lo que pide atención: la verificación en dos pasos sin activar y, para Dirección, los respaldos. */
-async function Notices({ payload, user }: { payload: Payload; user: unknown }) {
-  const account = user && typeof user === "object" ? user : null;
-  const items: { key: string; tone: "warn" | "ok"; text: ReactNode }[] = [];
-  if (needsTwoStep(account) && !canManageFinance(account)) {
-    items.push({
-      key: "dos-pasos",
-      tone: "warn",
-      text: (
-        <>
-          Activa la <strong>verificación en dos pasos</strong>: con tu rol hará falta para ver las finanzas. <Link href="/admin/account">Ir a tu cuenta →</Link>
-        </>
-      ),
-    });
+/** Lo que alguien tiene que hacer. Si todo está al día no hay nada: ni siquiera se avisa. */
+async function pendingItems(payload: Payload, user: User): Promise<Pending[]> {
+  const items: Pending[] = [];
+  if (needsTwoStep(user) && !canManageFinance(user)) {
+    items.push({ key: "dos-pasos", tone: "out", href: "/admin/account", text: "Activa la verificación en dos pasos en tu cuenta: hace falta para ver las finanzas." });
   }
-  if (isDirection(account)) {
+  if (isDirection(user)) {
     const { docs } = await payload.find({ collection: "respaldos", sort: "-createdAt", limit: 1, depth: 0, overrideAccess: true });
     const last = docs[0];
-    // eslint-disable-next-line react-hooks/purity -- componente de servidor: se calcula en cada petición
     const late = !last || Date.now() - new Date(last.createdAt).getTime() > BACKUP_LATE_MS;
-    items.push({
-      key: "respaldo",
-      tone: late ? "warn" : "ok",
-      text: !last ? (
-        <>
-          <strong>Todavía no hay respaldo automático.</strong> Pide a quien administra el sitio que lo configure antes de registrar datos financieros.
-        </>
-      ) : (
-        <>
-          Último respaldo comprobado: {formatDateTime(last.createdAt)}. {late ? <strong>Lleva más de un día de retraso: avisa a quien administra el sitio.</strong> : null}
-        </>
-      ),
-    });
-  }
-  if (items.length === 0) return null;
-  return (
-    <ul className={styles.notices} aria-label="Avisos">
-      {items.map((i) => (
-        <li key={i.key} data-tone={i.tone}>
-          <span>{i.text}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Cifras por marca, accesos rápidos, lo que falta y los últimos cambios. */
-async function SiteDashboard({ initPageResult, notices }: AdminViewServerProps & { notices: ReactNode }) {
-  const { payload, user } = initPageResult.req;
-  const count = async (collection: "productos" | "proyectos" | "paquetes" | "servicios" | "suscriptores", where?: Where) =>
-    (await payload.count({ collection, where, overrideAccess: true })).totalDocs;
-
-  const [kVisible, kHidden, kSoldOut, kOnOrder, aProjects, aServices, rProjects, rPackages, subscribers, products, storage] = await Promise.all([
-    count("productos", { published: { equals: true } }),
-    count("productos", { published: { equals: false } }),
-    count("productos", { status: { equals: "agotado" } }),
-    count("productos", { status: { equals: "bajo_pedido" } }),
-    count("proyectos", { brand: { equals: "arpad" } }),
-    count("servicios", { brand: { equals: "arpad" } }),
-    count("proyectos", { brand: { equals: "aracena" } }),
-    count("paquetes"),
-    count("suscriptores", { status: { equals: "activo" } }),
-    payload.find({ collection: "productos", limit: 500, depth: 0, sort: "_order", overrideAccess: true }),
-    getStorageUsage(payload),
-  ]);
-
-  const brands: { brand: AdminBrand; tagline: string; stats: Stat[]; links: { label: string; href: string }[] }[] = [
-    {
-      brand: "kormos",
-      tagline: "Catálogo y Atelier",
-      stats: [
-        { label: "Piezas visibles", value: kVisible, href: listUrl("productos", { published: "true" }) },
-        { label: "Ocultas", value: kHidden, href: listUrl("productos", { published: "false" }) },
-        { label: "Bajo pedido", value: kOnOrder, href: listUrl("productos", { status: "bajo_pedido" }) },
-        { label: "Agotadas", value: kSoldOut, href: listUrl("productos", { status: "agotado" }), tone: kSoldOut ? "warn" : undefined },
-      ],
-      links: [
-        { label: "Piezas", href: listUrl("productos") },
-        { label: "Categorías", href: listUrl("categorias") },
-        { label: "Acabados", href: listUrl("acabados") },
-        { label: "Promoción", href: "/admin/globals/promocion" },
-      ],
-    },
-    {
-      brand: "arpad",
-      tagline: "Arquitectura, diseño y construcción",
-      stats: [
-        { label: "Proyectos", value: aProjects, href: listUrl("proyectos", { brand: "arpad" }) },
-        { label: "Servicios", value: aServices, href: listUrl("servicios", { brand: "arpad" }) },
-      ],
-      links: [
-        { label: "Proceso", href: "/admin/globals/proceso-arpad" },
-        { label: "Equipo", href: listUrl("equipo") },
-        { label: "Testimonios", href: listUrl("testimonios") },
-      ],
-    },
-    {
-      brand: "aracena",
-      tagline: "Renders y visualización",
-      stats: [
-        { label: "Proyectos", value: rProjects, href: listUrl("proyectos", { brand: "aracena" }) },
-        { label: "Paquetes", value: rPackages, href: listUrl("paquetes") },
-      ],
-      links: [
-        { label: "Precios por área", href: "/admin/globals/precios-aracena" },
-        { label: "Preguntas frecuentes", href: "/admin/globals/preguntas-aracena" },
-      ],
-    },
-  ];
-
-  // Agrupado por lo que falta: una lista de 26 piezas con "Falta: medidas" no dice qué hacer primero
-  const gaps: Gap[] = GAPS.map((g) => ({ label: g.label, pieces: products.docs.filter(g.missing).map((p) => ({ id: p.id, name: p.name })) })).filter(
-    (g) => g.pieces.length > 0,
-  );
-  const incomplete = products.docs.filter((p) => GAPS.some((g) => g.missing(p))).length;
-
-  const recentSources = [
-    { collection: "productos", kind: "Pieza", title: "name" },
-    { collection: "proyectos", kind: "Proyecto", title: "title" },
-    { collection: "paquetes", kind: "Paquete", title: "name" },
-    { collection: "servicios", kind: "Servicio", title: "title" },
-  ] as const;
-  const recentLists = await Promise.all(
-    recentSources.map(async (s) => {
-      const { docs } = await payload.find({ collection: s.collection, limit: 8, sort: "-updatedAt", depth: 1, overrideAccess: true });
-      return docs.map((d): Recent => {
-        const record = d as unknown as Record<string, unknown>;
-        return {
-          key: `${s.collection}-${d.id}`,
-          title: String(record[s.title] ?? ""),
-          kind: s.kind,
-          href: `${ADMIN}/${s.collection}/${d.id}`,
-          image: firstPhoto(record.images ?? record.cover ?? record.image),
-          updatedAt: d.updatedAt,
-        };
+    if (late) {
+      items.push({
+        key: "respaldo",
+        tone: "out",
+        text: last ? `El último respaldo es del ${formatDateTime(last.createdAt)}: lleva más de un día de retraso. Avisa a quien administra el sitio.` : "Todavía no hay respaldo automático. Pide a quien administra el sitio que lo configure antes de registrar datos financieros.",
       });
-    }),
-  );
-  const recent = recentLists
-    .flat()
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, 8);
-
-  const name = firstName(user);
-
-  return (
-    <div className={styles.dashboard}>
-      <header className={styles.dashHead}>
-        <div>
-          <p className={styles.eyebrow}>Panel del sitio</p>
-          <h1 className={styles.dashTitle}>{name ? `Hola, ${name}` : "Hola"}</h1>
-          <p className={styles.dashLead}>¿Qué quieres hacer hoy? Todo lo que guardes aquí aparece en el sitio en la siguiente visita.</p>
-        </div>
-        <div className={styles.headLinks}>
-          {canManageFinance(user) ? (
-            <Link className={styles.siteLink} href="/admin/finanzas">
-              Finanzas
-            </Link>
-          ) : null}
-          <Link className={styles.siteLink} href={listUrl("suscriptores", { status: "activo" })}>
-            {subscribers === 1 ? "1 suscriptor" : `${subscribers} suscriptores`}
-          </Link>
-          <a className={styles.siteLink} href="/" target="_blank" rel="noopener noreferrer">
-            Ver el sitio ↗
-          </a>
-        </div>
-      </header>
-
-      {notices}
-
-      {/* Solo cuando el espacio empieza a escasear, antes de los accesos para subir */}
-      {storage.level !== "ok" ? <StorageMeter usage={{ ...storage, level: storage.level }} /> : null}
-
-      <nav className={styles.quick} aria-label="Accesos rápidos">
-        <Link href={`${ADMIN}/productos/create`} className={styles.quickItem}>
-          <span className={styles.quickPlus} aria-hidden="true">+</span>
-          <span>
-            <strong>Agregar pieza</strong>
-            <small>Kormós · catálogo</small>
-          </span>
-        </Link>
-        <Link href={`${ADMIN}/proyectos/create`} className={styles.quickItem}>
-          <span className={styles.quickPlus} aria-hidden="true">+</span>
-          <span>
-            <strong>Agregar proyecto</strong>
-            <small>Arpad o Aracena</small>
-          </span>
-        </Link>
-        <Link href={`${ADMIN}/paquetes/create`} className={styles.quickItem}>
-          <span className={styles.quickPlus} aria-hidden="true">+</span>
-          <span>
-            <strong>Agregar paquete</strong>
-            <small>Aracena · renders</small>
-          </span>
-        </Link>
-        <Link href={`${ADMIN}/fotos/create`} className={styles.quickItem}>
-          <span className={styles.quickPlus} aria-hidden="true">+</span>
-          <span>
-            <strong>Subir fotos</strong>
-            <small>Biblioteca</small>
-          </span>
-        </Link>
-      </nav>
-
-      <section className={styles.brands} aria-label="Marcas">
-        {brands.map((b) => (
-          <article key={b.brand} className={styles.brandCard} style={{ ["--brand-color" as string]: BRAND_COLORS[b.brand] }}>
-            <header className={styles.brandHead}>
-              <Monogram brand={b.brand} size={36} color="currentColor" />
-              <div>
-                <h2 className={styles.brandName}>{BRAND_NAMES[b.brand]}</h2>
-                <p className={styles.brandTagline}>{b.tagline}</p>
-              </div>
-            </header>
-            <ul className={styles.stats}>
-              {b.stats.map((s) => (
-                <li key={s.label}>
-                  <Link href={s.href} className={styles.stat} data-tone={s.tone}>
-                    <span className={styles.statValue}>{s.value}</span>
-                    <span className={styles.statLabel}>{s.label}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <ul className={styles.brandLinks}>
-              {b.links.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href}>{l.label}</Link>
-                </li>
-              ))}
-            </ul>
-          </article>
-        ))}
-      </section>
-
-      <div className={styles.columns}>
-        <section className={styles.panel} aria-labelledby="falta">
-          <header className={styles.panelHead}>
-            <h2 id="falta" className={styles.panelTitle}>
-              Qué falta en las piezas
-            </h2>
-            <span className={styles.badge} title="Piezas a las que les falta algo">
-              {incomplete}
-            </span>
-          </header>
-          {gaps.length === 0 ? (
-            <p className={styles.empty}>Todas las piezas tienen sus datos completos.</p>
-          ) : (
-            <ul className={styles.gaps}>
-              {gaps.map((g) => {
-                const rest = g.pieces.length - SHOWN_NAMES;
-                return (
-                  <li key={g.label} className={styles.gap}>
-                    <p className={styles.gapHead}>
-                      <strong>{g.label}</strong>
-                      <span>Falta en {pieces(g.pieces.length)}</span>
-                    </p>
-                    <p className={styles.gapNames}>
-                      {g.pieces.slice(0, SHOWN_NAMES).map((p, i) => (
-                        <span key={p.id}>
-                          {i > 0 ? ", " : null}
-                          <Link href={`${ADMIN}/productos/${p.id}`}>{p.name}</Link>
-                        </span>
-                      ))}
-                      {rest > 0 ? ` y ${pieces(rest)} más` : null}
-                    </p>
-                    {rest > 0 ? (
-                      <Link href={piecesUrl(g.pieces.map((p) => p.id))} className={styles.gapAll}>
-                        Ver las {g.pieces.length} piezas →
-                      </Link>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <section className={styles.panel} aria-labelledby="recientes">
-          <header className={styles.panelHead}>
-            <h2 id="recientes" className={styles.panelTitle}>
-              Últimos cambios
-            </h2>
-          </header>
-          <ul className={styles.rows}>
-            {recent.map((r) => (
-              <li key={r.key}>
-                <Link href={r.href} className={styles.row}>
-                  <Thumb src={r.image} />
-                  <span className={styles.rowBody}>
-                    <strong>{r.title}</strong>
-                    <small>
-                      {r.kind} · {formatDateTime(r.updatedAt)}
-                    </small>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-    </div>
-  );
-}
-
-function Thumb({ src }: { src: string | null }) {
-  return src ? (
-    // eslint-disable-next-line @next/next/no-img-element -- miniatura del panel, ya optimizada por /_next/image
-    <img className={styles.thumb} src={thumb(src, 96)} alt="" width={48} height={48} loading="lazy" />
-  ) : (
-    <span className={styles.thumb} aria-hidden="true" />
-  );
+    }
+  }
+  if (canManageFinance(user)) {
+    const [approve, money] = await Promise.all([payload.count({ collection: "movimientos", where: { state: { equals: "por-aprobar" } }, overrideAccess: true }), notices(payload, null)]);
+    if (approve.totalDocs > 0) {
+      items.push({ key: "aprobar", tone: "order", href: "/admin/collections/movimientos?where[state][equals]=por-aprobar", text: approve.totalDocs === 1 ? "1 gasto por aprobar." : `${approve.totalDocs} gastos por aprobar.` });
+    }
+    items.push(...money.slice(0, MAX_MONEY));
+    if (money.length > MAX_MONEY) items.push({ key: "mas", tone: "order", href: "/admin/finanzas", text: `Y ${money.length - MAX_MONEY} avisos más en el resumen de finanzas.` });
+  }
+  return items;
 }

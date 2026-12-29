@@ -10,6 +10,7 @@ import { formatMoney } from "../../finance/money";
 import { payables, receivables } from "../../finance/queries";
 import { canManageFinance, isDirection } from "../../roles";
 import shared from "../admin.module.css";
+import { companyInUse } from "../nav/menu";
 import { kindTitle } from "./kindTitle";
 import { MovementForm, type FormOptions, type Initial } from "./MovementForm";
 import { Screen } from "./Screen";
@@ -25,7 +26,7 @@ const LEAD: Record<Kind, string> = {
 };
 
 /** Solo nombres: ni saldos, ni teléfonos, ni notas. También lo recibe el personal que registra gastos. */
-async function loadOptions(payload: Payload, kind: Kind, full: boolean, correcting: Movimiento | null): Promise<FormOptions> {
+async function loadOptions(payload: Payload, kind: Kind, full: boolean, correcting: Movimiento | null, headers: Headers): Promise<FormOptions> {
   const list = async (collection: "empresas" | "cuentas" | "categorias-finanzas" | "proyectos-clientes" | "proveedores" | "clientes") =>
     (await payload.find({ collection, where: { active: { equals: true } }, sort: "name", pagination: false, depth: 0, overrideAccess: true })).docs as unknown as Record<string, unknown>[];
   const [companies, accounts, categories, projects, suppliers, clients, owners, open, unpaid] = await Promise.all([
@@ -42,6 +43,7 @@ async function loadOptions(payload: Payload, kind: Kind, full: boolean, correcti
   const option = (d: Record<string, unknown>) => ({ id: d.id as number, name: String(d.name) });
   return {
     companies: companies.map(option),
+    company: companyInUse(companies as { id: number; brand?: string }[], headers),
     accounts: accounts.map((a) => ({ ...option(a), currency: a.currency as "DOP" | "USD" })),
     categories: categories.filter((c) => c.type === kind).map(option),
     projects: projects.filter((p) => p.status !== "cancelado").map((p) => ({ ...option(p), company: p.company as number })),
@@ -106,7 +108,7 @@ export function RegisterView(props: AdminViewServerProps) {
         const correcting = full && query.corregir ? await payload.findByID({ collection: "movimientos", id: Number(query.corregir), depth: 1, disableErrors: true, overrideAccess: false, user }) : null;
         const editable = correcting && correcting.state !== "anulado" ? correcting : null;
         const kind: Kind = editable ? editable.kind : full && isKind(query.tipo) ? query.tipo : "gasto";
-        const options = await loadOptions(payload, kind, full, editable);
+        const options = await loadOptions(payload, kind, full, editable, req.headers);
         const lost = Boolean(query.corregir) && !editable;
         const pendingId = Number(kind === "gasto" ? query["por-pagar"] : query.factura) || undefined;
         const closed = Boolean(editable) && (await isClosed(payload, [editable!.company, editable!.toCompany, ...(editable!.splits ?? []).map((s) => s.company)].map(idOf).filter((id): id is number => typeof id === "number"), dbToDay(editable!.date)));
