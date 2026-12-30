@@ -9,7 +9,7 @@ import type { Adapter } from "@payloadcms/plugin-cloud-storage/types";
  * propio: se pide a /api/documentos/file/..., Payload comprueba el permiso y
  * solo entonces el servidor lo lee del almacén y lo entrega.
  */
-const privateBlobAuth = () => {
+export const privateBlobAuth = () => {
   // Al conectar el almacén con el prefijo DOCUMENTOS, Vercel crea una de estas dos
   // variables: una clave fija, o solo el número del almacén (el permiso lo da el
   // propio proyecto en cada petición, sin clave que se pueda filtrar).

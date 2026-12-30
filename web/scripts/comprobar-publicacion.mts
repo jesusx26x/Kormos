@@ -4,9 +4,11 @@
 //    la real, sus migraciones cambiarían el sitio publicado.
 // 2. En el sitio real, no se cambian las tablas sin un respaldo reciente y sin
 //    guardar antes una copia de los datos en la misma base.
+// 3. En el sitio real, el almacén privado guarda, entrega y no deja mirar a nadie.
 import pg from "pg";
 import { migrations } from "../src/migrations";
 import { verifiedUrl } from "../src/payload/databaseUrl";
+import { checkPrivateStore } from "./comprobar-almacen.mjs";
 import { copyBeforeMigrating } from "./respaldos/copia.mjs";
 
 const MAX_BACKUP_AGE_HOURS = 26;
@@ -21,6 +23,14 @@ if (VERCEL_ENV && VERCEL_ENV !== "production" && process.env.BASE_DE_PRUEBAS !==
   stop(
     "esta es una vista previa y no consta que tenga su propia base de datos. Conecta una base de pruebas al entorno Preview y agrega ahí BASE_DE_PRUEBAS=1 (ver «Entorno de pruebas» en GUIA-DE-PUBLICACION.md).",
   );
+}
+
+if (VERCEL_ENV === "production") {
+  const documents = await checkPrivateStore();
+  if (documents.state === "expuesto") stop("cualquiera puede abrir lo que se guarda en el almacén de recibos y facturas. Tiene que ser un almacén privado (12.2 en GUIA-DE-PUBLICACION.md).");
+  else if (documents.state === "correcto") console.log("Almacén privado: guarda, lee y no se abre sin permiso.");
+  else if (documents.state === "falla") console.warn(`Aviso: el almacén privado no responde bien (${documents.reason}). El panel no podrá guardar recibos ni facturas.`);
+  else console.warn("Aviso: falta conectar el almacén privado. El panel no acepta recibos ni facturas.");
 }
 
 const url = process.env.DATABASE_URI || process.env.DATABASE_URL;

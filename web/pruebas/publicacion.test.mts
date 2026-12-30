@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { after, before, describe, test } from "node:test";
 import pg from "pg";
+import { checkPrivateStore, type Probe } from "../scripts/comprobar-almacen.mjs";
 import { PASSWORD, startPayload } from "./entorno.mjs";
 
 let app: Awaited<ReturnType<typeof startPayload>>;
@@ -83,6 +84,35 @@ describe("comprobación antes de publicar", () => {
     await db.query("CREATE SCHEMA copia_del_cliente");
     for (const day of [1, 2, 3]) await copyBeforeMigrating(db, new Date(Date.UTC(2030, 0, day)));
     assert.deepEqual(await copyNames(), ["copia_20300102000000", "copia_20300103000000", "copia_del_cliente"]);
+  });
+});
+
+describe("almacén privado de recibos y facturas", () => {
+  const attempt = async (changes: Partial<Probe> = {}) => {
+    const files = new Map<string, string>();
+    const result = await checkPrivateStore({
+      save: async (name, body) => (files.set(name, body), { url: `https://almacen.test/${name}` }),
+      read: async (name) => files.get(name) ?? null,
+      remove: async (name) => void files.delete(name),
+      open: async () => ({ ok: false }),
+      ...changes,
+    });
+    assert.equal(files.size, 0, "La prueba no deja nada guardado");
+    return result.state;
+  };
+
+  test("distingue si funciona, si falla y si está a la vista", async () => {
+    assert.equal(await attempt(), "correcto");
+    assert.equal(await attempt({ open: async () => ({ ok: true }) }), "expuesto");
+    assert.equal(await attempt({ read: async () => "otra cosa" }), "falla");
+    assert.equal(await attempt({ save: () => Promise.reject(new Error("sin permiso")) }), "falla");
+    assert.equal((await checkPrivateStore(null)).state, "sin conectar");
+  });
+
+  test("sin conectar, el sitio se publica y lo avisa", () => {
+    const result = check({ VERCEL_ENV: "production", MIGRAR_SIN_RESPALDO: "1" });
+    assert.ok(result.ok, result.text);
+    assert.match(result.text, /falta conectar el almacén privado/);
   });
 });
 
