@@ -21,7 +21,7 @@ export async function Screen({ props, need, render }: { props: AdminViewServerPr
   if (!user) redirect(`/admin/login?redirect=${encodeURIComponent(need === "site" ? "/admin" : "/admin/finanzas")}`);
   const allowed = CAN[need](user);
   return (
-    <DefaultTemplate i18n={req.i18n} locale={locale} params={params} payload={req.payload} permissions={permissions} req={req} searchParams={searchParams} user={user} visibleEntities={{ collections: visibleEntities.collections, globals: visibleEntities.globals }}>
+    <DefaultTemplate i18n={req.i18n} locale={locale} params={params} payload={req.payload} permissions={permissions} req={req} searchParams={searchParams} user={user} viewActions={req.payload.config.admin.components?.actions} visibleEntities={{ collections: visibleEntities.collections, globals: visibleEntities.globals }}>
       <ClearTrail />
       <div className={shared.dashboard}>{allowed ? await render() : <Denied twoStep={need !== "site" && needsTwoStep(user)} />}</div>
     </DefaultTemplate>

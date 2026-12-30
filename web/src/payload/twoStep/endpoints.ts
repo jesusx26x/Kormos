@@ -1,6 +1,7 @@
 import { APIError, type Endpoint, type PayloadHandler, type PayloadRequest } from "payload";
 import QRCode from "qrcode";
 import { recordAudit } from "../audit/record";
+import { forgetPhones } from "../phone/phones";
 import { canManageFinance, isDirection } from "../roles";
 import { requireOwnPassword } from "../security/account";
 import { notifyAccessChange } from "../security/notices";
@@ -65,6 +66,7 @@ const disable: PayloadHandler = async (req) => {
   const match = matchCode(req.payload, user, await readCode(req));
   if (!match || !(await spendCode(req.payload, user, match, req))) throw fail(WRONG_MESSAGE, 400);
   await saveUser(req.payload, user, OFF, req);
+  await forgetPhones(req.payload, user.id, req);
   await clearAttempts(req.payload, user.id, req);
   await recordAudit(req, { action: "dos-pasos", collection: "usuarios", docId: user.id, title: user.email, summary: "Desactivó la verificación en dos pasos." });
   await notifyAccessChange(req, [user.email], "Se desactivó la verificación en dos pasos.");
@@ -83,6 +85,7 @@ const reset: PayloadHandler = async (req) => {
   if (!user.twoStepEnabled) throw fail("Ese usuario no la tiene activa.", 409);
   await requireOwnPassword(req, (await readBody(req)).password);
   await saveUser(req.payload, user, { ...OFF, sessions: [] }, req);
+  await forgetPhones(req.payload, id, req);
   await clearAttempts(req.payload, id, req);
   await recordAudit(req, { action: "dos-pasos", collection: "usuarios", docId: id, title: user.email, summary: "Dirección quitó la verificación en dos pasos." });
   await notifyAccessChange(req, [user.email], "Dirección quitó la verificación en dos pasos y cerró las sesiones abiertas.");

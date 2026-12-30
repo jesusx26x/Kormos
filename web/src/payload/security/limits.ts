@@ -17,6 +17,9 @@ const LIMITS = {
   // Alto a propósito: con uno bajo, cualquiera podría dejar fuera a otra persona
   "entrada-cuenta": { max: 100, windowMs: HOUR },
   "clave-actual": { max: 10, windowMs: 15 * MINUTE },
+  "aviso-celular": { max: 5, windowMs: 15 * MINUTE },
+  "aviso-celular-dia": { max: 25, windowMs: DAY },
+  "aviso-prueba": { max: 5, windowMs: 15 * MINUTE },
   "recuperar-ip": { max: 6, windowMs: HOUR },
   "suscribir-ip": { max: 5, windowMs: HOUR },
   "suscribir-correo": { max: 1, windowMs: 10 * MINUTE },

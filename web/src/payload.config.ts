@@ -26,6 +26,8 @@ import { Media } from "./payload/collections/Media";
 import { Packages } from "./payload/collections/Packages";
 import { Products } from "./payload/collections/Products";
 import { RateLimits } from "./payload/collections/RateLimits";
+import { PendingEntries } from "./payload/collections/PendingEntries";
+import { Phones } from "./payload/collections/Phones";
 import { Projects } from "./payload/collections/Projects";
 import { Services } from "./payload/collections/Services";
 import { Subscribers } from "./payload/collections/Subscribers";
@@ -83,7 +85,7 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     importMap: { baseDir: dirname },
-    meta: { titleSuffix: " · Panel del sitio", icons: [{ rel: "icon", type: "image/png", url: "/icon.png" }] },
+    meta: { titleSuffix: " · Panel del sitio", icons: [{ rel: "icon", type: "image/png", url: "/icon.png" }, { rel: "apple-touch-icon", url: "/brand/icono-192.png" }], manifest: "/panel.webmanifest" },
     // El mismo formato que las fechas de los componentes propios (admin/dates.ts)
     dateFormat: "d 'de' MMMM 'de' yyyy, HH:mm",
     // Sin Gravatar: la foto de usuario se pedía a un servicio externo y salía rota
@@ -91,10 +93,13 @@ export default buildConfig({
     components: {
       graphics: { Logo: "/payload/admin/Brand#Logo", Icon: "/payload/admin/Brand#Icon" },
       header: ["/payload/admin/Brand#TestBanner"],
+      actions: ["/payload/admin/nav/HomeButton#HomeButton"],
       Nav: "/payload/admin/nav/Nav#Nav",
       views: {
         dashboard: { Component: "/payload/admin/Dashboard#Dashboard" },
         login: { Component: "/payload/admin/Login#Login", path: "/login", exact: true },
+        // Se abre al tocar el aviso del celular, que puede no tener la sesión iniciada
+        approve: { Component: "/payload/admin/Approve#Approve", path: "/aprobar", exact: true },
         brand: { Component: "/payload/admin/BrandHome#BrandHome", path: "/empresa", exact: true },
         // Sin plantilla ni permiso por defecto: cada una comprueba quién entra (finance/Screen.tsx)
         finance: { Component: "/payload/admin/finance/FinanceHome#FinanceHome", path: "/finanzas", exact: true },
@@ -125,7 +130,7 @@ export default buildConfig({
       handler: async (req) => (canEditSite(req.user) ? Response.json(await getStorageUsage(req.payload)) : Response.json({}, { status: req.user ? 403 : 401 })),
     },
   ],
-  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Quotes, Invoices, Payables, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Closings, Reconciliations, Documents, Users, AuditLog, Backups, CodeAttempts, RateLimits],
+  collections: [Products, Categories, Finishes, Projects, Packages, Services, Team, Testimonials, Subscribers, Media, Files, Movements, Quotes, Invoices, Payables, ClientProjects, Clients, Suppliers, Accounts, FinanceCategories, Companies, Ledger, Numbering, Closings, Reconciliations, Documents, Users, AuditLog, Backups, CodeAttempts, RateLimits, Phones, PendingEntries],
   globals: [AracenaAreaPrices, AracenaFaq, ArpadProcess, BrandInfo, Promotion, SiteLegal],
   i18n: {
     supportedLanguages: { es },

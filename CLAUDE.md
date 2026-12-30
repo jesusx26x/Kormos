@@ -47,6 +47,7 @@ Desde `web/`, con Node 24:
 - `libro` y las facturas emitidas son inmutables por disparadores escritos a mano en sus migraciones. Al regenerarlas, vuelve a añadirlos.
 - El CSS sin capa de `custom.css` gana al de Payload, que va en una: no hace falta `!important`.
 - El botón que abre el menú está fuera de `.template-default`: se alcanza con `:has(.nav-toggler--is-open)`.
+- La ruta de arriba (`StepNav`) no lleva enlace al inicio si está vacía, como en las finanzas: el camino al inicio es `HomeButton`, que va en `components.actions`. Una pantalla propia que use `DefaultTemplate` tiene que pasarle `viewActions`, o sale sin él (`finance/Screen.tsx`).
 - Dentro de `beforeLogin` ya hay una transacción abierta: pedir otra conexión ahí puede dejar trabado el panel con muchas entradas a la vez. Lo que se apunta aparte va en `beforeOperation`.
 - `beforeOperation` corre antes que los permisos: no rechaces ahí lo que los permisos ya rechazan o quitan (daría 400 en vez de 403).
 - No se quitan columnas en la misma publicación que deja de usarlas: la versión anterior sigue atendiendo mientras se migra.
@@ -55,7 +56,8 @@ Desde `web/`, con Node 24:
 
 ### Seguridad
 - Ningún límite puede dejar fuera a otra persona: se cuenta por origen, y lo de los dos pasos solo para quien ya dio bien la contraseña (`payload/security/`).
-- Todo cambio de acceso pide la contraseña de quien lo hace (`requireOwnPassword`) y avisa por correo.
+- Una aprobación desde otro aparato siempre pide copiar un número de la pantalla que espera: con un simple «Sí» se aprueba por cansancio la entrada de otro (`payload/phone/`).
+- Todo cambio de acceso pide la contraseña de quien lo hace (`requireOwnPassword`) y avisa por correo. Agregar otra forma de pasar el segundo paso pide, además, el código (`phone/endpoints.ts`).
 - Toda conexión a la base pasa por `verifiedUrl` (`payload/databaseUrl.ts`): con `sslmode=require`, que es lo que da Neon, `pg_dump` cifra pero no comprueba con quién habla.
 - Un enlace dentro de un correo lleva siempre el dominio (`SITE`).
 - Una lista que se descarga va en `.xlsx` (`finance/xlsx.ts`): en un CSV, un texto que empieza por `=` se ejecuta.
@@ -67,6 +69,7 @@ Desde `web/`, con Node 24:
 ### Pruebas y herramientas
 - Una prueba suelta: `node --import tsx/esm --test --test-force-exit pruebas/x.test.mts`. Con `npx tsx --test` falla al cargar Payload.
 - No compiles (`next build`) mientras otro proceso recorre el sitio abierto desde la misma carpeta: se queda sin archivos. Usa `npm run entorno` y espera.
+- El navegador de pruebas no puede suscribirse a los avisos: se entregan al *service worker* con `ServiceWorker.deliverPushMessage` (CDP).
 - Las funciones que se pasan a `page.evaluate` desde un archivo que ejecuta `tsx` necesitan `globalThis.__name` en el navegador (ver `comprobar-sitio.mts`).
 - Las fotos de la base local están en `uploads/`: con la base de una copia del proyecto y los archivos de otra, todas salen rotas. No es un fallo del sitio.
 - En una ficha que no existe, el estado 200 y el título tardío son normales: cuenta el `noindex`.

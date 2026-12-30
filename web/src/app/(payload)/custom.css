@@ -132,9 +132,19 @@
   white-space: pre-line;
 }
 
-/* El ícono del grupo mide más que el hueco que le deja Payload: salía cortado */
-.step-nav__home {
-  width: auto;
+/* El camino al inicio era un dibujo sin texto, y en las finanzas ni siquiera se podía
+   pulsar. Lo sustituye el botón «Inicio» (admin/nav/HomeButton.tsx), que Payload pone a
+   la derecha: aquí pasa a ser lo primero de la barra. */
+.app-header__actions-wrapper {
+  order: -1;
+  flex: none;
+  margin-inline-end: 14px;
+}
+
+.app-header__actions-wrapper:not(:has(a)),
+.app-header .step-nav__home,
+.app-header .step-nav__home + span {
+  display: none;
 }
 
 /* Textos de apoyo con contraste suficiente (Payload los pone en gris claro) */

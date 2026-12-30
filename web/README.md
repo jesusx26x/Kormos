@@ -128,6 +128,7 @@ Tras cambiar campos en `src/payload/`, ejecuta `generate:types`. Si el cambio **
 - Los recibos y facturas van en `documentos` (almacén privado, `privateStorage.ts`), nunca en `fotos` ni `archivos`, que son públicos.
 - Para dejar un cambio en la bitácora, agregue `auditHooks(campos, título)` a la colección. Solo se registran los campos indicados: así no se cuela ninguna clave.
 - La verificación en dos pasos está en `src/payload/twoStep/`. El control final es `requireCodeOnLogin`, por donde pasan la entrada y la recuperación de contraseña.
+- Aprobar la entrada desde el celular está en `src/payload/phone/` (Web Push; lo recibe `public/panel-avisos.js`). La pantalla que espera y el celular tienen claves distintas, y hay una sola oportunidad de escribir el número. Las claves con que el sitio firma los avisos salen de `PAYLOAD_SECRET`: si cambia, cada persona vuelve a activar su celular.
 
 ### Finanzas
 

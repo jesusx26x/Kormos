@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { BRAND_COLORS, BRAND_NAMES, GroupMark, Monogram, type AdminBrand } from "../Brand";
 import { BRANDS, COOKIE, financeMenu, isCurrent, isGroup, placeOf, RECORD_EXPENSE, SETTINGS, switchTo, WEB_ACTION, webHome, webMenu, type Company, type Entry, type Item } from "./menu";
+import { HouseIcon } from "./HomeButton";
 import styles from "./nav.module.css";
 
 type Props = { companies: Company[]; remembered: AdminBrand | null; can: { site: boolean; finance: boolean; record: boolean; settings: boolean }; name: string };
@@ -85,8 +86,9 @@ export function NavMenu({ companies, remembered, can, name }: Props) {
       >
         <div className={styles.top}>
           <Link className={styles.home} href="/admin" prefetch={false} aria-current={atHome ? "page" : undefined}>
-            <GroupMark />
+            <HouseIcon />
             Inicio
+            <GroupMark />
           </Link>
           <button ref={closeButton} type="button" className={styles.close} onClick={close} aria-label="Cerrar el menú">
             ✕

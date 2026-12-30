@@ -1,0 +1,16 @@
+{
+  "id": "/admin",
+  "name": "Panel de Grupo Arpad",
+  "short_name": "Panel Arpad",
+  "description": "Panel de administración de Kormós, Arpad Studio y Aracena Studio.",
+  "lang": "es-DO",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#17130f",
+  "theme_color": "#1e1b18",
+  "icons": [
+    { "src": "/brand/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

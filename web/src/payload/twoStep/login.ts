@@ -8,6 +8,7 @@ import {
 } from "payload";
 import type { Usuario } from "@/payload-types";
 import { recordAudit } from "../audit/record";
+import { askPhones, entryWaiting, type Waiting } from "../phone/approvals";
 import { clientIp, releaseAttempt, takeAttempt, type Limit } from "../security/limits";
 import { notifyAccessChange } from "../security/notices";
 import { passwordMatches } from "../security/password";
@@ -16,8 +17,8 @@ import { hashRecoveryCode, matchStep, normalizeCode } from "./totp";
 const MAX_ATTEMPTS = 5;
 const ATTEMPTS_WINDOW_MS = 15 * 60 * 1000;
 
-type Match = { kind: "totp"; step: number } | { kind: "recovery"; hash: string };
-type Check = { status: "missing" | "locked" | "wrong" } | { status: "ok"; userId: number; match: Match };
+type Match = { kind: "totp"; step: number } | { kind: "recovery"; hash: string } | { kind: "phone"; waitHash: string };
+type Check = { status: "missing"; phone?: Waiting | null } | { status: "locked" | "wrong" | "unapproved" } | { status: "ok"; userId: number; match: Match };
 
 export const LOCKED_MESSAGE = "Demasiados códigos incorrectos. Espera 15 minutos y vuelve a intentarlo.";
 const SLOW_DOWN = "Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.";
@@ -76,7 +77,7 @@ const recoveryHashes = (user: Usuario) => (Array.isArray(user.twoStepRecovery) ?
  * otra petición que llega a la vez: la base no admite dos veces el mismo `used`.
  */
 export async function spendCode(payload: Payload, user: Usuario, match: Match, req: PayloadRequest) {
-  const used = `${user.id}:${match.kind}:${match.kind === "totp" ? match.step : match.hash}`;
+  const used = `${user.id}:${match.kind}:${match.kind === "totp" ? match.step : match.kind === "phone" ? match.waitHash : match.hash}`;
   try {
     await payload.create({ collection: "intentos-codigo", data: { userId: user.id, used }, overrideAccess: true, req });
   } catch (err) {
@@ -84,6 +85,10 @@ export async function spendCode(payload: Payload, user: Usuario, match: Match, r
     const invalid = (err as { data?: { errors?: { path?: string }[] } }).data?.errors;
     if (invalid?.some((e) => e.path === "used")) return false;
     throw err;
+  }
+  if (match.kind === "phone") {
+    await payload.delete({ collection: "entradas-pendientes", where: { waitHash: { equals: match.waitHash } }, overrideAccess: true, req });
+    return true;
   }
   const data = match.kind === "totp" ? { twoStepLastStep: match.step } : { twoStepRecovery: recoveryHashes(user).filter((h) => h !== match.hash) };
   await saveUser(payload, user, data, req);
@@ -127,8 +132,18 @@ export const checkBeforeLogin: CollectionBeforeOperationHook = async ({ args, op
   if (!(await passwordMatches(user, data?.password)) || !user) return args;
   await Promise.all(limits.map(([limit, subject]) => releaseAttempt(payload, limit, subject)));
 
-  const code = normalizeCode((req.data as { code?: unknown } | undefined)?.code);
-  if (!code || !user.twoStepEnabled) return args;
+  if (!user.twoStepEnabled) return args;
+  const sent = req.data as { code?: unknown; wait?: unknown } | undefined;
+  const code = normalizeCode(sent?.code);
+  if (!code) {
+    const entry = sent?.wait ? await entryWaiting(payload, sent.wait) : null;
+    const approved = entry?.status === "aprobada" && entry.userId === user.id;
+    if (entry && approved) req.context.twoStep = { status: "ok", userId: user.id, match: { kind: "phone", waitHash: entry.waitHash } } satisfies Check;
+    else if (sent?.wait) req.context.twoStep = { status: "unapproved" } satisfies Check;
+    // Aquí y no en beforeLogin: el envío tarda, y ahí hay una transacción abierta
+    else req.context.twoStep = { status: "missing", phone: await askPhones(req, user.id) } satisfies Check;
+    return args;
+  }
   let check: Check = { status: "locked" };
   if (await reserveAttempt(payload, user.id)) {
     const match = matchCode(payload, user, code);
@@ -161,14 +176,17 @@ export const requireCodeOnLogin: CollectionBeforeLoginHook = async ({ req, user 
   if (current.twoStepEnabled) {
     const check = req.context.twoStep as Check | undefined;
     if (!check || check.status === "missing") {
-      throw new APIError("Escribe el código de 6 dígitos de tu aplicación.", 401, { step: "code" }, true);
+      throw new APIError("Escribe el código de 6 dígitos de tu aplicación.", 401, { step: "code", phone: check?.phone ?? undefined }, true);
     }
+    if (check.status === "unapproved") throw new APIError("La aprobación venció. Pide otro aviso o escribe el código.", 401, { step: "code" }, true);
     if (check.status === "locked") throw new APIError(LOCKED_MESSAGE, 429, { step: "code" }, true);
     if (check.status !== "ok" || check.userId !== current.id || !(await spendCode(payload, current, check.match, req))) {
       throw new APIError(WRONG_MESSAGE, 401, { step: "code" }, true);
     }
     await clearAttempts(payload, current.id, req);
   }
-  await recordAudit(req, { ...entry, action: "entrada" });
+  const check = req.context.twoStep as Check | undefined;
+  const byPhone = check?.status === "ok" && check.match.kind === "phone";
+  await recordAudit(req, { ...entry, action: "entrada", summary: byPhone ? "Aprobada desde el celular." : undefined });
   return user;
 };
