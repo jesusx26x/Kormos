@@ -44,6 +44,22 @@ export async function byName(req: PayloadRequest, collection: "clientes" | "prov
   return found ? found.id : (await req.payload.create({ collection, data: { name, active: true }, depth: 0, overrideAccess: true, req })).id;
 }
 
+/** El proyecto escogido, o uno nuevo de esa empresa si solo se escribió su nombre: así no hay que ir a crearlo antes. */
+export async function projectOf(req: PayloadRequest, input: Input, company: number, client: number | null = null): Promise<number | null> {
+  const same = (doc: object) => idOf((doc as { company?: unknown }).company) === company;
+  if (input.project) {
+    const doc = await active(req, "proyectos-clientes", input.project, "el proyecto");
+    if (!same(doc)) throw financeError("El proyecto no es de la empresa escogida.");
+    return doc.id;
+  }
+  const name = textOf(input.projectName, 120);
+  if (!name) return null;
+  if (!canManageFinance(req.user)) throw financeError("Ese proyecto no existe. Pide que lo agreguen.", 403);
+  const { docs } = await req.payload.find({ collection: "proyectos-clientes", where: { name: { like: name }, company: { equals: company }, active: { equals: true } }, limit: 50, depth: 0, overrideAccess: true, req });
+  const found = docs.find((d) => d.name.trim().toLocaleLowerCase("es") === name.toLocaleLowerCase("es"));
+  return found ? found.id : (await req.payload.create({ collection: "proyectos-clientes", data: { name, company, client, status: "en-curso", active: true }, depth: 0, overrideAccess: true, req })).id;
+}
+
 /** Todo o nada: si algo falla a mitad, no queda ni el movimiento, ni el libro, ni el apunte. */
 export async function atomic<T>(req: PayloadRequest, work: () => Promise<T>): Promise<T> {
   const mine = await initTransaction(req);
@@ -67,7 +83,7 @@ export async function session(req: PayloadRequest): Promise<Session> {
 }
 
 /** Aparta una ficha hasta terminar: la segunda persona espera y ve lo que hizo la primera. */
-export async function lockRow(req: PayloadRequest, table: "movimientos" | "facturas" | "cotizaciones" | "cuentas_por_pagar", id: number) {
+export async function lockRow(req: PayloadRequest, table: "movimientos" | "facturas" | "cotizaciones" | "cuentas_por_pagar" | "proyectos_clientes", id: number) {
   await (await session(req)).execute(sql`SELECT id FROM ${sql.identifier(table)} WHERE id = ${id} FOR UPDATE`);
 }
 

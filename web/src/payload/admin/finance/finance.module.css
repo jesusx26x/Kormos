@@ -815,8 +815,76 @@ h2 + .actionPanel {
   border-bottom: 1px solid var(--theme-elevation-100);
 }
 .line > :first-child,
+.line > .wide,
 .lineEnd {
   grid-column: 1 / -1;
+}
+.line > .muted {
+  margin: 0;
+}
+.picker {
+  position: relative;
+}
+.options {
+  position: absolute;
+  z-index: 6;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  max-height: min(340px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.16);
+}
+.options[hidden] {
+  display: none;
+}
+.options p {
+  margin: 0;
+  padding: 10px 10px 4px;
+  color: var(--theme-elevation-600);
+  font-size: 0.85rem;
+}
+.options [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.options [role="option"]:hover,
+.options [aria-selected="true"] {
+  background: var(--theme-elevation-100);
+}
+.options [role="option"] > :first-child {
+  min-width: 0;
+}
+.options [role="option"] > :last-child {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.options small,
+.multiline small {
+  display: block;
+  color: var(--theme-elevation-600);
+  font-size: 0.85rem;
+}
+.options small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stackedFields {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
 }
 .lineEnd {
   display: flex;
@@ -839,6 +907,10 @@ h2 + .actionPanel {
 }
 .division > .link {
   justify-self: start;
+}
+.field .link {
+  min-height: 0;
+  padding: 0;
 }
 .withUnit {
   display: grid;

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Cotizacione, Factura } from "@/payload-types";
-import { schedule } from "../../finance/billing";
+import { discountLabel, lineParts, schedule, writtenPercent } from "../../finance/billing";
 import { formatAmount, formatMoney } from "../../finance/money";
 import shared from "../admin.module.css";
 import { formatDateTime } from "../dates";
@@ -23,9 +23,12 @@ export function BillPanel({ doc: f, rows }: { doc: Cotizacione | Factura; rows: 
           </tr>
         </thead>
         <tbody>
-          {(f.lines ?? []).map((l) => (
+          {(f.lines ?? []).map((l) => ({ ...l, ...lineParts(l.description) })).map((l) => (
             <tr key={l.id}>
-              <td className={styles.multiline}>{l.description}</td>
+              <td className={styles.multiline}>
+                {l.name}
+                {l.detail ? <small>{l.detail}</small> : null}
+              </td>
               <td>
                 {l.quantity} × {formatAmount(l.unitPrice)}
               </td>
@@ -42,7 +45,7 @@ export function BillPanel({ doc: f, rows }: { doc: Cotizacione | Factura; rows: 
               <dd>{money(f.subtotal)}</dd>
             </div>
             <div>
-              <dt>Descuento</dt>
+              <dt>{discountLabel({ subtotal: f.subtotal, discount: f.discount, percent: writtenPercent(f.discountType, f.discountValue) })}</dt>
               <dd>{money(-f.discount)}</dd>
             </div>
           </>

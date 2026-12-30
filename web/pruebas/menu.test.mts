@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { describe, test } from "node:test";
 import { companyInUse, financeMenu, isCurrent, isGroup, placeOf, rememberedBrand, scopeQuery, switchTo, webMenu, type Item, type Place } from "../src/payload/admin/nav/menu.js";
 
@@ -24,6 +25,14 @@ describe("menú del panel: en qué empresa y en qué parte se está", () => {
         }
       }
     }
+  });
+
+  test("todo lo que se edita una sola vez (globals) está en algún menú", () => {
+    const folder = new URL("../src/payload/globals/", import.meta.url);
+    const slugs = fs.readdirSync(folder).map((file) => /^ {2}slug: "([\w-]+)"/m.exec(fs.readFileSync(new URL(file, folder), "utf8"))?.[1]);
+    const reachable = companies.flatMap((c) => items(webMenu(c.brand)).map((i) => i.href));
+    assert.ok(slugs.length > 0);
+    for (const slug of slugs) assert.ok(reachable.includes(`/admin/globals/${slug}`), `No hay cómo llegar a ${slug}`);
   });
 
   test("las pantallas que suman las tres no se quedan con la última empresa", () => {

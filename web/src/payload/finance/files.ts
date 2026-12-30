@@ -25,6 +25,12 @@ export const recipient = (input: Input): string => {
   return to;
 };
 
+/** El correo al que se envió queda en la ficha del cliente, si no tenía: la próxima vez ya está escrito. */
+export async function keepEmail(req: PayloadRequest, client: unknown, email: string) {
+  if (!client || typeof client !== "object" || !("id" in client) || ("email" in client && client.email)) return;
+  await req.payload.update({ collection: "clientes", id: client.id as number, data: { email }, depth: 0, overrideAccess: true, req });
+}
+
 /** Envía el PDF guardado, el mismo archivo que se ve en el panel. */
 export async function mailPdf(req: PayloadRequest, { to, pdf, company, title, filename, summary }: Mail) {
   if (!emailConfigured()) throw financeError("El correo no está activo en este entorno. Descarga el PDF y envíalo tú.", 503);

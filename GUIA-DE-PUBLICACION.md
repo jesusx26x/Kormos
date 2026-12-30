@@ -10,7 +10,7 @@ Tiempo total: unas 2 a 3 horas, más la espera de la verificación del dominio (
 > - Dominio **grupoarpad.com** comprado en Vercel y conectado: `www.grupoarpad.com` redirige a `grupoarpad.com`, y `NEXT_PUBLIC_SITE_URL` ya apunta al dominio. La dirección **https://kormos-alpha.vercel.app** sigue funcionando.
 > - Las vistas previas de otras ramas están desactivadas, porque usarían la misma base de datos que el sitio.
 >
-> - Correo (paso 9): cuenta de Resend con el Gmail de Arpad, dominio agregado con la configuración automática de Vercel, `RESEND_API_KEY`, `EMAIL_FROM` (`novedades@grupoarpad.com`) y `EMAIL_FROM_NAME` (`Grupo Arpad`) en Vercel, y un registro DMARC. Cada correo de una marca sale con el nombre de esa marca, y las respuestas llegan al correo que la marca tiene en **Ajustes → Datos de las marcas**.
+> - Correo (paso 9): cuenta de Resend con el Gmail de Arpad, dominio agregado con la configuración automática de Vercel, `RESEND_API_KEY`, `EMAIL_FROM` (`novedades@grupoarpad.com`) y `EMAIL_FROM_NAME` (`Grupo Arpad`) en Vercel, y un registro DMARC. Cada correo de una marca sale con el nombre de esa marca, y las respuestas llegan al correo que la marca tiene en **Página web → Para las tres marcas → Datos y portada**.
 >
 > Falta: el 10 (revisión final), Google Search Console y los perfiles de Google Maps de cada marca.
 
@@ -356,7 +356,7 @@ Si nadie de Dirección puede entrar, quien tenga las llaves puede darle el rol a
 ### 12.7 Google Analytics
 
 1. En [analytics.google.com](https://analytics.google.com), cree una propiedad **GA4** con la zona horaria de Santo Domingo y un flujo de datos web con la dirección del sitio.
-2. Copie el **ID de medición** (empieza por `G-`) y péguelo en el panel, en **Ajustes → Legal y medición**. No hace falta publicar nada.
+2. Copie el **ID de medición** (empieza por `G-`) y péguelo en el panel, en **Página web → Para las tres marcas → Legal y medición**. No hace falta publicar nada.
 3. En la propiedad, **Administrar → Eventos clave**, marque `generate_lead` (alguien abrió WhatsApp para escribirles) y `sign_up` (se suscribió).
 
 En el panel, en las páginas de confirmar y de baja y para quien no acepta las cookies, Google no carga.

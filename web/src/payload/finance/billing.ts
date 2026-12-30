@@ -13,6 +13,27 @@ export const QUOTE_TITLE = "Cotización";
 /** Texto que lleva todo documento mientras el panel no emita comprobantes fiscales. */
 export const NOT_FISCAL = "Documento interno. No válido como comprobante fiscal.";
 
+/** Cada línea guarda un solo texto: el nombre de lo que se ofrece y, debajo, su descripción breve. */
+export function lineParts(description: string): { name: string; detail: string } {
+  const [name, ...rest] = description.trim().split(/\r?\n/);
+  return { name: name.trim(), detail: rest.join("\n").trim() };
+}
+export const joinLine = (name: string, detail: string) => [name.trim(), detail.trim()].filter(Boolean).join("\n");
+/** Lo que dice el concepto si nadie escribe otro: lo primero que se ofrece y cuánto más hay. */
+export function conceptOf(names: string[]): string {
+  const [first, ...rest] = names.map((n) => n.trim()).filter(Boolean);
+  if (!first) return "";
+  const more = rest.length > 0 ? ` y ${rest.length} más` : "";
+  return `${first.slice(0, 120 - more.length)}${more}`;
+}
+/** «Descuento (10 %)». Si se escribió como monto, dice qué parte del total es. */
+export function discountLabel({ subtotal, discount, percent }: { subtotal: number; discount: number; percent?: number | null }): string {
+  const shown = percent ?? Math.round((discount / subtotal) * 10_000) / 100;
+  return shown > 0 ? `Descuento (${shown} %)` : "Descuento";
+}
+/** El porcentaje tal como se escribió, o nada si fue un monto. */
+export const writtenPercent = (type: DiscountType, value: number) => (type === "porcentaje" && value > 0 ? value : null);
+
 const MILLI = 1000;
 /** Cantidades con hasta 3 decimales: 2.5 metros, 0.75 días. */
 export const validQuantity = (q: unknown): q is number => typeof q === "number" && q > 0 && q <= 1_000_000 && Math.abs(q * MILLI - Math.round(q * MILLI)) < 1e-6;
@@ -28,7 +49,7 @@ export function computeBill(lines: LineInput[], discountType: DiscountType, disc
   if (lines.length === 0) return "Agrega al menos una línea.";
   const priced = [];
   for (const [i, l] of lines.entries()) {
-    if (!l.description.trim()) return `Escribe la descripción de la línea ${i + 1}.`;
+    if (!l.description.trim()) return `Escoge o escribe qué se ofrece en la línea ${i + 1}.`;
     if (!validQuantity(l.quantity)) return `Revisa la cantidad de la línea ${i + 1}: debe ser mayor que cero, con hasta 3 decimales.`;
     if (!Number.isSafeInteger(l.unitPrice) || l.unitPrice <= 0 || l.unitPrice > MAX_CENTS) return `Revisa el precio de la línea ${i + 1}.`;
     priced.push({ description: l.description.trim(), quantity: l.quantity, unitPrice: l.unitPrice, amount: lineAmount(l.quantity, l.unitPrice) });

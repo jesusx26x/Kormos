@@ -24,7 +24,7 @@ export async function QuoteDetail({ initPageResult }: DocumentViewServerProps) {
   if (!canManageFinance(user)) notFound();
   const q = await payload.findByID({ collection: "cotizaciones", id: Number(docID), depth: 1, disableErrors: true, overrideAccess: false, user });
   if (!q) notFound();
-  const [company, project, client, pdf] = [populated<{ name: string }>(q.company), populated<{ name: string }>(q.project), populated<Cliente>(q.client), populated<Documento>(q.pdf)];
+  const [company, project, client, pdf] = [populated<{ name: string }>(q.company), populated<{ id: number; name: string }>(q.project), populated<Cliente>(q.client), populated<Documento>(q.pdf)];
   const invoices = (await payload.find({ collection: "facturas", where: { quote: { equals: q.id }, state: { not_equals: "anulada" } }, sort: "id", pagination: false, depth: 0, overrideAccess: true })).docs;
   const billed = invoices.reduce((sum, f) => (f.state === "emitida" ? sum + f.total : sum), 0);
   const left = q.total - billed;
@@ -36,7 +36,7 @@ export async function QuoteDetail({ initPageResult }: DocumentViewServerProps) {
   const rows: [string, ReactNode][] = [
     ["Empresa", company?.name],
     ["Cliente", client ? <Link href={`/admin/collections/clientes/${client.id}`}>{q.clientName}</Link> : q.clientName],
-    ["Proyecto", project?.name],
+    ["Proyecto", project ? <Link href={`/admin/finanzas/proyecto?id=${project.id}`}>{project.name}</Link> : null],
     ["Fecha", q.date ? formatDay(q.date) : q.state === "borrador" ? "La del día en que se emita" : null],
     ["Válida hasta", q.dueDate ? formatDay(q.dueDate) : null],
     ["Entrega", q.deliveryTime],
@@ -65,7 +65,7 @@ export async function QuoteDetail({ initPageResult }: DocumentViewServerProps) {
       {q.replacedBy ? <p className={styles.notice}>Se cambió por otra versión. {version(q.replacedBy, "Ver la vigente")}</p> : null}
       {q.replaces ? <p className={styles.notice}>Es una nueva versión. {version(q.replaces, "Ver la anterior")}</p> : null}
 
-      <QuoteActions id={q.id} state={q.state} left={left} billed={billed} currency={q.currency} />
+      <QuoteActions id={q.id} state={q.state} left={left} billed={billed} currency={q.currency} newProject={q.project ? null : `${q.concept} · ${q.clientName ?? ""}`.slice(0, 120)} />
 
       {q.state === "aprobada" ? (
         <dl className={styles.figures}>

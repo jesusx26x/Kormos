@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import PDFDocument from "pdfkit";
-import { INVOICE_TITLE, NOT_FISCAL } from "../billing";
+import { discountLabel, INVOICE_TITLE, lineParts, NOT_FISCAL } from "../billing";
 import { formatDay } from "../days";
 import { formatAmount, formatMoney, type Currency } from "../money";
 import { WORDMARKS } from "./wordmarks";
@@ -22,6 +22,8 @@ export type BillSnapshot = {
   lines: { description: string; quantity: number; unitPrice: number; amount: number }[];
   subtotal: number;
   discount: number;
+  /** Si se escribió como porcentaje */
+  discountPercent?: number | null;
   total: number;
   schedule: { label: string; amount: number }[];
   terms: string | null;
@@ -185,11 +187,15 @@ export function renderInvoice(s: BillSnapshot, draft = false): Promise<Buffer> {
       y = tableHead(doc, y, color);
       for (const l of s.lines) {
         doc.font("body").fontSize(10);
-        const height = doc.heightOfString(l.description, { width: 252, lineGap: 1.5 });
+        const { name, detail } = lineParts(l.description);
+        const text = { width: 252, lineGap: 1.5 };
+        const first = doc.heightOfString(name, text);
+        const height = first + (detail ? doc.fontSize(9).heightOfString(detail, text) + 1 : 0);
         const next = room(doc, y, Math.min(height + 12, BOTTOM - MARGIN));
         y = next === y ? y : tableHead(doc, next, color);
         doc.font("body").fontSize(10).fillColor(INK);
-        doc.text(l.description, MARGIN, y, { width: 252, lineGap: 1.5 });
+        doc.text(name, MARGIN, y, text);
+        if (detail) doc.fontSize(9).fillColor(SOFT).text(detail, MARGIN, y + first + 1, text).fontSize(10).fillColor(INK);
         doc.text(quantityText(l.quantity), COLUMNS.quantity.x, y, { width: COLUMNS.quantity.width, align: "right" });
         doc.text(formatAmount(l.unitPrice), COLUMNS.price.x, y, { width: COLUMNS.price.width, align: "right" });
         doc.text(formatAmount(l.amount), COLUMNS.amount.x, y, { width: COLUMNS.amount.width, align: "right" });
@@ -200,7 +206,7 @@ export function renderInvoice(s: BillSnapshot, draft = false): Promise<Buffer> {
       y = room(doc, y + 6, 70 + s.schedule.length * 17);
       if (s.discount > 0) {
         y = totalRow(doc, y, "Subtotal", formatMoney(s.subtotal, s.currency));
-        y = totalRow(doc, y, "Descuento", formatMoney(0 - s.discount, s.currency));
+        y = totalRow(doc, y, discountLabel({ ...s, percent: s.discountPercent }), formatMoney(0 - s.discount, s.currency));
       }
       y = totalRow(doc, y + 2, "Total", formatMoney(s.total, s.currency), true);
       for (const p of s.schedule) y = totalRow(doc, y, p.label, formatMoney(p.amount, s.currency));

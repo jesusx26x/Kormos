@@ -2305,7 +2305,7 @@ export interface Marca {
   id: number;
   arpad?: {
     /**
-     * De 2 a 6 fotos horizontales y grandes (mínimo 2400 px de ancho). Pasan una tras otra con un zoom lento en la portada del sitio y arriba en el inicio de la marca. Arrástralas para cambiar el orden. Para que no se corte lo importante, abre la foto en Biblioteca → Fotos y marca su punto de enfoque. Si lo dejas vacío, se usan las fotos de siempre.
+     * De 2 a 6 fotos horizontales y grandes (mínimo 2400 px de ancho). Pasan una tras otra con un zoom lento en la portada del sitio y arriba en el inicio de la marca. Arrástralas para cambiar el orden. Para que no se corte lo importante, abre la foto en Página web → Para las tres marcas → Fotos y marca su punto de enfoque. Si lo dejas vacío, se usan las fotos de siempre.
      */
     heroPhotos?: (number | Foto)[] | null;
     /**
@@ -2327,7 +2327,7 @@ export interface Marca {
   };
   kormos?: {
     /**
-     * De 2 a 6 fotos horizontales y grandes (mínimo 2400 px de ancho). Pasan una tras otra con un zoom lento en la portada del sitio y arriba en el inicio de la marca. Arrástralas para cambiar el orden. Para que no se corte lo importante, abre la foto en Biblioteca → Fotos y marca su punto de enfoque. Si lo dejas vacío, se usan las fotos de siempre.
+     * De 2 a 6 fotos horizontales y grandes (mínimo 2400 px de ancho). Pasan una tras otra con un zoom lento en la portada del sitio y arriba en el inicio de la marca. Arrástralas para cambiar el orden. Para que no se corte lo importante, abre la foto en Página web → Para las tres marcas → Fotos y marca su punto de enfoque. Si lo dejas vacío, se usan las fotos de siempre.
      */
     heroPhotos?: (number | Foto)[] | null;
     /**
@@ -2349,7 +2349,7 @@ export interface Marca {
   };
   aracena?: {
     /**
-     * De 2 a 6 fotos horizontales y grandes (mínimo 2400 px de ancho). Pasan una tras otra con un zoom lento en la portada del sitio y arriba en el inicio de la marca. Arrástralas para cambiar el orden. Para que no se corte lo importante, abre la foto en Biblioteca → Fotos y marca su punto de enfoque. Si lo dejas vacío, se usan las fotos de siempre.
+     * De 2 a 6 fotos horizontales y grandes (mínimo 2400 px de ancho). Pasan una tras otra con un zoom lento en la portada del sitio y arriba en el inicio de la marca. Arrástralas para cambiar el orden. Para que no se corte lo importante, abre la foto en Página web → Para las tres marcas → Fotos y marca su punto de enfoque. Si lo dejas vacío, se usan las fotos de siempre.
      */
     heroPhotos?: (number | Foto)[] | null;
     /**
@@ -2373,7 +2373,7 @@ export interface Marca {
   createdAt?: string | null;
 }
 /**
- * Las primeras personas que se suscriben (y confirman su correo) reciben un cupón por correo. Para usarlo, envían la captura del cupón por WhatsApp con su pedido. En Contactos → Suscriptores se ve quién tiene cupón.
+ * Las primeras personas que se suscriben (y confirman su correo) reciben un cupón por correo. Para usarlo, envían la captura del cupón por WhatsApp con su pedido. En Para las tres marcas → Suscriptores se ve quién tiene cupón.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "promocion".

@@ -289,3 +289,9 @@ describe("permisos y protección", () => {
     }
   });
 });
+
+test("el proyecto se puede crear al anotar la cuenta", async () => {
+  const doc = await read(await owe({ projectName: "Remodelación nueva" }));
+  const project = await app.payload.findByID({ collection: "proyectos-clientes", id: doc.project as number, depth: 0 });
+  assert.deepEqual([project.name, project.company, project.status], ["Remodelación nueva", kormos, "en-curso"]);
+});

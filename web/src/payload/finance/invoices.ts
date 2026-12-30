@@ -4,7 +4,7 @@ import { recordAudit } from "../audit/record";
 import { INVOICE_TITLE } from "./billing";
 import { billData, numberFor, snapshotOf } from "./bills";
 import { dayToDb, dbToDay, financeStart, formatDay, today } from "./days";
-import { mailPdf, recipient, storePdf } from "./files";
+import { keepEmail, mailPdf, recipient, storePdf } from "./files";
 import { atomic, financeError, idOf, isCents, lockRow, once, personName, reasonOf, requireFinance, type Input } from "./input";
 import { formatMoney } from "./money";
 import { renderInvoice, type BillSnapshot } from "./pdf/render";
@@ -169,6 +169,7 @@ export async function sendInvoice(req: PayloadRequest, id: unknown, input: Input
     filename: `${INVOICE_TITLE} ${doc.number}.pdf`,
     summary: `Te enviamos la nota de cobro de «${s.concept}», por ${formatMoney(s.total, s.currency)}${s.dueDate ? `, con vencimiento el ${formatDay(s.dueDate)}` : ""}.`,
   });
+  await keepEmail(req, doc.client, to);
   await change(req, doc.id, { lastSentTo: to, lastSentAt: new Date().toISOString() });
   await recordAudit(req, { action: "modificar", collection: "facturas", docId: doc.id, title: doc.number, summary: `La envió por correo a ${to}.` });
 }

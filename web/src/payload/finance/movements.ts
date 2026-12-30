@@ -4,7 +4,7 @@ import { recordAudit } from "../audit/record";
 import { canManageFinance, canRecordExpenses, isDirection } from "../roles";
 import { dayToDb, dbToDay, financeStart, formatDay, isDay, today } from "./days";
 import { assertBalanced, isKind, KINDS, linesFor, reverse, type Kind, type Line, type Operation, type Split } from "./ledger";
-import { account, active, atomic, byName, financeError, idOf, isCents, lockRow, once, personName, reasonOf, requireFinance, textOf, type Input } from "./input";
+import { account, active, atomic, byName, financeError, idOf, isCents, lockRow, once, personName, projectOf, reasonOf, requireFinance, textOf, type Input } from "./input";
 import { requireOpen, reversalDate } from "./closing";
 import { applyTo } from "./invoices";
 import { applyToPayable } from "./payables";
@@ -19,12 +19,7 @@ async function splitsOf(req: PayloadRequest, value: unknown, total: number, kind
   for (const row of value as Input[]) {
     if (!isCents(row?.amount)) throw financeError("Cada parte del reparto necesita un monto mayor que cero.");
     const company = await active(req, "empresas", row.company, "la empresa");
-    let project: number | null = null;
-    if (row.project) {
-      const doc = await active(req, "proyectos-clientes", row.project, "el proyecto");
-      if (idOf((doc as { company?: unknown }).company) !== company.id) throw financeError("El proyecto no es de la empresa escogida.");
-      project = doc.id;
-    }
+    const project = await projectOf(req, row, company.id);
     if (splits.some((s) => s.company === company.id && s.project === project)) throw financeError("Hay dos partes iguales en el reparto: júntalas en una.");
     splits.push({ company: company.id, project, amount: row.amount });
   }

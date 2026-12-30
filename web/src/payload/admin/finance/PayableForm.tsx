@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { BASE, CURRENCIES, formatAmount, parseAmount, validRate, type Currency } from "../../finance/money";
 import { messageOf, postPayable, RequestError, type Receipt } from "./client";
+import { NEW_PROJECT, ProjectField, projectInput } from "./ProjectField";
 import { ReceiptPicker } from "./ReceiptPicker";
 import styles from "./finance.module.css";
 
@@ -30,9 +31,10 @@ type Props = {
   today: string;
   start: string;
   companies: Option[];
-  projects: (Option & { company: number })[];
+  projects: (Option & { company: number; client: number | null })[];
   categories: Option[];
-  suppliers: string[];
+  /** Con la categoría de su última cuenta, para no escogerla de nuevo */
+  suppliers: { name: string; category: number | null }[];
   requested: { company: number | null; project: number | null; supplier: string };
   initial?: PayableInitial;
 };
@@ -46,7 +48,11 @@ export function PayableForm({ today, start, companies, projects, categories, sup
   const [supplier, setSupplier] = useState(initial?.supplier ?? requested.supplier);
   const [company, setCompany] = useState(str(initial?.company ?? requested.company ?? (companies.length === 1 ? companies[0].id : null)));
   const [project, setProject] = useState(str(initial ? initial.project : requested.project));
-  const [category, setCategory] = useState(str(initial?.category));
+  const [projectName, setProjectName] = useState("");
+  // Vacía hasta que alguien la escoja: mientras tanto vale la última de ese proveedor
+  const [ownCategory, setCategory] = useState<string | null>(initial ? str(initial.category) : null);
+  const usual = suppliers.find((s) => s.name.trim().toLocaleLowerCase("es") === supplier.trim().toLocaleLowerCase("es"))?.category;
+  const category = ownCategory ?? (categories.some((c) => c.id === usual) ? str(usual) : "");
   const [date, setDate] = useState(initial?.date ?? today);
   const [dueDate, setDueDate] = useState(initial?.dueDate ?? "");
   const [total, setTotal] = useState(initial ? formatAmount(initial.total) : "");
@@ -68,6 +74,7 @@ export function PayableForm({ today, start, companies, projects, categories, sup
     if (!parseAmount(total)) return "Escribe el monto. Usa coma para los miles y punto para los centavos.";
     if (currency !== BASE && !validRate(Number(rate))) return "Escribe la tasa del día, por ejemplo 58.25.";
     if (!company) return "Escoge la empresa.";
+    if (project === NEW_PROJECT && !projectName.trim()) return "Escribe el nombre del proyecto nuevo.";
     if (!category) return "Escoge la categoría.";
     if (dueDate && dueDate < date) return "El vencimiento no puede ser antes de la compra.";
     if (initial && reason.trim().length < 4) return "Escribe el motivo del cambio: queda en el historial.";
@@ -85,7 +92,7 @@ export function PayableForm({ today, start, companies, projects, categories, sup
         concept,
         supplier,
         company: Number(company),
-        project: project ? Number(project) : null,
+        ...projectInput(project, projectName),
         category: Number(category),
         date,
         dueDate: dueDate || null,
@@ -133,8 +140,8 @@ export function PayableForm({ today, start, companies, projects, categories, sup
         <small>Un proveedor, un contratista o quien pagó de su bolsillo. Si es nuevo, se crea su ficha.</small>
       </label>
       <datalist id={`proveedores-${key}`}>
-        {suppliers.map((n) => (
-          <option key={n} value={n} />
+        {suppliers.map((s) => (
+          <option key={s.name} value={s.name} />
         ))}
       </datalist>
       <label className={styles.field}>
@@ -189,7 +196,7 @@ export function PayableForm({ today, start, companies, projects, categories, sup
                 checked={company === String(c.id)}
                 onChange={() => {
                   setCompany(String(c.id));
-                  setProject("");
+                  if (project !== NEW_PROJECT) setProject("");
                 }}
               />
               <span>{c.name}</span>
@@ -198,19 +205,7 @@ export function PayableForm({ today, start, companies, projects, categories, sup
         </div>
       </fieldset>
       <div className={styles.pair}>
-        <label className={styles.field}>
-          <span>Proyecto</span>
-          <select disabled={fixed} value={project} onChange={(e) => setProject(e.currentTarget.value)}>
-            <option value="">Sin proyecto</option>
-            {projects
-              .filter((p) => String(p.company) === company)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-          </select>
-        </label>
+        <ProjectField projects={projects.filter((p) => String(p.company) === company)} value={project} onChange={setProject} name={projectName} onName={setProjectName} canCreate disabled={fixed} />
         <label className={styles.field}>
           <span>Categoría</span>
           <select disabled={fixed} value={category} onChange={(e) => setCategory(e.currentTarget.value)}>
