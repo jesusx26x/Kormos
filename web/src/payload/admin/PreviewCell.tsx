@@ -11,7 +11,9 @@ const PHOTO_FIELDS = ["images", "cover", "image", "photo", "swatch"] as const;
  * Foto principal y nombre de la fila en una sola celda, con enlace a la ficha:
  * se reconoce la pieza por la foto y se abre tocando cualquiera de los dos.
  */
-export async function PreviewCell({ rowData, payload, collectionConfig }: DefaultServerCellComponentProps) {
+export async function PreviewCell({ rowData, payload, collectionConfig }: Partial<Pick<DefaultServerCellComponentProps, "rowData">> & Omit<DefaultServerCellComponentProps, "rowData">) {
+  // Al abrir una ficha, Payload dibuja también esta celda, sin fila y sin mostrarla
+  if (!rowData) return null;
   let value: unknown = null;
   for (const f of PHOTO_FIELDS) {
     const v = Array.isArray(rowData[f]) ? rowData[f][0] : rowData[f];
