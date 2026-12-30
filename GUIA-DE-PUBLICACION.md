@@ -292,7 +292,7 @@ En GitHub: **Settings → General → Danger Zone → Change visibility → Priv
 3. Al conectarlo al proyecto, escoja solo **Production**, ponga `DOCUMENTOS` como prefijo de las variables y marque la opción que crea la clave de lectura y escritura (la usa el respaldo). **No deje el prefijo vacío:** las fotos del sitio empezarían a guardarse en el almacén privado y no se verían.
 4. **Deployments → ⋯ → Redeploy**.
 
-**Cómo comprobarlo:** en **Settings → Environment Variables** aparece `DOCUMENTOS_READ_WRITE_TOKEN`. Sin ella, el panel no acepta recibos y lo dice.
+**Cómo comprobarlo:** en **Settings → Environment Variables** aparece `DOCUMENTOS_READ_WRITE_TOKEN`, y el registro de la publicación dice **Almacén privado: guarda, lee y no se abre sin permiso**. Sin la clave, el panel no acepta recibos y lo dice.
 
 ### 12.3 Respaldo diario
 
