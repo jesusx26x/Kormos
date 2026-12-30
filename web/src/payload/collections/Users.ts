@@ -3,6 +3,8 @@ import { directionOrSelf, directionVerified, directionVerifiedField, directionVe
 import { auditHooks } from "../audit/record";
 import { passwordResetEmail, SITE } from "../emails";
 import { blockDeleteOwnOrLastDirector, protectRoles } from "../hooks";
+import { phoneEndpoints } from "../phone/endpoints";
+import { forgetPhones } from "../phone/phones";
 import { isDirection, ROLES, type Role } from "../roles";
 import { guardAccount, notifyAccount } from "../security/account";
 import { twoStepEndpoints } from "../twoStep/endpoints";
@@ -49,7 +51,7 @@ export const Users: CollectionConfig = {
   },
   access: { read: directionOrSelf, create: directionVerified, update: directionVerifiedOrSelf, delete: directionVerified, unlock: directionVerified },
   disableDuplicate: true,
-  endpoints: twoStepEndpoints,
+  endpoints: [...twoStepEndpoints, ...phoneEndpoints],
   hooks: {
     ...audit,
     beforeOperation: [checkBeforeLogin, guardAccount],
@@ -57,6 +59,7 @@ export const Users: CollectionConfig = {
     beforeChange: [protectRoles],
     beforeDelete: [blockDeleteOwnOrLastDirector],
     afterChange: [...audit.afterChange, notifyAccount],
+    afterDelete: [...audit.afterDelete, async ({ id, req }) => void (await forgetPhones(req.payload, Number(id), req))],
   },
   fields: [
     { name: "name", label: "Nombre", type: "text", admin: { description: "El nombre con el que te saluda el inicio del panel." } },

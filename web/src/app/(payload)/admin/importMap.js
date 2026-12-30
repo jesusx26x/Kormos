@@ -36,8 +36,10 @@ import { Nav as Nav_4c4f62c4eb1bb48171f8902617447ecd } from '../../../payload/ad
 import { TestBanner as TestBanner_fe32eb75d2e86cd142684d3b5ba68760 } from '../../../payload/admin/Brand'
 import { Icon as Icon_fe32eb75d2e86cd142684d3b5ba68760 } from '../../../payload/admin/Brand'
 import { Logo as Logo_fe32eb75d2e86cd142684d3b5ba68760 } from '../../../payload/admin/Brand'
+import { HomeButton as HomeButton_3ea87d0a9e083386964e41b5cbca3cef } from '../../../payload/admin/nav/HomeButton'
 import { Dashboard as Dashboard_fc7b3c28f7af7a7ce2ddde1f00b6dd10 } from '../../../payload/admin/Dashboard'
 import { Login as Login_9d4d8a4e3852d338b4427a232ef4acfe } from '../../../payload/admin/Login'
+import { Approve as Approve_643765fe6afda7dede02c8aab86395c4 } from '../../../payload/admin/Approve'
 import { BrandHome as BrandHome_b882b2f282ecc889b2479c0ed71a7574 } from '../../../payload/admin/BrandHome'
 import { FinanceHome as FinanceHome_356cccd9090fb7769d6f3f111ffcdfe0 } from '../../../payload/admin/finance/FinanceHome'
 import { RegisterView as RegisterView_ee37b86042b1d2570d2c9535fe564788 } from '../../../payload/admin/finance/RegisterView'
@@ -96,8 +98,10 @@ export const importMap = {
   "/payload/admin/Brand#TestBanner": TestBanner_fe32eb75d2e86cd142684d3b5ba68760,
   "/payload/admin/Brand#Icon": Icon_fe32eb75d2e86cd142684d3b5ba68760,
   "/payload/admin/Brand#Logo": Logo_fe32eb75d2e86cd142684d3b5ba68760,
+  "/payload/admin/nav/HomeButton#HomeButton": HomeButton_3ea87d0a9e083386964e41b5cbca3cef,
   "/payload/admin/Dashboard#Dashboard": Dashboard_fc7b3c28f7af7a7ce2ddde1f00b6dd10,
   "/payload/admin/Login#Login": Login_9d4d8a4e3852d338b4427a232ef4acfe,
+  "/payload/admin/Approve#Approve": Approve_643765fe6afda7dede02c8aab86395c4,
   "/payload/admin/BrandHome#BrandHome": BrandHome_b882b2f282ecc889b2479c0ed71a7574,
   "/payload/admin/finance/FinanceHome#FinanceHome": FinanceHome_356cccd9090fb7769d6f3f111ffcdfe0,
   "/payload/admin/finance/RegisterView#RegisterView": RegisterView_ee37b86042b1d2570d2c9535fe564788,

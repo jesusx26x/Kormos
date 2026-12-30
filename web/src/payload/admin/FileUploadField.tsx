@@ -5,8 +5,9 @@ import type { UploadFieldClientComponent } from "payload";
 import { useEffect, useRef, useState } from "react";
 import { MAX_UPLOAD_BYTES, STORAGE_BLOCK, STORAGE_FULL_MESSAGE, tooBigMessage, type StorageUsage } from "../storageLimits";
 import styles from "./admin.module.css";
+import { formatDateTime } from "./dates";
 
-type Archivo = { id: number; filename: string; filesize?: number | null; url?: string | null };
+type Archivo = { id: number; filename: string; createdAt: string; filesize?: number | null; url?: string | null };
 
 const sizeFmt = (bytes?: number | null) =>
   !bytes ? "" : bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -26,6 +27,9 @@ export const FileUploadField: UploadFieldClientComponent = (props) => {
   const [loaded, setLoaded] = useState<Archivo | null>(null);
   const file = value && loaded?.id === value ? loaded : null;
   const [uploading, setUploading] = useState(false);
+  const [choices, setChoices] = useState<Archivo[] | null>(null);
+  const listTitle = useRef<HTMLParagraphElement>(null);
+  const chooseButton = useRef<HTMLButtonElement>(null);
   const label = typeof field.label === "string" ? field.label : format.toUpperCase();
 
   useEffect(() => {
@@ -39,6 +43,28 @@ export const FileUploadField: UploadFieldClientComponent = (props) => {
       alive = false;
     };
   }, [value]);
+
+  useEffect(() => {
+    if (choices) listTitle.current?.focus();
+  }, [choices]);
+
+  async function showUploaded() {
+    const res = await fetch(`/api/archivos?where[format][equals]=${format}&sort=-createdAt&limit=100&depth=0`, { credentials: "include" }).catch(() => null);
+    if (!res?.ok) return void toast.error("No se pudo cargar la lista. Inténtalo de nuevo.");
+    setChoices((await res.json()).docs);
+  }
+
+  async function choose(chosen: Archivo | null) {
+    if (chosen) {
+      // Un archivo puede seguir en la lista y ya no estar en el almacén: la ficha ofrecería una descarga rota
+      const res = await fetch(chosen.url ?? "", { method: "HEAD" }).catch(() => null);
+      if (res?.status === 404) return void toast.error("Ese archivo ya no existe en el almacén. Escoge otro o súbelo de nuevo.");
+      setValue(chosen.id);
+      toast.success("Archivo puesto. Guarda la ficha para publicarlo.");
+    }
+    setChoices(null);
+    chooseButton.current?.focus();
+  }
 
   async function upload(chosen: File) {
     if (!chosen.name.toLowerCase().endsWith(`.${format}`)) {
@@ -109,7 +135,10 @@ export const FileUploadField: UploadFieldClientComponent = (props) => {
       ) : null}
       <div className={styles.fileActions}>
         <button type="button" className={styles.notifyButton} disabled={uploading} onClick={() => input.current?.click()}>
-          {uploading ? "Subiendo…" : file ? "Cambiar archivo" : "Elegir archivo"}
+          {uploading ? "Subiendo…" : file ? "Subir otro" : "Subir archivo"}
+        </button>
+        <button ref={chooseButton} type="button" className={styles.fileRemove} disabled={uploading} aria-expanded={Boolean(choices)} onClick={() => void (choices ? choose(null) : showUploaded())}>
+          {choices ? "Cerrar la lista" : "Escoger uno ya subido"}
         </button>
         {file && !uploading ? (
           <button type="button" className={styles.fileRemove} onClick={() => setValue(null)}>
@@ -117,6 +146,21 @@ export const FileUploadField: UploadFieldClientComponent = (props) => {
           </button>
         ) : null}
       </div>
+      {choices ? (
+        <div className={styles.fileChoices}>
+          <p ref={listTitle} tabIndex={-1}>
+            {choices.length ? `Archivos .${format} ya subidos:` : `Todavía no hay ningún archivo .${format} subido.`}
+          </p>
+          {choices.map((c) => (
+            <button key={c.id} type="button" onClick={() => void choose(c)} aria-pressed={c.id === value}>
+              <strong>{c.filename}</strong>
+              <small>
+                {sizeFmt(c.filesize)} · {formatDateTime(c.createdAt)}
+              </small>
+            </button>
+          ))}
+        </div>
+      ) : null}
       {uploading ? <p className={styles.readyHint}>Un archivo grande puede tardar unos minutos. No cierres esta página.</p> : null}
       <input ref={input} type="file" accept={`.${format}`} hidden onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
     </div>

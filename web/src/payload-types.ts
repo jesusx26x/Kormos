@@ -98,6 +98,8 @@ export interface Config {
     respaldos: Respaldo;
     'intentos-codigo': IntentosCodigo;
     limites: Limite;
+    celulares: Celulare;
+    'entradas-pendientes': EntradasPendiente;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -136,6 +138,8 @@ export interface Config {
     respaldos: RespaldosSelect<false> | RespaldosSelect<true>;
     'intentos-codigo': IntentosCodigoSelect<false> | IntentosCodigoSelect<true>;
     limites: LimitesSelect<false> | LimitesSelect<true>;
+    celulares: CelularesSelect<false> | CelularesSelect<true>;
+    'entradas-pendientes': EntradasPendientesSelect<false> | EntradasPendientesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1241,6 +1245,33 @@ export interface Limite {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "celulares".
+ */
+export interface Celulare {
+  id: number;
+  userId: number;
+  key: string;
+  label: string;
+  subscription: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "entradas-pendientes".
+ */
+export interface EntradasPendiente {
+  id: number;
+  userId: number;
+  waitHash: string;
+  approveHash: string;
+  number: string;
+  status: string;
+  from: string;
+  expiresAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1386,6 +1417,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'limites';
         value: number | Limite;
+      } | null)
+    | ({
+        relationTo: 'celulares';
+        value: number | Celulare;
+      } | null)
+    | ({
+        relationTo: 'entradas-pendientes';
+        value: number | EntradasPendiente;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2107,6 +2146,31 @@ export interface IntentosCodigoSelect<T extends boolean = true> {
 export interface LimitesSelect<T extends boolean = true> {
   key?: T;
   count?: T;
+  expiresAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "celulares_select".
+ */
+export interface CelularesSelect<T extends boolean = true> {
+  userId?: T;
+  key?: T;
+  label?: T;
+  subscription?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "entradas-pendientes_select".
+ */
+export interface EntradasPendientesSelect<T extends boolean = true> {
+  userId?: T;
+  waitHash?: T;
+  approveHash?: T;
+  number?: T;
+  status?: T;
+  from?: T;
   expiresAt?: T;
 }
 /**

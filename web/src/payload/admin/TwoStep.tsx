@@ -5,18 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { canManageFinance, isDirection, needsTwoStep } from "../roles";
 import styles from "./admin.module.css";
-
-async function post<T>(path: string, body: { code?: string; password?: string } = {}): Promise<T> {
-  const res = await fetch(`/api/usuarios/${path}`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.errors?.[0]?.message ?? "No se pudo completar. Inténtalo de nuevo.");
-  return data as T;
-}
+import { Ask, ErrorLine, useAction } from "./accessParts";
+import { PhoneNotices } from "./PhoneNotices";
+import { postUsers as post } from "./post";
 
 /** Tarjeta de la verificación en dos pasos en "Tu cuenta" y en la ficha de cada usuario. */
 export function TwoStepField() {
@@ -32,74 +23,6 @@ export function TwoStepField() {
       {String(user.id) === String(id) ? <OwnTwoStep active={Boolean(value)} /> : <OtherTwoStep id={id} active={Boolean(value)} />}
     </section>
   );
-}
-
-type AskProps = {
-  /** Qué se escribe: el código del celular o la contraseña de quien está usando el panel */
-  kind: "code" | "password";
-  submit: string;
-  busy: boolean;
-  onSubmit: (value: string) => void;
-  onCancel: () => void;
-};
-
-function Ask({ kind, submit, busy, onSubmit, onCancel }: AskProps) {
-  const [value, setValue] = useState("");
-  const send = () => {
-    if (!busy && value.trim()) onSubmit(value);
-  };
-  return (
-    // No es un <form>: la tarjeta ya está dentro del formulario de la cuenta
-    <div className={styles.codeRow}>
-      <label className={styles.field}>
-        <span>{kind === "code" ? "Código" : "Tu contraseña"}</span>
-        <input
-          type={kind === "code" ? "text" : "password"}
-          autoComplete={kind === "code" ? "one-time-code" : "current-password"}
-          spellCheck={false}
-          maxLength={kind === "code" ? 16 : 200}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter") return;
-            e.preventDefault();
-            send();
-          }}
-        />
-      </label>
-      <button type="button" className={styles.notifyButton} disabled={busy || !value.trim()} onClick={send}>
-        {busy ? "Un momento…" : submit}
-      </button>
-      <button type="button" className={styles.linkButton} onClick={onCancel}>
-        Cancelar
-      </button>
-    </div>
-  );
-}
-
-const ErrorLine = ({ error }: { error: string | null }) =>
-  error ? (
-    <p className={styles.formError} role="alert">
-      {error}
-    </p>
-  ) : null;
-
-/** Ejecuta una acción a la vez y guarda su mensaje de error. */
-function useAction() {
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function run(action: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo completar. Inténtalo de nuevo.");
-    }
-    setBusy(false);
-  }
-  return { error, busy, run, clear: () => setError(null) };
 }
 
 function OwnTwoStep({ active: initial }: { active: boolean }) {
@@ -196,7 +119,7 @@ function OwnTwoStep({ active: initial }: { active: boolean }) {
   if (active) {
     return (
       <>
-        <p className={styles.readyHint}>Activa. Al entrar se pide tu contraseña y un código de tu celular.</p>
+        <p className={styles.readyHint}>Activa. Al entrar se pide tu contraseña y tu celular.</p>
         {asking ? (
           <Ask
             kind="code"
@@ -219,6 +142,7 @@ function OwnTwoStep({ active: initial }: { active: boolean }) {
           </button>
         )}
         <ErrorLine error={error} />
+        <PhoneNotices />
       </>
     );
   }

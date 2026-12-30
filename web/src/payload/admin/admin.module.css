@@ -35,6 +35,11 @@
   margin-bottom: 14px;
 }
 
+/* Los colores de las marcas se pierden sobre el fondo oscuro */
+:global(html[data-theme="dark"]) .loginMarks {
+  filter: brightness(0) invert(0.92);
+}
+
 .loginTitle {
   margin: 0;
   font-family: var(--font-display-admin);
@@ -899,6 +904,55 @@
   cursor: pointer;
 }
 
+.fileChoices {
+  display: grid;
+  max-width: 560px;
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 12px;
+}
+
+.fileChoices p {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--theme-elevation-650);
+  outline: none;
+}
+
+.fileChoices button {
+  display: grid;
+  gap: 2px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-top: 1px solid var(--theme-elevation-150);
+  background: none;
+  color: var(--theme-text);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.fileChoices button:hover,
+.fileChoices button[aria-pressed="true"] {
+  background: var(--theme-elevation-100);
+}
+
+.fileChoices button:focus-visible {
+  outline: 2px solid var(--theme-elevation-500);
+  outline-offset: -2px;
+}
+
+.fileChoices strong {
+  font-weight: 500;
+}
+
+.fileChoices small {
+  color: var(--theme-elevation-650);
+}
+
 /* ==================== Campos de la ficha ==================== */
 .slugField {
   margin-bottom: 24px;
@@ -1157,6 +1211,108 @@
 
 .loginForm .linkButton {
   justify-self: center;
+}
+
+/* ==================== Aprobar la entrada desde el celular ==================== */
+.approveTitle {
+  margin: 0;
+  font-family: var(--font-display-admin);
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.approveTitle:focus {
+  outline: none;
+}
+
+.phoneWait {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.phoneNumber {
+  padding: 6px 28px 10px;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 14px;
+  background: var(--theme-elevation-50);
+  font-size: 3.4rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+}
+
+.phoneStatus {
+  margin: 0;
+  color: var(--theme-elevation-650);
+}
+
+.field .approveNumber {
+  min-height: 72px;
+  font-size: 2.2rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+.denyButton {
+  min-height: 48px;
+  padding: 10px 24px;
+  border: 1px solid var(--theme-error-500);
+  border-radius: 999px;
+  background: none;
+  color: var(--theme-error-600);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.denyButton:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* Avisos al celular, en «Tu cuenta» */
+.phones {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--theme-elevation-150);
+}
+
+.phones h4 {
+  margin: 0;
+  font-weight: 500;
+}
+
+.phones p {
+  margin: 0;
+}
+
+.phoneList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phoneList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--theme-elevation-150);
+}
+
+.phoneList small {
+  display: block;
+  color: var(--theme-elevation-650);
 }
 
 .codeRow {

@@ -19,6 +19,20 @@ Además de la contraseña, pide un código que solo aparece en tu celular. Así,
 
 Dirección y Administración la necesitan para ver las finanzas. Si pierdes el celular, entra con un código de recuperación. Si tampoco los tienes, otra persona de Dirección puede quitarla en **Ajustes → Usuarios**, y la activas de nuevo.
 
+### Aprobar la entrada desde el celular
+
+Con los dos pasos activos, puedes recibir un aviso en el celular en lugar de escribir el código. Se activa una vez, desde el propio celular:
+
+1. **En Android:** abre `/admin` con Chrome y entra. **En iPhone:** ábrelo con Safari, toca **Compartir → Agregar a inicio**, y entra desde el icono que aparece.
+2. Pulsa tu usuario, busca **Aviso en el celular** y toca **Activar en este celular**. Te pide tu contraseña, el código de tu aplicación (si acabas de usar uno, espera al siguiente) y permiso para mostrar avisos.
+3. Te llega un aviso de prueba. Ya está.
+
+Desde entonces, al entrar en la computadora aparece un número grande y al celular le llega **¿Estás entrando al panel?**. Tócalo, escribe el número y pulsa **Sí, soy yo**. La computadora entra sola.
+
+- **Si llega un aviso y no eres tú, pulsa «No fui yo»** y cambia tu contraseña: quien lo intentó la sabe.
+- El aviso dura 3 minutos. Si no llega, pulsa **Prefiero escribir el código**: la aplicación y los códigos de recuperación siguen sirviendo.
+- Si cambias de celular, quita el viejo en esa misma parte.
+
 ## Quién puede hacer qué
 
 Solo Dirección, con su verificación en dos pasos activa, crea usuarios y cambia roles, en **Ajustes → Usuarios**.
@@ -155,6 +169,8 @@ Es lo primero que ves al entrar:
 - **Una puerta por empresa,** con dos caminos: **Página web** (lo que se ve en el sitio) y **Finanzas** (su dinero).
 - **Necesita tu atención:** aparece solo si hay algo que hacer, como un gasto por aprobar, una cuenta vencida o un respaldo atrasado.
 
+Para volver aquí desde cualquier pantalla, pulsa **Inicio**: está arriba a la izquierda y también es lo primero del menú.
+
 ## El menú de la izquierda
 
 En una computadora está siempre a la vista. En el teléfono o la tableta se abre con el botón de las tres rayas, arriba a la izquierda.
@@ -175,7 +191,7 @@ En **Página web** hay una pantalla con todas las funciones de la marca y, en Ko
    - **Fotos y acabados:** sube las fotos arrastrándolas al recuadro. La primera es la principal. Si la pieza se ofrece en varias maderas o telas, agrégalas en "Acabados disponibles" y, si tienes, sube las fotos de cada acabado.
    - **Medidas y materiales:** alto, ancho y fondo en centímetros, y los materiales.
    - **Precio y estado:** el precio, la moneda (RD$ o US$) y si se muestra o no. Si no lo muestras, el sitio dice "Precio a consultar". El estado puede ser Disponible, Bajo pedido, Próximamente o Agotado. Nunca se muestran cantidades.
-   - **Archivos:** el modelo de SketchUp, el plano de AutoCAD y la ficha en PDF, si los tienes. Pulsa **Elegir archivo**, escoge el archivo en tu computadora o celular y espera a que diga "Archivo listo". Un archivo grande puede tardar unos minutos. El máximo es 75 MB por archivo.
+   - **Archivos:** el modelo de SketchUp, el plano de AutoCAD y la ficha en PDF, si los tienes. Pulsa **Subir archivo**, escoge el archivo en tu computadora o celular y espera a que diga "Archivo listo". Si ya lo subiste antes, pulsa **Escoger uno ya subido**. Un archivo grande puede tardar unos minutos. El máximo es 75 MB por archivo.
 3. Mira la tarjeta **Antes de publicar**, a la derecha: se va marcando sola. Cuando todo lo obligatorio está listo, se pone verde y dice "Lista para publicar".
 4. Pulsa **Guardar**. La pieza aparece en el sitio en la siguiente visita.
 5. Pulsa **Ver en el sitio** (en la tarjeta) para revisarla.

@@ -17,6 +17,7 @@ import * as migration_20261229_184308_finanzas_por_pagar from './20261229_184308
 import * as migration_20261229_185501_finanzas_cierre from './20261229_185501_finanzas_cierre';
 import * as migration_20261229_194516_limites_de_intentos from './20261229_194516_limites_de_intentos';
 import * as migration_20261229_200249_legal_y_consentimiento from './20261229_200249_legal_y_consentimiento';
+import * as migration_20261230_002739_avisos_en_el_celular from './20261230_002739_avisos_en_el_celular';
 
 export const migrations = [
   {
@@ -112,6 +113,11 @@ export const migrations = [
   {
     up: migration_20261229_200249_legal_y_consentimiento.up,
     down: migration_20261229_200249_legal_y_consentimiento.down,
-    name: '20261229_200249_legal_y_consentimiento'
+    name: '20261229_200249_legal_y_consentimiento',
+  },
+  {
+    up: migration_20261230_002739_avisos_en_el_celular.up,
+    down: migration_20261230_002739_avisos_en_el_celular.down,
+    name: '20261230_002739_avisos_en_el_celular'
   },
 ];
