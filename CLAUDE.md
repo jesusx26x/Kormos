@@ -45,6 +45,7 @@ Desde `web/`, con Node 24:
 - `generate:types` y `generate:importmap` fallan sin `PAYLOAD_SECRET`. Su resultado también cambia al tocar una descripción o un componente, y GitHub lo comprueba.
 - PostgreSQL no deja crear una opción de un campo y usarla por defecto en la misma migración: haz dos.
 - `libro` y las facturas emitidas son inmutables por disparadores escritos a mano en sus migraciones. Al regenerarlas, vuelve a añadirlos.
+- La celda (`Cell`) de un campo de tipo `ui` se dibuja también al abrir la ficha, sin `rowData`: devuelve `null` si falta (`PreviewCell`).
 - El CSS sin capa de `custom.css` gana al de Payload, que va en una: no hace falta `!important`.
 - El botón que abre el menú está fuera de `.template-default`: se alcanza con `:has(.nav-toggler--is-open)`.
 - La ruta de arriba (`StepNav`) no lleva enlace al inicio si está vacía, como en las finanzas: el camino al inicio es `HomeButton`, que va en `components.actions`. Una pantalla propia que use `DefaultTemplate` tiene que pasarle `viewActions`, o sale sin él (`finance/Screen.tsx`).
