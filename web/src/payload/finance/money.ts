@@ -54,3 +54,11 @@ export function toBase(cents: number, rate: number): number {
   const scaled = BigInt(cents) * BigInt(Math.round(rate * RATE_SCALE));
   return Number((scaled + BigInt(RATE_SCALE / 2)) / BigInt(RATE_SCALE));
 }
+
+/** Un precio en la otra moneda, a la tasa del día: así se cotiza en pesos lo que está en dólares, y al revés. */
+export function exchange(cents: number, from: Currency, to: Currency, rate: number): number {
+  if (from === to) return cents;
+  if (to === BASE) return toBase(cents, rate);
+  const scaled = BigInt(Math.round(rate * RATE_SCALE));
+  return Number((BigInt(cents) * BigInt(RATE_SCALE) + scaled / BigInt(2)) / scaled);
+}

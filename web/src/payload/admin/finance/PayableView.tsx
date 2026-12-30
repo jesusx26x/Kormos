@@ -19,11 +19,12 @@ async function Payable({ initPageResult, searchParams }: AdminViewServerProps) {
   const query = searchParams ?? {};
   const all = { sort: "name", pagination: false, depth: 0, overrideAccess: true } as const;
   const inUse = { active: { equals: true } };
-  const [companies, projects, categories, suppliers, doc] = await Promise.all([
+  const [companies, projects, categories, suppliers, recent, doc] = await Promise.all([
     payload.find({ collection: "empresas", where: inUse, ...all }).then((r) => r.docs),
     payload.find({ collection: "proyectos-clientes", where: { ...inUse, status: { not_equals: "cancelado" } }, ...all }).then((r) => r.docs),
     payload.find({ collection: "categorias-finanzas", where: { ...inUse, type: { equals: "gasto" } }, ...all }).then((r) => r.docs),
     payload.find({ collection: "proveedores", where: inUse, ...all }).then((r) => r.docs),
+    payload.find({ collection: "cuentas-por-pagar", where: { state: { equals: "vigente" } }, sort: "-createdAt", limit: 300, depth: 0, overrideAccess: true, select: { supplier: true, category: true } }).then((r) => r.docs),
     query.id ? payload.findByID({ collection: "cuentas-por-pagar", id: Number(query.id), depth: 1, disableErrors: true, overrideAccess: true }) : null,
   ]);
   const editable = doc?.state === "vigente" ? doc : null;
@@ -69,9 +70,9 @@ async function Payable({ initPageResult, searchParams }: AdminViewServerProps) {
           today={today()}
           start={financeStart()}
           companies={companies.map((c) => ({ id: c.id, name: c.name }))}
-          projects={projects.map((p) => ({ id: p.id, name: p.name, company: idOf(p.company)! }))}
+          projects={projects.map((p) => ({ id: p.id, name: p.name, company: idOf(p.company)!, client: idOf(p.client) }))}
           categories={categories.map((c) => ({ id: c.id, name: c.name }))}
-          suppliers={suppliers.map((s) => s.name)}
+          suppliers={suppliers.map((s) => ({ name: s.name, category: idOf(recent.find((r) => idOf(r.supplier) === s.id)?.category) }))}
           requested={{ company: idOf(project?.company) ?? companyInUse(companies, initPageResult.req.headers), project: project?.id ?? null, supplier: suppliers.find((s) => String(s.id) === query.proveedor)?.name ?? "" }}
           initial={initial}
         />

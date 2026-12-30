@@ -77,3 +77,20 @@ export async function uploadReceipt(original: File): Promise<Receipt> {
   const { doc } = await send<{ doc: { id: number; url: string; mimeType: string } }>("/api/documentos?depth=0", { body: form });
   return { id: doc.id, name: original.name, url: doc.url, image: doc.mimeType.startsWith("image/") };
 }
+
+const LAST = "finanzas:ultimo";
+/** Lo último que usó esta persona en este aparato: ahorra dos toques en cada gasto. */
+export function readLast(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(LAST) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+export function saveLast(change: Record<string, string>) {
+  try {
+    localStorage.setItem(LAST, JSON.stringify({ ...readLast(), ...change }));
+  } catch {
+    // Sin espacio o en modo privado: solo se pierde la comodidad
+  }
+}

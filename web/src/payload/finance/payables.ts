@@ -3,7 +3,7 @@ import type { CuentasPorPagar } from "@/payload-types";
 import { recordAudit } from "../audit/record";
 import { documentsOf, joinDocuments, warnRepeated } from "./attachments";
 import { dayToDb, financeStart, formatDay, isDay, today } from "./days";
-import { active, atomic, byName, financeError, idOf, isCents, lockRow, once, personName, reasonOf, requireFinance, textOf, type Input } from "./input";
+import { active, atomic, byName, financeError, idOf, isCents, lockRow, once, personName, projectOf, reasonOf, requireFinance, textOf, type Input } from "./input";
 import { BASE, CURRENCIES, formatMoney, validRate, type Currency } from "./money";
 
 // Lo que se debe a un proveedor (o a quien pagó algo de su bolsillo). No mueve
@@ -41,12 +41,7 @@ async function prepare(req: PayloadRequest, input: Input) {
   const company = await active(req, "empresas", input.company, "la empresa");
   const category = await active(req, "categorias-finanzas", input.category, "la categoría");
   if ((category as { type?: string }).type !== "gasto") throw financeError("Esa categoría no es de gastos.");
-  let project: number | null = null;
-  if (input.project) {
-    const doc = await active(req, "proyectos-clientes", input.project, "el proyecto");
-    if (idOf((doc as { company?: unknown }).company) !== company.id) throw financeError("El proyecto no es de la empresa escogida.");
-    project = doc.id;
-  }
+  const project = await projectOf(req, input, company.id);
   const supplier = await byName(req, "proveedores", input.supplier);
   if (!supplier) throw financeError("Escribe a quién se le debe.");
   return {

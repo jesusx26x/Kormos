@@ -10,7 +10,7 @@ import { canManageFinance, isDirection } from "../roles";
  */
 export const AuditLog: CollectionConfig = {
   slug: "bitacora",
-  labels: { singular: "Apunte", plural: "Bitácora" },
+  labels: { singular: "Apunte", plural: "Historial de cambios" },
   defaultSort: "-createdAt",
   admin: {
     group: "Ajustes",

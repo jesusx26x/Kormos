@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import type { Kind } from "../../finance/ledger";
 import { BASE, CURRENCIES, distribute, formatAmount, formatMoney, parseAmount, validRate, type Currency } from "../../finance/money";
-import { postMovement, RequestError, type Receipt } from "./client";
+import { postMovement, readLast, RequestError, saveLast, type Receipt } from "./client";
+import { NEW_PROJECT, ProjectField, projectInput } from "./ProjectField";
 import { ReceiptPicker } from "./ReceiptPicker";
 import styles from "./finance.module.css";
 
@@ -15,7 +16,7 @@ export type FormOptions = {
   company: number | null;
   accounts: (Option & { currency: Currency })[];
   categories: Option[];
-  projects: (Option & { company: number })[];
+  projects: (Option & { company: number; client: number | null })[];
   partners: Option[];
   suppliers: string[];
   clients: string[];
@@ -50,7 +51,7 @@ export type Initial = {
   receipts: Receipt[];
 };
 type Props = { kind: Kind; options: FormOptions; today: string; start: string; canApprove: boolean; canManage: boolean; initial?: Initial; pendingId?: number };
-type Part = { key: number; company: string; project: string; value: string };
+type Part = { key: number; company: string; project: string; projectName: string; value: string };
 
 const METHODS = [
   ["transferencia", "Transferencia"],
@@ -59,18 +60,9 @@ const METHODS = [
   ["cheque", "Cheque"],
   ["otra", "Otra"],
 ];
-const LAST = "finanzas:ultimo";
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
 const num = (s: string) => (s ? Number(s) : null);
 
-/** Lo último que usó esta persona en este aparato: ahorra dos toques en cada gasto. */
-function readLast(): Record<string, string> {
-  try {
-    return JSON.parse(localStorage.getItem(LAST) ?? "{}");
-  } catch {
-    return {};
-  }
-}
 const noSubscribe = () => () => {};
 
 export function MovementForm(props: Props) {
@@ -100,6 +92,7 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, pen
   const [date, setDate] = useState(initial?.date ?? today);
   const [company, setCompany] = useState(initial ? str(initial.splits.length === 1 ? initial.splits[0].company : initial.company) : requested ? String(requested.company) : str(options.company) || known(options.companies, last.company));
   const [project, setProject] = useState(initial?.splits.length === 1 ? str(initial.splits[0].project) : "");
+  const [projectName, setProjectName] = useState("");
   const [category, setCategory] = useState(str(initial ? initial.category : requested?.category));
   const [account, setAccount] = useState(initial ? str(initial.account) : known(options.accounts, last.account));
   const [rate, setRate] = useState(initial && initial.rate !== 1 ? String(initial.rate) : (last.rate ?? ""));
@@ -120,7 +113,7 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, pen
   const [unit, setUnit] = useState<"monto" | "%">("monto");
   const [parts, setParts] = useState<Part[]>(() =>
     initial && initial.splits.length > 1
-      ? initial.splits.map((s, i) => ({ key: -1 - i, company: str(s.company), project: str(s.project), value: formatAmount(s.amount) }))
+      ? initial.splits.map((s, i) => ({ key: -1 - i, company: str(s.company), project: str(s.project), projectName: "", value: formatAmount(s.amount) }))
       : [],
   );
   // La empresa que puso el dinero, cuando no es la dueña del gasto
@@ -158,11 +151,11 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, pen
     return { amounts: values as number[], left, problem: left === 0 ? null : left > 0 ? `Faltan ${formatMoney(left, currency)} por repartir.` : `Sobran ${formatMoney(-left, currency)} en el reparto.` };
   }, [dividing, parts, unit, cents, currency]);
 
-  const newPart = (companyId = ""): Part => ({ key: nextKey.current++, company: companyId, project: "", value: "" });
+  const newPart = (companyId = ""): Part => ({ key: nextKey.current++, company: companyId, project: "", projectName: "", value: "" });
   const editPart = (k: number, change: Partial<Part>) => setParts((list) => list.map((p) => (p.key === k ? { ...p, ...change } : p)));
 
   function startDividing() {
-    setParts([{ ...newPart(company), project }, newPart()]);
+    setParts([{ ...newPart(company), project, projectName }, newPart()]);
     setPayer(payer || company);
     setDividing(true);
   }
@@ -193,6 +186,7 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, pen
     if (dividing && parts.some((p) => !p.company)) return "Escoge la empresa de cada parte.";
     if (division.problem) return division.problem;
     if (shared && (dividing || otherPays) && !payer) return isExpense ? "Escoge qué empresa puso el dinero." : "Escoge qué empresa recibió el dinero.";
+    if (shared && !billed && (dividing ? parts : [{ project, projectName }]).some((p) => p.project === NEW_PROJECT && !p.projectName.trim())) return "Escribe el nombre del proyecto nuevo.";
     if (shared && !category) return "Escoge la categoría.";
     if (!account) return twoSided ? "Escoge de qué cuenta sale." : "Escoge la cuenta.";
     if (twoSided && !toAccount) return "Escoge a qué cuenta llega.";
@@ -215,8 +209,8 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, pen
     if (problem) return;
     setBusy(true);
     const splits = dividing
-      ? parts.map((p, i) => ({ company: Number(p.company), project: num(p.project), amount: division.amounts[i] }))
-      : [{ company: Number(company), project: num(project), amount: cents }];
+      ? parts.map((p, i) => ({ company: Number(p.company), ...projectInput(p.project, p.projectName), amount: division.amounts[i] }))
+      : [{ company: Number(company), ...projectInput(project, projectName), amount: cents }];
     const body = {
       kind,
       date,
@@ -240,11 +234,7 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, pen
     };
     try {
       setDone(await postMovement<{ id: number; message: string; state: string }>(initial ? `${initial.id}/corregir` : "registrar", body));
-      try {
-        localStorage.setItem(LAST, JSON.stringify({ ...last, account, ...(dividing ? {} : { company }), ...(needsRate ? { rate } : {}) }));
-      } catch {
-        // Sin espacio o en modo privado: solo se pierde la comodidad
-      }
+      saveLast({ account, ...(dividing ? {} : { company }), ...(needsRate ? { rate } : {}) });
     } catch (e) {
       if (e instanceof RequestError && e.code === "recibo-repetido") setRepeated({ message: e.message, approve });
       else setError(e instanceof Error ? e.message : "No se pudo guardar. Inténtalo de nuevo.");
@@ -338,7 +328,7 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, pen
 
   const chooseCompany = (id: string) => {
     setCompany(id);
-    if (!projectsOf(id).some((p) => String(p.id) === project)) setProject("");
+    if (project !== NEW_PROJECT && !projectsOf(id).some((p) => String(p.id) === project)) setProject("");
     if (toCompany === id) setToCompany("");
   };
 
@@ -400,8 +390,8 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, pen
           </div>
           {parts.map((p, i) => (
             <div key={p.key} className={styles.part}>
-              {select(`Empresa ${i + 1}`, p.company, (v) => editPart(p.key, { company: v, project: "" }), options.companies)}
-              {select("Proyecto", p.project, (v) => editPart(p.key, { project: v }), projectsOf(p.company), { empty: "Sin proyecto" })}
+              {select(`Empresa ${i + 1}`, p.company, (v) => editPart(p.key, { company: v, project: p.project === NEW_PROJECT ? p.project : "" }), options.companies)}
+              <ProjectField projects={projectsOf(p.company)} value={p.project} onChange={(v) => editPart(p.key, { project: v })} name={p.projectName} onName={(v) => editPart(p.key, { projectName: v })} canCreate={canManage} />
               {money(unit === "%" ? "Porcentaje" : "Monto", p.value, (v) => editPart(p.key, { value: v }), unit === "%" ? "%" : CURRENCIES[currency].symbol)}
               {parts.length > 2 ? (
                 <button type="button" className={styles.link} onClick={() => setParts((l) => l.filter((x) => x.key !== p.key))}>
@@ -426,12 +416,9 @@ function Form({ kind, options, today, start, canApprove, canManage, initial, pen
       ) : (
         <>
           {billed ? null : pills(kind === "entre-empresas" ? "Empresa que paga" : "Empresa", company, chooseCompany)}
-          {shared && !billed
-            ? select("Proyecto", project, setProject, projectsOf(company), {
-                empty: "Sin proyecto",
-                hint: company && projectsOf(company).length === 0 ? (canManage ? <Link href="/admin/collections/proyectos-clientes/create">Agregar un proyecto de esta empresa</Link> : "Esta empresa no tiene proyectos.") : undefined,
-              })
-            : null}
+          {shared && !billed ? (
+            <ProjectField projects={projectsOf(company)} value={project} onChange={setProject} name={projectName} onName={setProjectName} canCreate={canManage} hint={!canManage && company && projectsOf(company).length === 0 ? "Esta empresa no tiene proyectos." : undefined} />
+          ) : null}
           {shared ? (
             <div className={styles.toggles}>
               {billed ? null : (

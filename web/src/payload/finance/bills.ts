@@ -1,26 +1,26 @@
 import type { PayloadRequest } from "payload";
 import type { Cliente, Cotizacione, Empresa, Factura } from "@/payload-types";
-import { computeBill, schedule, validPercent, type DiscountType, type LineInput } from "./billing";
+import { computeBill, conceptOf, lineParts, schedule, validPercent, writtenPercent, type DiscountType, type LineInput } from "./billing";
 import { dayToDb, dbToDay, isDay, today } from "./days";
-import { active, byName, financeError, idOf, nextNumber, textOf, type Input } from "./input";
+import { recipient } from "./files";
+import { active, byName, financeError, idOf, nextNumber, projectOf, textOf, type Input } from "./input";
 import type { BillSnapshot, Party } from "./pdf/render";
 
 const MAX_LINES = 100;
 export const longText = (value: unknown, max: number) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null);
 
+/** Lo que se escriba del cliente al cotizar o facturar queda en su ficha: no hay que ir a llenarla. */
+async function keepContact(req: PayloadRequest, client: number, input: Input) {
+  const contact = { phone: textOf(input.clientPhone, 60), email: input.clientEmail ? recipient({ to: input.clientEmail }) : null, address: longText(input.clientAddress, 300) };
+  const data = Object.fromEntries(Object.entries(contact).filter(([, value]) => value));
+  if (Object.keys(data).length > 0) await req.payload.update({ collection: "clientes", id: client, data, depth: 0, overrideAccess: true, req });
+}
+
 /** Lo que comparten una cotización y una factura: a quién, por qué y por cuánto. */
 export async function billData(req: PayloadRequest, input: Input) {
   const company = await active(req, "empresas", input.company, "la empresa");
-  const concept = textOf(input.concept, 120);
-  if (!concept) throw financeError("Escribe el concepto, por ejemplo «Cocina residencial».");
   const clientName = textOf(input.client, 120);
   if (!clientName) throw financeError("Escribe el nombre del cliente.");
-  let project: number | null = null;
-  if (input.project) {
-    const doc = await active(req, "proyectos-clientes", input.project, "el proyecto");
-    if (idOf((doc as { company?: unknown }).company) !== company.id) throw financeError("El proyecto no es de la empresa escogida.");
-    project = doc.id;
-  }
   const rows = Array.isArray(input.lines) ? (input.lines as Input[]) : [];
   if (rows.length > MAX_LINES) throw financeError(`Hasta ${MAX_LINES} líneas por documento.`);
   const lines = rows.map((l): LineInput => ({ description: longText(l?.description, 1000) ?? "", quantity: Number(l?.quantity), unitPrice: Number(l?.unitPrice) }));
@@ -28,15 +28,19 @@ export async function billData(req: PayloadRequest, input: Input) {
   const discountValue = Number(input.discountValue ?? 0) || 0;
   const bill = computeBill(lines, discountType, discountValue);
   if (typeof bill === "string") throw financeError(bill);
+  // Sin concepto, vale lo que se ofrece: es lo que ya se ve en la pantalla
+  const concept = textOf(input.concept, 120) ?? conceptOf(bill.lines.map((l) => lineParts(l.description).name));
   const depositPercent = input.depositPercent ? Number(input.depositPercent) : null;
   if (depositPercent !== null && !validPercent(depositPercent)) throw financeError("El anticipo va de 0 a 100 %, con hasta 2 decimales.");
   for (const [value, name] of [[input.date, "la fecha"], [input.dueDate, "el vencimiento"]]) if (value && !isDay(value)) throw financeError(`Revisa ${name}.`);
+  const client = (await byName(req, "clientes", clientName))!;
+  await keepContact(req, client, input);
   return {
     concept,
     company: company.id,
-    client: await byName(req, "clientes", clientName),
+    client,
     clientName,
-    project,
+    project: await projectOf(req, input, company.id, client),
     date: isDay(input.date) ? dayToDb(input.date) : null,
     dueDate: isDay(input.dueDate) ? dayToDb(input.dueDate) : null,
     currency: input.currency === "USD" ? ("USD" as const) : ("DOP" as const),
@@ -58,7 +62,7 @@ export async function numberFor(req: PayloadRequest, doc: { company: unknown; da
   if (day > today()) throw financeError("La fecha de emisión no puede ser futura.");
   if (doc.dueDate && dbToDay(doc.dueDate) < day) throw financeError("El vencimiento no puede ser antes de la fecha de emisión.");
   const company = (await active(req, "empresas", doc.company, "la empresa")) as unknown as Empresa;
-  if (!company.documentPrefix) throw financeError(`Faltan las siglas para numerar de ${company.name}. Se escriben en Finanzas → Empresas.`);
+  if (!company.documentPrefix) throw financeError(`Faltan las siglas para numerar de ${company.name}. Se escriben en Finanzas → Configurar → Datos de las empresas.`);
   return { day, number: await nextNumber(req, { id: company.id, prefix: company.documentPrefix }, type) };
 }
 
@@ -81,6 +85,7 @@ export async function snapshotOf(req: PayloadRequest, f: Factura | Cotizacione, 
     lines: (f.lines ?? []).map(({ description, quantity, unitPrice, amount }) => ({ description, quantity, unitPrice, amount })),
     subtotal: f.subtotal,
     discount: f.discount,
+    discountPercent: writtenPercent(f.discountType, f.discountValue),
     total: f.total,
     schedule: schedule(f.total, f.depositPercent),
     terms: f.terms ?? null,

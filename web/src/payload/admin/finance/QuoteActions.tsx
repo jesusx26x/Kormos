@@ -18,12 +18,14 @@ const STEPS = {
   parte: { button: "Continuar", explain: "" },
 } as const;
 type Step = keyof typeof STEPS;
-type Props = { id: number; state: QuoteState; left: number; billed: number; currency: Currency };
+type Props = { id: number; state: QuoteState; left: number; billed: number; currency: Currency; /** Nombre que se propone para su proyecto, si todavía no tiene */ newProject: string | null };
 
-export function QuoteActions({ id, state, left, billed, currency }: Props) {
+export function QuoteActions({ id, state, left, billed, currency, newProject }: Props) {
   const router = useRouter();
   const [panel, setPanel] = useState<Step | null>(null);
   const [text, setText] = useState("");
+  const [opens, setOpens] = useState(true);
+  const [projectName, setProjectName] = useState(newProject ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,9 +43,11 @@ export function QuoteActions({ id, state, left, billed, currency }: Props) {
       if (amount > left) return setError(`Quedan ${formatMoney(left, currency)} por facturar.`);
       return router.push(`/admin/finanzas/factura?cotizacion=${id}&monto=${amount}`);
     }
+    const creates = step === "aprobar" && newProject !== null && opens;
+    if (creates && !projectName.trim()) return setError("Escribe el nombre del proyecto, o desmarca la casilla.");
     setBusy(true);
     try {
-      const { message } = await postBill<{ message: string }>("cotizaciones", `${id}/${step}`, { reason: text });
+      const { message } = await postBill<{ message: string }>("cotizaciones", `${id}/${step}`, { reason: text, ...(creates ? { projectName } : {}) });
       toast.success(message);
       if (step === "descartar") return router.push("/admin/collections/cotizaciones");
       setPanel(null);
@@ -115,6 +119,21 @@ export function QuoteActions({ id, state, left, billed, currency }: Props) {
               <span>{panel === "anular" ? "¿Por qué se anula?" : "Nota (opcional)"}</span>
               <input type="text" maxLength={300} value={text} onChange={(e) => setText(e.currentTarget.value)} />
             </label>
+          ) : null}
+          {panel === "aprobar" && newProject !== null ? (
+            <>
+              <label className={styles.check}>
+                <input type="checkbox" checked={opens} onChange={(e) => setOpens(e.currentTarget.checked)} />
+                <span>{currency === "DOP" ? "Crear su proyecto, con este cliente y este precio" : "Crear su proyecto, con este cliente"}</span>
+              </label>
+              {opens ? (
+                <label className={styles.field}>
+                  <span>Nombre del proyecto</span>
+                  <input type="text" maxLength={120} autoComplete="off" value={projectName} onChange={(e) => setProjectName(e.currentTarget.value)} />
+                  <small>Ahí se anotan sus gastos y sus cobros.</small>
+                </label>
+              ) : null}
+            </>
           ) : null}
           <button type="button" className={styles.primary} disabled={busy} onClick={() => void run(panel)}>
             {busy ? "Un momento…" : STEPS[panel].button}

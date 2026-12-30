@@ -267,6 +267,11 @@ describe("recibos", () => {
     const own = await ok(staff, expense({ documents: [await upload(staff, "mio")], approve: false }));
     assert.equal(own.state, "por-aprobar");
     assert.equal((await register(staff, expense({ approve: true }))).status, 403);
+    // Escoge un proyecto, pero no los crea
+    const invented = [{ company: kormos, projectName: "Proyecto del personal", amount: 100000 }];
+    assert.equal((await register(staff, expense({ splits: invented }))).status, 403);
+    await ok(a, expense({ splits: invented }));
+    assert.equal((await app.payload.count({ collection: "proyectos-clientes", where: { name: { equals: "Proyecto del personal" }, company: { equals: kormos } } })).totalDocs, 1);
     assert.equal((await register(staff, income())).status, 403);
     for (const slug of ["movimientos", "libro", "cuentas", "clientes", "proveedores", "empresas", "proyectos-clientes", "categorias-finanzas"]) assert.equal((await app.request("GET", `/${slug}`, { token: staff.token })).status, 403, slug);
     for (const action of ["aprobar", "anular", "corregir", "adjuntar"]) assert.equal((await act(staff, own.id, action, { reason: "Porque sí" })).status, 403, action);

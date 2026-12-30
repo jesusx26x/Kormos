@@ -1,6 +1,7 @@
 import Link from "next/link";
-import type { AdminViewServerProps } from "payload";
+import type { AdminViewServerProps, Payload } from "payload";
 import type { Cotizacione, Factura } from "@/payload-types";
+import { catalogItems } from "../../finance/catalogItems";
 import { addWorkdays, dbToDay, today } from "../../finance/days";
 import { formatMoney } from "../../finance/money";
 import shared from "../admin.module.css";
@@ -55,6 +56,16 @@ const initialOf = (doc: Cotizacione | Factura, dates: boolean): BillInitial => (
   deliveryTime: "deliveryTime" in doc ? (doc.deliveryTime ?? "") : "",
 });
 
+const lastTermsOf = async (payload: Payload, companies: { id: number }[]) =>
+  (
+    await Promise.all(
+      companies.map(async ({ id }) => {
+        const { docs } = await payload.find({ collection: "cotizaciones", where: { company: { equals: id }, state: { not_equals: "anulada" } }, sort: "-createdAt", limit: 1, depth: 0, overrideAccess: true });
+        return { company: id, terms: docs[0]?.terms ?? "", deliveryTime: docs[0]?.deliveryTime ?? "" };
+      }),
+    )
+  ).filter((t) => t.terms || t.deliveryTime);
+
 /** /admin/finanzas/factura, o ?editar=3, ?copiar=3, ?corregir=3, ?cotizacion=3 (y &monto= en centavos, si es una parte) */
 export const InvoiceView = (props: AdminViewServerProps) => <Bill props={props} kind="facturas" />;
 /** /admin/finanzas/cotizacion, con las mismas opciones */
@@ -97,6 +108,7 @@ function Bill({ props, kind }: { props: AdminViewServerProps; kind: BillKind }) 
             }
           }
         }
+        const [items, lastTerms] = lost ? [[], []] : await Promise.all([catalogItems(payload, companies as { id: number; brand?: string | null }[]), lastTermsOf(payload, companies)]);
         return (
           <div className={styles.registerPage}>
             <header>
@@ -119,8 +131,10 @@ function Bill({ props, kind }: { props: AdminViewServerProps; kind: BillKind }) 
                 company={companyInUse(companies as { id: number; brand?: string }[], props.initPageResult.req.headers)}
                 companies={companies.map((c) => ({ id: c.id, name: c.name, depositPercent: "depositPercent" in c ? (c.depositPercent ?? null) : null }))}
                 validUntil={addWorkdays(today(), 7)}
-                clients={clients.map((c) => ({ id: c.id, name: c.name, phone: ("phone" in c && c.phone) || "", address: ("address" in c && c.address) || "" }))}
+                clients={clients.map((c) => ({ id: c.id, name: c.name, phone: ("phone" in c && c.phone) || "", email: ("email" in c && c.email) || "", address: ("address" in c && c.address) || "" }))}
                 projects={projects.flatMap((p) => ("company" in p && p.status !== "cancelado" ? [{ id: p.id, name: p.name, company: idOf(p.company)!, client: idOf(p.client), depositPercent: p.depositPercent ?? null }] : []))}
+                items={items}
+                lastTerms={lastTerms}
               />
             )}
           </div>

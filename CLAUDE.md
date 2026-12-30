@@ -48,6 +48,7 @@ Desde `web/`, con Node 24:
 - La celda (`Cell`) de un campo de tipo `ui` se dibuja también al abrir la ficha, sin `rowData`: devuelve `null` si falta (`PreviewCell`).
 - El CSS sin capa de `custom.css` gana al de Payload, que va en una: no hace falta `!important`.
 - El botón que abre el menú está fuera de `.template-default`: se alcanza con `:has(.nav-toggler--is-open)`.
+- El menú del panel es propio (`nav/menu.ts`), no el de Payload: una colección o un `global` nuevos no aparecen hasta agregarlos ahí. Y al mover algo, se corrigen las ayudas y las guías que dicen dónde está.
 - La ruta de arriba (`StepNav`) no lleva enlace al inicio si está vacía, como en las finanzas: el camino al inicio es `HomeButton`, que va en `components.actions`. Una pantalla propia que use `DefaultTemplate` tiene que pasarle `viewActions`, o sale sin él (`finance/Screen.tsx`).
 - Dentro de `beforeLogin` ya hay una transacción abierta: pedir otra conexión ahí puede dejar trabado el panel con muchas entradas a la vez. Lo que se apunta aparte va en `beforeOperation`.
 - `beforeOperation` corre antes que los permisos: no rechaces ahí lo que los permisos ya rechazan o quitan (daría 400 en vez de 403).
@@ -74,11 +75,14 @@ Desde `web/`, con Node 24:
 - Las funciones que se pasan a `page.evaluate` desde un archivo que ejecuta `tsx` necesitan `globalThis.__name` en el navegador (ver `comprobar-sitio.mts`).
 - Las fotos de la base local están en `uploads/`: con la base de una copia del proyecto y los archivos de otra, todas salen rotas. No es un fallo del sitio.
 - En una ficha que no existe, el estado 200 y el título tardío son normales: cuenta el `noindex`.
+- `getByLabel("X", { exact: true })` no encuentra un `<select>` ni un campo con «RD$» dentro de su etiqueta: usa el rol y `name: /^X/`.
 - axe da contrastes falsos a mitad de una animación: espera a que terminen (`comprobar-sitio.mts`). Y para bajar por una página desde una prueba, `scrollTo({ behavior: "instant" })`: el sitio se desliza con animación y con `scrollTo(0, y)` no baja.
 - `npm audit fix` puede bajar de versión un paquete para esquivar el fallo. Sube con `overrides` solo la pieza afectada y no uses `--force`.
 
 ### Finanzas
 - Un saldo, un total o lo cobrado de una factura nunca se guardan: se suman del libro.
+- El precio acordado de un proyecto sigue a sus cotizaciones aprobadas en pesos (`withProjectPrice`), salvo que alguien haya escrito otro.
+- Lo que sale en un PDF del cliente no se corta con «…»: se deja fuera entero lo que no quepa (`brief`, `catalogItems.ts`).
 - En producción el registro empieza el 1 de enero de 2027; en los demás entornos, un año antes.
 
 ### Publicación

@@ -46,7 +46,7 @@ async function loadOptions(payload: Payload, kind: Kind, full: boolean, correcti
     company: companyInUse(companies as { id: number; brand?: string }[], headers),
     accounts: accounts.map((a) => ({ ...option(a), currency: a.currency as "DOP" | "USD" })),
     categories: categories.filter((c) => c.type === kind).map(option),
-    projects: projects.filter((p) => p.status !== "cancelado").map((p) => ({ ...option(p), company: p.company as number })),
+    projects: projects.filter((p) => p.status !== "cancelado").map((p) => ({ ...option(p), company: p.company as number, client: full ? ((p.client as number | null) ?? null) : null })),
     partners: owners.map((u) => ({ id: u.id, name: u.name?.trim() || u.email })),
     suppliers: suppliers.map((s) => String(s.name)),
     clients: clients.map((c) => String(c.name)),

@@ -14,7 +14,7 @@ export const Promotion: GlobalConfig = {
     group: "Ajustes",
     hideAPIURL: true,
     description:
-      "Las primeras personas que se suscriben (y confirman su correo) reciben un cupón por correo. Para usarlo, envían la captura del cupón por WhatsApp con su pedido. En Contactos → Suscriptores se ve quién tiene cupón.",
+      "Las primeras personas que se suscriben (y confirman su correo) reciben un cupón por correo. Para usarlo, envían la captura del cupón por WhatsApp con su pedido. En Para las tres marcas → Suscriptores se ve quién tiene cupón.",
   },
   access: { read: anyone, readVersions: siteEditor, update: siteEditor },
   versions: { max: 20 },

@@ -12,7 +12,7 @@ Para quien administra el sitio de Aracena Studio, Arpad Studio y Kormós. No hac
 
 Además de la contraseña, pide un código que solo aparece en tu celular. Así, aunque alguien descubra tu contraseña, no puede entrar.
 
-1. Pulsa tu usuario (arriba a la derecha) para abrir **Tu cuenta** y busca **Verificación en dos pasos → Activar**. Te pide tu contraseña.
+1. Pulsa tu usuario (abajo en el menú, donde dice **Tu cuenta**) y busca **Verificación en dos pasos → Activar**. Te pide tu contraseña.
 2. Instala en el celular Google Authenticator o Microsoft Authenticator y escanea el código QR.
 3. Escribe el número de 6 dígitos que aparece y pulsa **Activar**.
 4. **Guarda los 10 códigos de recuperación** fuera del celular. Cada uno sirve una vez y no se vuelven a mostrar.
@@ -51,13 +51,13 @@ Un usuario nuevo nace como **Personal autorizado**, que es el que menos puede, s
 - **Aviso por correo:** cada cambio de contraseña, de correo o de la verificación le llega a la persona. Si no lo reconoce, tiene que avisar.
 - **Demasiados intentos:** tras varias contraseñas equivocadas, hay que esperar 15 minutos. Solo frena a esa conexión, no a los demás.
 
-En **Ajustes → Bitácora**, Dirección ve quién entró y qué usuario o permiso cambió. Nadie la puede editar ni borrar.
+En **Ajustes → Historial de cambios**, Dirección ve quién entró y qué usuario o permiso cambió. Nadie la puede editar ni borrar.
 
 ## Finanzas
 
 Están en el menú de la izquierda: escoge la empresa y pulsa **Finanzas**. El registro empieza el **1 de enero de 2027**, desde cero; antes de esa fecha solo se preparan las listas.
 
-**Antes de empezar**, en **Finanzas**: agrega las **cuentas** desde donde entra y sale el dinero (también la caja chica, cuando la haya) y los **proyectos** de cada empresa. Los clientes y proveedores nuevos se pueden escribir al registrar: su ficha se crea sola.
+**Antes de empezar**, en **Finanzas**: agrega las **cuentas** desde donde entra y sale el dinero (también la caja chica, cuando la haya). Los clientes, los proveedores y los proyectos se crean sin salir de lo que estás llenando: escribe el nombre nuevo, o en **Proyecto** escoge **+ Crear un proyecto nuevo**.
 
 ### Registrar un gasto
 
@@ -71,21 +71,28 @@ Están en el menú de la izquierda: escoge la empresa y pulsa **Finanzas**. El r
 
 ### Enviar una cotización
 
-1. En **Finanzas → Ventas y cobros → Cotizaciones**, pulsa **Nueva cotización**. Llena la empresa, el cliente y cada línea. Propone 7 días hábiles de vigencia; puedes cambiarla.
-2. Pulsa **Guardar y revisar**. Es un borrador: puedes ver cómo queda, editarlo o borrarlo.
-3. Pulsa **Emitir**. Recibe su número (COT-KOR-0001) y su PDF, para enviarlo por correo, compartirlo o imprimirlo.
-4. Cuando el cliente responda, márcala como **aprobada** o **rechazada**. Si pide cambios, pulsa **Cambiar**: sale otra versión y la anterior queda en el historial.
-5. Ya aprobada, pulsa **Facturar completa** o **Facturar una parte**. Los datos pasan solos a la factura, y el panel no deja facturar más de lo aprobado.
+1. En **Finanzas → Ventas y cobros → Cotizaciones**, pulsa **Nueva cotización** y escoge la empresa y el cliente. Si el cliente es nuevo, escribe su nombre y, si los tienes, su teléfono, correo y dirección: su ficha se crea al guardar.
+2. En **Producto o servicio**, escoge de la lista lo que ofrece esa empresa en su página. Trae el nombre, una descripción breve, el precio y su moneda, y todo se puede cambiar. Lo que no está en la lista se escribe a mano.
+3. Si hay **descuento**, escribe el porcentaje: se resta de todo y se ve en el total y en el PDF. También puede ser un monto.
+4. Pulsa **Guardar y revisar**. Es un borrador: puedes ver cómo queda, editarlo o borrarlo. Si ya la revisaste, **Guardar y emitir** ahorra ese paso.
+5. Pulsa **Emitir**. Recibe su número (COT-KOR-0001) y su PDF, para enviarlo por correo, compartirlo o imprimirlo.
+6. Cuando el cliente responda, márcala como **aprobada** o **rechazada**. Al aprobarla, el panel ofrece crear su proyecto con el precio acordado. Si pide cambios, pulsa **Cambiar**: sale otra versión y la anterior queda en el historial.
+7. Ya aprobada, pulsa **Facturar completa** o **Facturar una parte**. Los datos pasan solos a la factura, y el panel no deja facturar más de lo aprobado.
 
-El PDF usa la plantilla de cotización de cada empresa. El teléfono, el correo, el Instagram y la dirección salen de **Finanzas → Empresas**. En la nota, la vigencia, el anticipo y la entrega se escriben solos.
+- **Lo que no tiene precio en el sitio** se escribe una vez: la próxima vez la lista propone el último que se cotizó.
+- **Pesos o dólares:** la primera línea pone la moneda. Si mezclas precios en las dos, el panel pide la tasa del día y los convierte.
+- **La vigencia** es de 7 días hábiles, si no escoges otra. **El concepto**, si lo dejas vacío, es lo que se ofrece.
+- **La entrega y las condiciones de la última cotización** se pueden repetir con un toque.
+
+El PDF usa la plantilla de cotización de cada empresa. El teléfono, el correo, el Instagram y la dirección salen de **Finanzas → Configurar → Datos de las empresas**. En la nota, la vigencia, el anticipo y la entrega se escriben solos.
 
 Una cotización no cuenta como ingreso ni sale en los reportes de dinero.
 
 ### Cobrarle a un cliente
 
-**Antes de la primera factura**, en **Finanzas → Empresas**, completa los datos de cada empresa: teléfono, dirección, **Anticipo (%)** y **Cómo pagar**. Salen en sus documentos. Si un proyecto acordó otro anticipo, escríbelo en ese proyecto.
+**Antes de la primera factura**, en **Finanzas → Configurar → Datos de las empresas**, completa los datos de cada empresa: teléfono, dirección, **Anticipo (%)** y **Cómo pagar**. Salen en sus documentos. Si un proyecto acordó otro anticipo, escríbelo en ese proyecto.
 
-1. Abre **Por cobrar** y pulsa **Nueva factura interna**. Escoge la empresa, el cliente y el proyecto, y escribe cada línea con su cantidad y precio.
+1. Abre **Por cobrar** y pulsa **Nueva factura interna**. Se llena igual que una cotización: la empresa, el cliente, el proyecto y lo que se cobra.
 2. **Guardar y revisar** la deja en borrador. Pulsa **Ver cómo queda** para leer el PDF antes de darlo por bueno.
 3. **Emitir** le da su número (por ejemplo, FAC-KOR-0001) y guarda el PDF. Desde ahí puedes abrirlo, imprimirlo, descargarlo, compartirlo desde el celular o enviarlo por correo.
 4. Cuando el cliente pague, abre la factura y pulsa **Registrar cobro**. El panel propone el anticipo o lo que falta; cambia el monto si pagó otra cantidad.
@@ -110,7 +117,7 @@ Una cotización no cuenta como ingreso ni sale en los reportes de dinero.
 
 Abre **Proyectos**: muestra lo cobrado, el costo y el resultado de cada uno. Al entrar a uno ves en qué se ha gastado, qué falta por cobrar y qué se debe.
 
-Escribe en su ficha el **precio acordado** y el **presupuesto de gastos**, en pesos. Con eso el panel calcula la ganancia esperada y te avisa.
+El **precio acordado** se pone solo con las cotizaciones aprobadas en pesos; si escribes otro en su ficha, vale el tuyo. El **presupuesto de gastos** se escribe en su ficha, en pesos. Con eso el panel calcula la ganancia esperada y te avisa.
 
 **Por atender**, en el Resumen, aparece solo cuando hay algo que atender: cuentas o facturas vencidas, pagos que vencen en 7 días o menos y proyectos que ya usaron el 90 % de su presupuesto, se pasaron o cuestan más que su precio.
 
@@ -229,7 +236,7 @@ Están en la **Página web** de cada marca:
 
 ## Promoción de lanzamiento
 
-En **Ajustes → Promoción de lanzamiento** se activa o se apaga la promoción, y se cambian el descuento, los cupos y las condiciones.
+En la **Página web** de Kormós → **Promoción** se activa o se apaga la promoción, y se cambian el descuento, los cupos y las condiciones.
 
 - Mientras está activa y quedan cupos, la portada de Kormós muestra el aviso con los cupos que quedan, y el pie de las páginas de Kormós invita a suscribirse.
 - Las primeras personas que **confirman** su suscripción reciben por correo un cupón con su número (por ejemplo, "Cupón 3 de 10") y un código de verificación.
@@ -252,7 +259,7 @@ La animación (zoom lento y paso de una foto a otra) se aplica sola a cualquier 
 
 ## Legal y medición
 
-En **Ajustes → Legal y medición** están los datos que usan las páginas legales (privacidad, términos, cookies y créditos de las imágenes) y Google Analytics:
+En **Página web → Para las tres marcas → Legal y medición** están los datos que usan las páginas legales (privacidad, términos, cookies y créditos de las imágenes) y Google Analytics:
 
 - **Responsable, dirección y correo:** aparecen en las páginas legales y al pie de los correos con novedades. Si los dejas vacíos, dice «Grupo Arpad» y el WhatsApp.
 - **ID de medición (GA4):** empieza por `G-`. Sin él, el sitio no mide nada ni pregunta por las cookies. Con él, cada visitante ve un aviso con **Rechazar** y **Aceptar**, y Google solo recibe datos de quien acepta. Se puede cambiar de opinión en **Preferencias de cookies**, al pie.

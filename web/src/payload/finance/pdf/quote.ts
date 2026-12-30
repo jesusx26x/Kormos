@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { QUOTE_TITLE } from "../billing";
+import { lineParts, QUOTE_TITLE } from "../billing";
 import { dbToDay, formatDay } from "../days";
 import { CURRENCIES, formatAmount } from "../money";
 import { BOTTOM, build, CONTENT, MARGIN, quantityText, RIGHT, room, type BillSnapshot, type Doc, type Issuer } from "./render";
@@ -133,14 +133,18 @@ function lines(doc: Doc, start: number, s: BillSnapshot): number {
   let y = tableHead(doc, start);
   for (const l of s.lines) {
     const text = { width: DESCRIPTION.width - 10, lineGap: 1.5 };
-    const wanted = doc.font("body").fontSize(11).heightOfString(l.description, text);
+    const { name, detail } = lineParts(l.description);
+    const first = doc.font("body").fontSize(11).heightOfString(name, text);
+    const wanted = first + (detail ? doc.fontSize(9).heightOfString(detail, text) + 1 : 0);
     // Una sola línea conserva el aire de la plantilla; con muchas, se aprietan para no gastar hojas
     const height = Math.min(Math.max(wanted + 16, s.lines.length > 4 ? 28 : 52), BOTTOM - MARGIN - 40);
     const next = room(doc, y, height);
     if (next !== y) y = tableHead(doc, next);
     cells(doc, y, height, COLUMNS);
-    doc.font("body").fontSize(11).fillColor(BLACK).text(l.description, DESCRIPTION.x + 5, y + (height - wanted) / 2 + 1, text);
-    doc.font("display").text(quantityText(l.quantity), QUANTITY.x, y + (height - doc.currentLineHeight()) / 2, { width: QUANTITY.width, align: "center" });
+    const top = y + (height - wanted) / 2 + 1;
+    doc.font("body").fontSize(11).fillColor(BLACK).text(name, DESCRIPTION.x + 5, top, text);
+    if (detail) doc.fontSize(9).text(detail, DESCRIPTION.x + 5, top + first + 1, text);
+    doc.font("display").fontSize(11).text(quantityText(l.quantity), QUANTITY.x, y + (height - doc.currentLineHeight()) / 2, { width: QUANTITY.width, align: "center" });
     money(doc, PRICE, y, height, l.unitPrice, symbol);
     money(doc, AMOUNT, y, height, l.amount, symbol);
     y += height;
@@ -150,7 +154,7 @@ function lines(doc: Doc, start: number, s: BillSnapshot): number {
 
 function totals(doc: Doc, start: number, s: BillSnapshot): number {
   const { symbol } = CURRENCIES[s.currency];
-  const percent = Math.round((s.discount / s.subtotal) * 10_000) / 100;
+  const percent = s.discountPercent ?? Math.round((s.discount / s.subtotal) * 10_000) / 100;
   const rows: [string, number][] = [[`Total Bruto ${symbol}`, s.subtotal], ...(s.discount > 0 ? [[`Descuento ${percent} %`, s.discount] as [string, number]] : []), [`Total Neto ${symbol}`, s.total]];
   const height = 24;
   let y = room(doc, start + 14, rows.length * height);

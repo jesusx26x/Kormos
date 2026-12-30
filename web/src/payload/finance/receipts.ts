@@ -2,7 +2,7 @@ import type { PayloadRequest } from "payload";
 import type { Empresa, Movimiento } from "@/payload-types";
 import { recordAudit } from "../audit/record";
 import { METHOD_LABELS } from "./billing";
-import { mailPdf, recipient, storePdf } from "./files";
+import { keepEmail, mailPdf, recipient, storePdf } from "./files";
 import { atomic, financeError, idOf, lockRow, nextNumber, requireFinance, type Input } from "./input";
 import { issuer } from "./bills";
 import { paymentsOf } from "./invoices";
@@ -31,7 +31,7 @@ export async function issueReceipt(req: PayloadRequest, value: unknown): Promise
     const m = await load(req, id);
     if (m.receiptNumber) return m;
     const company = companyOf(m);
-    if (!company.documentPrefix) throw financeError(`Faltan las siglas para numerar de ${company.name}. Se escriben en Finanzas → Empresas.`);
+    if (!company.documentPrefix) throw financeError(`Faltan las siglas para numerar de ${company.name}. Se escriben en Finanzas → Configurar → Datos de las empresas.`);
 
     let invoice: ReceiptSnapshot["invoice"] = null;
     const billed = populated<{ id: number; number: string; currency: "DOP" | "USD"; total: number }>(m.invoice);
@@ -78,5 +78,6 @@ export async function sendReceipt(req: PayloadRequest, id: unknown, input: Input
     filename: `Recibo de pago ${m.receiptNumber}.pdf`,
     summary: `Recibimos tu pago de ${formatMoney(m.amount, m.currency)} por «${m.concept}». Gracias.`,
   });
+  await keepEmail(req, m.client, to);
   await recordAudit(req, { action: "modificar", collection: "movimientos", docId: m.id, title: m.concept, summary: `Envió el recibo ${m.receiptNumber} a ${to}.` });
 }

@@ -4,9 +4,9 @@ import { recordAudit } from "../audit/record";
 import { QUOTE_TITLE } from "./billing";
 import { billData, longText, numberFor, snapshotOf } from "./bills";
 import { dayToDb, formatDay } from "./days";
-import { mailPdf, recipient, storePdf } from "./files";
-import { atomic, financeError, idOf, lockRow, once, personName, reasonOf, requireFinance, textOf, type Input } from "./input";
-import { formatMoney } from "./money";
+import { keepEmail, mailPdf, recipient, storePdf } from "./files";
+import { atomic, financeError, idOf, lockRow, once, personName, projectOf, reasonOf, requireFinance, textOf, type Input } from "./input";
+import { BASE, formatMoney } from "./money";
 import { renderQuote } from "./pdf/quote";
 import type { BillSnapshot } from "./pdf/render";
 
@@ -39,13 +39,28 @@ export async function checkQuote(req: PayloadRequest, value: unknown, invoice: {
   if (invoice.total > left) throw financeError(left > 0 ? `De la cotización ${quote.number} quedan ${formatMoney(left, quote.currency)} por facturar.` : `La cotización ${quote.number} ya se facturó completa.`, 409);
 }
 
-/** El teléfono y la dirección salen en la cotización: lo que se escriba aquí queda en la ficha del cliente. */
-async function quoteData(req: PayloadRequest, input: Input) {
-  const data = await billData(req, input);
-  const contact = { phone: textOf(input.clientPhone, 60), address: longText(input.clientAddress, 300) };
-  const written = Object.fromEntries(Object.entries(contact).filter(([, value]) => value));
-  if (data.client && Object.keys(written).length > 0) await req.payload.update({ collection: "clientes", id: data.client, data: written, depth: 0, overrideAccess: true, req });
-  return { ...data, deliveryTime: textOf(input.deliveryTime, 120) };
+const quoteData = async (req: PayloadRequest, input: Input) => ({ ...(await billData(req, input)), deliveryTime: textOf(input.deliveryTime, 120) });
+
+/** Lo aprobado de un proyecto, en pesos. Nada, si alguna está en dólares: no se inventa una tasa. */
+async function approvedFor(req: PayloadRequest, project: number): Promise<number | null> {
+  const { docs } = await req.payload.find({ collection: "cotizaciones", where: { project: { equals: project }, state: { equals: "aprobada" } }, pagination: false, depth: 0, overrideAccess: true, req });
+  return docs.some((q) => q.currency !== BASE) ? null : docs.reduce((a, q) => a + q.total, 0);
+}
+/**
+ * El precio acordado del proyecto sigue a sus cotizaciones aprobadas, para no
+ * copiarlo a mano. Si alguien escribió otro precio, ese manda y no se toca.
+ */
+async function withProjectPrice<T>(req: PayloadRequest, value: unknown, work: () => Promise<T>): Promise<T> {
+  const id = idOf(value);
+  if (!id) return work();
+  await lockRow(req, "proyectos_clientes", id);
+  const before = await approvedFor(req, id);
+  const result = await work();
+  const after = await approvedFor(req, id);
+  const project = await req.payload.findByID({ collection: "proyectos-clientes", id, depth: 0, overrideAccess: true, req });
+  const ours = project.price == null || project.price === before;
+  if (ours && after !== null && (after || null) !== (project.price ?? null)) await req.payload.update({ collection: "proyectos-clientes", id, data: { price: after || null }, depth: 0, overrideAccess: true, req });
+  return result;
 }
 const newDraft = async (req: PayloadRequest, input: Input, clientKey: string, replaces: number | null) =>
   req.payload.create({ collection: "cotizaciones", data: { ...(await quoteData(req, input)), state: "borrador", clientKey, replaces, createdByName: personName(req) }, depth: 0, overrideAccess: true, req });
@@ -105,14 +120,16 @@ export async function answerQuote(req: PayloadRequest, id: unknown, answer: "apr
     if (before.state === answer) return before;
     const doc = await unbilled(req, id);
     const note = longText(input.reason, 300);
-    const answered = await change(req, doc.id, { state: answer, answeredByName: personName(req), answeredAt: new Date().toISOString(), answerNote: note });
+    // Aprobada, ya es un trabajo: se abre su proyecto en el mismo paso, si se pidió
+    const project = idOf(doc.project) ?? (answer === "aprobada" ? await projectOf(req, { projectName: input.projectName }, idOf(doc.company)!, idOf(doc.client)) : null);
+    const answered = await withProjectPrice(req, project, () => change(req, doc.id, { project, state: answer, answeredByName: personName(req), answeredAt: new Date().toISOString(), answerNote: note }));
     await recordAudit(req, { action: "modificar", collection: "cotizaciones", docId: doc.id, title: doc.number, summary: `La marcó como ${answer}: ${describe(doc)}.${note ? ` ${note}` : ""}` });
     return answered;
   });
 }
 
 async function voidDoc(req: PayloadRequest, doc: Cotizacione, reason: string, replacedBy: number | null = null) {
-  await change(req, doc.id, { state: "anulada", voidedByName: personName(req), voidedAt: new Date().toISOString(), voidReason: reason, replacedBy });
+  await withProjectPrice(req, doc.project, () => change(req, doc.id, { state: "anulada", voidedByName: personName(req), voidedAt: new Date().toISOString(), voidReason: reason, replacedBy }));
   await recordAudit(req, { action: "anular", collection: "cotizaciones", docId: doc.id, title: doc.number, summary: `${describe(doc)}. Motivo: ${reason}` });
 }
 
@@ -148,6 +165,7 @@ export async function sendQuote(req: PayloadRequest, id: unknown, input: Input) 
     filename: `${QUOTE_TITLE} ${doc.number}.pdf`,
     summary: `Te enviamos la cotización de «${s.concept}», por ${formatMoney(s.total, s.currency)}${s.dueDate ? `, válida hasta el ${formatDay(s.dueDate)}` : ""}.`,
   });
+  await keepEmail(req, doc.client, to);
   await change(req, doc.id, { lastSentTo: to, lastSentAt: new Date().toISOString() });
   await recordAudit(req, { action: "modificar", collection: "cotizaciones", docId: doc.id, title: doc.number, summary: `La envió por correo a ${to}.` });
 }

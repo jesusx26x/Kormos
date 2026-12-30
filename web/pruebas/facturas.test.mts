@@ -120,8 +120,13 @@ describe("emitir", () => {
     await db.end();
   });
 
+  test("sin concepto toma el de sus líneas", async () => {
+    const { id } = await ok(a, "/facturas/guardar", form({ concept: " ", lines: [{ description: "Mesa a la medida\nRoble", quantity: 1, unitPrice: 100 }] }));
+    assert.equal((await read(id)).concept, "Mesa a la medida");
+  });
+
   test("rechaza lo que falta o no cuadra", async () => {
-    for (const extra of [{ client: "" }, { concept: " " }, { lines: [] }, { company: 999 }, { company: arpad }, { date: "2027-02-31" }, { depositPercent: 101 }, { lines: [{ description: "x", quantity: -1, unitPrice: 100 }] }, { discountType: "monto", discountValue: 10000000 }]) {
+    for (const extra of [{ client: "" }, { lines: [] }, { company: 999 }, { company: arpad }, { date: "2027-02-31" }, { depositPercent: 101 }, { lines: [{ description: "x", quantity: -1, unitPrice: 100 }] }, { discountType: "monto", discountValue: 10000000 }]) {
       const r = await post(a, "/facturas/guardar", form(extra));
       assert.equal(r.status, 400, JSON.stringify(extra));
       assert.ok(errorOf(r)?.message);

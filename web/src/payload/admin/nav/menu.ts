@@ -34,6 +34,7 @@ const LIBRARY: Group = {
     { label: "Archivos", href: list("archivos"), help: "Planos y modelos para descargar." },
     { label: "Suscriptores", href: list("suscriptores"), help: "Quién recibe los avisos por correo." },
     { label: "Datos y portada", href: global("marcas"), help: "La presentación, las redes y las fotos de portada de cada marca." },
+    { label: "Legal y medición", href: global("legal"), help: "Quién responde por el sitio y la medición de visitas." },
   ],
 };
 

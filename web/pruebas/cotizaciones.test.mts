@@ -5,8 +5,11 @@ import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import pg from "pg";
 import { errorOf, startPayload } from "./entorno.mjs";
-import { quoteStatusOf } from "../src/payload/finance/billing.js";
+import type { Paquete, PreciosAracena, Producto } from "../src/payload-types.js";
+import { discountLabel, quoteStatusOf } from "../src/payload/finance/billing.js";
+import { areaItems, catalogItems, packageItem, pieceItem, withQuoted } from "../src/payload/finance/catalogItems.js";
 import { addDays, addWorkdays, today } from "../src/payload/finance/days.js";
+import { exchange } from "../src/payload/finance/money.js";
 import type { BillSnapshot } from "../src/payload/finance/pdf/render.js";
 
 type App = Awaited<ReturnType<typeof startPayload>>;
@@ -206,4 +209,99 @@ test("sin permiso de finanzas no se ve ni se toca", async () => {
   }
   for (const method of ["PATCH", "DELETE"]) assert.equal((await app.request(method, `/cotizaciones/${id}`, { token: a.token, body: { total: 1 } })).status, 403);
   assert.equal((await post(a, `/cotizaciones/${id}/enviar`, { to: "x@prueba.test" })).status, 503);
+});
+
+describe("sin salir de la cotización", () => {
+  const project = (id: unknown) => app.payload.findByID({ collection: "proyectos-clientes", id: id as number, depth: 0 });
+  const client = (id: unknown) => app.payload.findByID({ collection: "clientes", id: id as number, depth: 0 });
+
+  test("crea al cliente con sus datos y el proyecto, una sola vez", async () => {
+    const extra = { client: "Clienta Nueva", clientPhone: "809-555-0101", clientEmail: "nueva@prueba.test", clientAddress: "Calle 1", projectName: "Cocina de la clienta" };
+    const first = await read((await ok(a, "/cotizaciones/guardar", form(extra))).id);
+    const person = await client(first.client);
+    assert.deepEqual([person.name, person.phone, person.email, person.address], ["Clienta Nueva", "809-555-0101", "nueva@prueba.test", "Calle 1"]);
+    const work = await project(first.project);
+    assert.deepEqual([work.name, work.company, work.client, work.status], ["Cocina de la clienta", kormos, first.client, "en-curso"]);
+    // Escrito otra vez es el mismo; en otra empresa es otro
+    const again = await read((await ok(a, "/cotizaciones/guardar", form({ ...extra, projectName: " cocina DE la clienta " }))).id);
+    assert.equal(again.project, first.project);
+    const other = await read((await ok(a, "/cotizaciones/guardar", form({ ...extra, company: arpad }))).id);
+    assert.notEqual(other.project, first.project);
+  });
+  test("si algo falla, no queda ni el cliente ni el proyecto", async () => {
+    const r = await post(a, "/cotizaciones/guardar", form({ client: "Quien no llegó", clientEmail: "sin-arroba", projectName: "Proyecto que no llegó" }));
+    assert.equal(r.status, 400);
+    assert.match(errorOf(r)!.message, /correo/);
+    for (const [collection, name] of [["clientes", "Quien no llegó"], ["proyectos-clientes", "Proyecto que no llegó"]] as const) assert.equal((await app.payload.count({ collection, where: { name: { equals: name } } })).totalDocs, 0);
+  });
+  test("sin concepto usa lo que se ofrece", async () => {
+    const lines = ["Paquete Premium\nHasta 400 m²", "Render de sala", "Render de cocina"].map((description) => ({ description, quantity: 1, unitPrice: 100 }));
+    assert.equal((await read((await ok(a, "/cotizaciones/guardar", form({ concept: "", lines }))).id)).concept, "Paquete Premium y 2 más");
+  });
+  test("el descuento en porcentaje se calcula sobre todo y sale con su porcentaje", async () => {
+    const lines = [{ description: "Uno", quantity: 2, unitPrice: 5000000 }, { description: "Dos", quantity: 1, unitPrice: 2500050 }];
+    const doc = await read((await issued({ lines, discountType: "porcentaje", discountValue: 10 })).id);
+    assert.deepEqual([doc.subtotal, doc.discount, doc.total], [12500050, 1250005, 11250045]);
+    assert.equal((doc.snapshot as unknown as BillSnapshot).discountPercent, 10);
+  });
+  test("al aprobarla se abre su proyecto, y el precio acordado sigue a lo aprobado", async () => {
+    const first = await issued({ client: "Cliente del Proyecto" });
+    await ok(a, `/cotizaciones/${first.id}/aprobar`, { projectName: "Apartamento del cliente" });
+    const id = (await read(first.id)).project;
+    assert.equal((await project(id)).price, 10000000);
+    const second = await approved({ project: id, lines: [{ description: "Extra", quantity: 1, unitPrice: 500000 }] });
+    assert.equal((await project(id)).price, 10500000);
+    await ok(a, `/cotizaciones/${second.id}/rechazar`);
+    assert.equal((await project(id)).price, 10000000);
+    // Un precio escrito a mano manda
+    await app.payload.update({ collection: "proyectos-clientes", id: id as number, data: { price: 9900000 } });
+    await ok(a, `/cotizaciones/${second.id}/aprobar`);
+    assert.equal((await project(id)).price, 9900000);
+    // En dólares no se inventa una tasa
+    const dollars = await issued({ currency: "USD" });
+    await ok(a, `/cotizaciones/${dollars.id}/aprobar`, { projectName: "Proyecto en dólares" });
+    assert.equal((await project((await read(dollars.id)).project)).price ?? null, null);
+    // Sin pedirlo, no se crea nada
+    assert.equal((await read((await approved()).id)).project ?? null, null);
+  });
+});
+
+describe("catálogo de cada empresa", () => {
+  const line = (description: string, unitPrice: number) => [{ description, quantity: 1, unitPrice, amount: unitPrice }];
+  test("cada ficha trae su nombre, su descripción y su precio en centavos", () => {
+    const piece = pieceItem({ name: "Mesa Uno", code: "KR-1", category: { name: "Mesas" }, width: 80, depth: 40, height: 45, materials: [{ label: "Tope", value: "Roble" }], priceAmount: 120.5, priceCurrency: "US$" } as unknown as Producto, 1);
+    assert.deepEqual(piece, { company: 1, group: "Mesas", name: "Mesa Uno", detail: "KR-1 · 80 × 40 × 45 cm (ancho, fondo y alto) · Roble", price: 12050, currency: "USD", note: null });
+    // Lo que no cabe se deja fuera entero, sin cortar frases
+    const pack = packageItem({ name: "Premium", scale: "Hasta 400 m²", includes: ["Seis renders", "x".repeat(130), "Otro"], priceAmount: 1500, priceCurrency: "US$" } as unknown as Paquete, 2);
+    assert.deepEqual([pack.name, pack.detail], ["Paquete Premium", "Hasta 400 m² · Seis renders"]);
+    const [area] = areaItems({ currency: "US$", exterior: [{ area: "Fachadas", priceFrom: 150, priceTo: 1500 }] } as unknown as PreciosAracena, 2);
+    assert.deepEqual([area.name, area.price, area.note], ["Render de fachadas", 15000, "En el sitio: de US$ 150.00 a US$ 1,500.00."]);
+  });
+  test("lo que no tiene precio toma el último que se cotizó, y lo escrito a mano se puede volver a escoger", () => {
+    const service = { company: 1, group: "Servicios", name: "Remodelación", detail: "", price: null, currency: "DOP" as const, note: null };
+    const priced = { ...service, name: "Mesa", price: 100 };
+    const all = withQuoted([service, priced], [
+      { company: 1, currency: "USD", lines: line("remodelación\nBaño", 900) },
+      { company: 1, currency: "DOP", lines: [...line("Remodelación", 500), ...line("Mesa", 80), ...line("Instalación\nEn obra", 70), ...line("Parte de «Cocina», cotización COT-1", 5)] },
+      { company: 2, currency: "DOP", lines: line("Mesa", 60) },
+    ]);
+    assert.deepEqual(all.map((i) => [i.company, i.name, i.price, i.currency]), [[1, "Remodelación", 900, "USD"], [1, "Mesa", 100, "DOP"], [1, "Instalación", 70, "DOP"], [2, "Mesa", 60, "DOP"]]);
+    assert.equal(service.price, null);
+  });
+  test("se arma con las fichas del sitio", async () => {
+    const companies = (await app.payload.find({ collection: "empresas" })).docs;
+    assert.ok((await catalogItems(app.payload, companies)).some((i) => i.company === kormos && i.name === "Módulo" && i.price === 5000000));
+  });
+});
+
+test("cambia de moneda a la tasa del día, al centavo", () => {
+  assert.equal(exchange(30000, "USD", "DOP", 58.25), 1747500);
+  assert.equal(exchange(1747500, "DOP", "USD", 58.25), 30000);
+  assert.equal(exchange(100, "DOP", "USD", 60), 2);
+  assert.equal(exchange(777, "USD", "USD", 60), 777);
+});
+test("el descuento dice siempre su porcentaje", () => {
+  assert.equal(discountLabel({ subtotal: 10000, discount: 1000, percent: 10 }), "Descuento (10 %)");
+  assert.equal(discountLabel({ subtotal: 12000, discount: 1000 }), "Descuento (8.33 %)");
+  assert.equal(discountLabel({ subtotal: 10_000_000, discount: 1 }), "Descuento");
 });

@@ -100,8 +100,8 @@ Todo se edita sin tocar código:
 | Kormós → Categorías · Acabados | Filtros del catálogo; maderas, telas y colores reutilizables con su muestra |
 | Arpad y Aracena → Proyectos · Paquetes · Preguntas | Portafolio (con antes/después y créditos), paquetes de render y preguntas frecuentes |
 | Arpad y Aracena → Servicios · Equipo · Testimonios · Proceso | Servicios (resumen para el inicio y detalle con "Incluye" e "Ideal para"), personas del equipo, testimonios de clientes y pasos del proceso de Arpad |
-| Ajustes → Datos de las marcas | Frase, presentación, Instagram y correo de cada marca |
-| Biblioteca → Fotos · Archivos 3D y fichas | Todas las fotos (al subir una se detecta si es un recorte) y los archivos de descarga |
+| Página web → Datos y portada | Frase, presentación, Instagram y correo de cada marca |
+| Página web → Para las tres marcas → Fotos · Archivos | Todas las fotos (al subir una se detecta si es un recorte) y los archivos de descarga |
 
 - **Inicio, listas y fichas** son componentes propios en `src/payload/admin/` (diseño en `DISENO-PANEL.md`). Tras añadir o mover uno, ejecuta `npm run generate:importmap`.
 - **Orden:** arrastra las filas en la lista. **Ocultar sin borrar:** desmarca "Visible en el sitio".
@@ -136,6 +136,8 @@ Tras cambiar campos en `src/payload/`, ejecuta `generate:types`. Si el cambio **
 - Un movimiento solo se crea, corrige, aprueba o anula con las funciones de `movements.ts` (`/api/movimientos/…`): la API normal de Payload lo rechaza. Cada uno escribe en `libro` renglones que suman cero por empresa (`ledger.ts`).
 - Una factura (`invoices.ts`, `/api/facturas/…`) solo se cambia en borrador. Al emitirse guarda una copia de todos sus datos (`snapshot`) y su PDF; un disparador de la migración `finanzas_facturas` impide alterarlos después. Lo cobrado nunca se guarda en ella: se suma de los ingresos enlazados (`receivables` en `queries.ts`).
 - Una cotización (`quotes.ts`, `/api/cotizaciones/…`) comparte con la factura los campos (`billFields.ts`), los cálculos y la copia fija de sus datos (`bills.ts`). No entra en el libro. La factura guarda de cuál sale (`quote`), y `checkQuote` impide pasar de lo aprobado.
+- Lo que se puede escoger en cada línea sale de `catalogItems.ts`: piezas de Kormós, paquetes y renders de Aracena, servicios de Arpad y lo ya cotizado. Cada línea guarda un solo texto, con el nombre en el primer renglón (`lineParts`).
+- Los clientes y los proyectos nuevos se crean al guardar (`byName`, `projectOf`), en la misma operación: ninguna pantalla debe mandar a otra a crear lo que le falta.
 - Una cuenta por pagar (`payables.ts`, `/api/cuentas-por-pagar/…`) tampoco entra en el libro. Se paga con un gasto enlazado (`payable`), y lo pagado se suma siempre de esos gastos. El costo de un proyecto (`projects.ts`) es lo pagado más lo que falta por pagar.
 - Los números salen de `nextNumber`, dentro de la misma operación que los usa. Los PDF se dibujan en `pdf/render.ts`; sus fuentes son copias en TTF de las del sitio. La cotización tiene su propio dibujo (`pdf/quote.ts`), que reproduce la plantilla de Excel de las tres empresas.
 - Los saldos y totales salen siempre del libro (`queries.ts`). No guardes un saldo en otra tabla: tarde o temprano dejaría de coincidir.
